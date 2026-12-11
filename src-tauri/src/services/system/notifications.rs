@@ -119,6 +119,17 @@ fn texts(n: &UserNotification) -> Vec<String> {
     out
 }
 
+/// Windows' own notifications (Windows Security, Settings, system alerts): SparkDock shows only
+/// apps' ones. Matched on the AUMID, or on the name when Windows gives no AUMID.
+fn is_system(item: &NotificationItem) -> bool {
+    if !item.aumid.is_empty() {
+        return super::banners::is_system_sender(&item.aumid);
+    }
+    const NAMES: [&str; 8] = ["windows", "windows security", "segurança do windows", "settings", "definições", "system", "sistema", "explorador de ficheiros"];
+    let name = item.app_name.to_lowercase();
+    NAMES.contains(&name.as_str())
+}
+
 fn app_key(aumid: &str, name: &str) -> String {
     if aumid.is_empty() {
         name.to_lowercase()
@@ -216,6 +227,9 @@ pub fn list() -> SvcResult<NotificationList> {
     let mut icons = HashMap::new();
     for n in &all {
         let item = describe(n);
+        if is_system(&item) {
+            continue;
+        }
         let key = app_key(&item.aumid, &item.app_name);
         if !icons.contains_key(&key) {
             if let Some(url) = icon_for(&key, n) {
@@ -290,7 +304,8 @@ pub fn clear(a: ClearArgs) -> SvcResult<NotificationList> {
     if aumid.is_empty() && name.is_empty() {
         // ClearNotifications() answers "element not found" for apps like SparkDock: remove
         // them one by one instead.
-        remove_where(&l, |_| true)?;
+        // Only what SparkDock shows: Windows' own notifications stay in its centre.
+        remove_where(&l, |item| !is_system(item))?;
         return list();
     }
     let key = if aumid.is_empty() { name } else { aumid };

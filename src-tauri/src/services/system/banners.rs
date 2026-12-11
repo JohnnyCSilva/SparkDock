@@ -38,11 +38,11 @@ pub struct SetArgs {
     pub hide: bool,
 }
 
-/// Senders that belong to Windows itself; their pop-ups are left alone.
+/// Senders that belong to Windows itself (Windows Security, Settings, Explorer, Store...): their
+/// pop-ups are left alone, and SparkDock's notification centre, badges and toasts skip them.
 pub fn is_system_sender(aumid: &str) -> bool {
     let a = aumid.to_ascii_lowercase();
-    a.is_empty()
-        || a.starts_with("windows.")
+    a.starts_with("windows.")
         || a.starts_with("microsoft.windows.")
         || a.starts_with("microsoft.aad.")
         || a.starts_with("microsoft.sechealthui")
@@ -114,7 +114,7 @@ fn known_apps() -> Vec<String> {
 
 /// Hides the banner of one app (once), remembering its old value.
 fn hide_one(state: &mut State, aumid: &str) -> bool {
-    if is_system_sender(aumid) || state.saved.contains_key(aumid) {
+    if aumid.is_empty() || is_system_sender(aumid) || state.saved.contains_key(aumid) {
         return false;
     }
     let key = key_of(aumid);
