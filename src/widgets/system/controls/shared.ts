@@ -1,8 +1,59 @@
+import { AppWindow, Bell, ChevronUp, Keyboard, Lock, Power, Scissors, SunMoon, Volume2, type LucideIcon } from "lucide-react";
 import { create } from "zustand";
-import type { CardProps } from "../../../core/widget";
+import { ui, useDockUi } from "../../../dock/ui";
+import type { CardProps, WidgetConfig } from "../../../core/widget";
 import { lazyPart } from "../../../core/widget";
+import { ALL_TOGGLES, viewOf, type ToggleId } from "../quick-toggles/toggles";
+import type { ToggleState } from "../shared/types";
 
-export type Panel = "volume" | "tray" | "notifications" | "power";
+/** Buttons that open a panel over themselves. */
+export type PanelButton = "volume" | "tray" | "notifications" | "power";
+/** One-click actions. */
+export type ActionButton = "keyboard" | "theme" | "showDesktop" | "screenshot" | "lock";
+/** Everything the tile can hold: panels, Windows switches (as in Quick Toggles) and actions. */
+export type ControlId = PanelButton | ToggleId | ActionButton;
+
+export type Panel = PanelButton | "customize";
+
+export interface ControlsConfig extends WidgetConfig {
+  buttons: ControlId[];
+}
+
+export const PANEL_BUTTONS: PanelButton[] = ["volume", "tray", "notifications", "power"];
+export const ACTION_BUTTONS: ActionButton[] = ["keyboard", "theme", "showDesktop", "screenshot", "lock"];
+export const ALL_CONTROLS: ControlId[] = [...PANEL_BUTTONS, ...ALL_TOGGLES, ...ACTION_BUTTONS];
+export const DEFAULT_BUTTONS: ControlId[] = ["volume", "tray", "notifications", "power"];
+export const MAX_BUTTONS = 10;
+
+const FIXED: Record<PanelButton | ActionButton, { label: string; icon: LucideIcon }> = {
+  volume: { label: "Volume", icon: Volume2 },
+  tray: { label: "Tray icons", icon: ChevronUp },
+  notifications: { label: "Notifications", icon: Bell },
+  power: { label: "Power", icon: Power },
+  keyboard: { label: "Keyboard", icon: Keyboard },
+  theme: { label: "Light / dark mode", icon: SunMoon },
+  showDesktop: { label: "Show desktop", icon: AppWindow },
+  screenshot: { label: "Screenshot a region", icon: Scissors },
+  lock: { label: "Lock", icon: Lock },
+};
+
+export const isToggle = (id: ControlId): id is ToggleId => (ALL_TOGGLES as string[]).includes(id);
+export const isPanel = (id: ControlId): id is PanelButton => (PANEL_BUTTONS as string[]).includes(id);
+
+/** Name and icon for the customize list. Switches use Quick Toggles' own. */
+export function controlInfo(id: ControlId, s?: ToggleState): { label: string; icon: LucideIcon; available: boolean } {
+  if (isToggle(id)) {
+    const v = viewOf(id, s, {});
+    return { label: v.label, icon: v.icon, available: !s || v.available };
+  }
+  return { ...FIXED[id], available: true };
+}
+
+/** The saved buttons, without unknown ids (a later version may drop one). */
+export function chosenButtons(cfg: ControlsConfig): ControlId[] {
+  const list = Array.isArray(cfg.buttons) ? cfg.buttons.filter((b) => ALL_CONTROLS.includes(b)) : DEFAULT_BUTTONS;
+  return list.slice(0, MAX_BUTTONS);
+}
 
 export interface PowerStatus {
   updatesPending: boolean;
@@ -10,15 +61,24 @@ export interface PowerStatus {
   canHibernate: boolean;
 }
 
-/** Which button opened the card (one tile on the dock at a time shows its panel). */
+/** Which button opened the card. */
 export const usePanel = create<{ panel: Panel }>()(() => ({ panel: "volume" }));
 
 /** Each panel keeps the width of the widget it comes from. */
-export const PANEL_WIDTH: Record<Panel, number> = { volume: 330, tray: 236, notifications: 360, power: 236 };
+export const PANEL_WIDTH: Record<Panel, number> = { volume: 330, tray: 236, notifications: 360, power: 236, customize: 320 };
 
 export const PANELS: Record<Panel, React.ComponentType<CardProps>> = {
   volume: lazyPart(() => import("../../media/output/OutputCard").then((m) => m.OutputCard)),
   tray: lazyPart(() => import("../tray").then((m) => m.TrayCard)),
   notifications: lazyPart(() => import("../notifications/NotificationsCard").then((m) => m.NotificationsCard)),
   power: lazyPart(() => import("./PowerMenu").then((m) => m.PowerMenu)),
+  customize: lazyPart(() => import("./Customize").then((m) => m.Customize as React.ComponentType<CardProps>)),
 };
+
+/** Opens the button choice in place of the current panel (from the Power menu). */
+export function openCustomize(): void {
+  const card = useDockUi.getState().card;
+  usePanel.setState({ panel: "customize" });
+  // A new anchor object re-renders the card host, which reads the new width.
+  if (card) ui.openCard(card.instanceId, { ...card.anchor });
+}

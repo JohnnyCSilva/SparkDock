@@ -1,10 +1,10 @@
-import { Download, LogOut, Lock, Moon, Power, RotateCcw, Snowflake, type LucideIcon } from "lucide-react";
+import { Download, LogOut, Lock, Moon, Power, RotateCcw, SlidersHorizontal, Snowflake, type LucideIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { call, useService } from "../../../core/backend";
 import { describeError } from "../../../core/http";
 import type { CardProps } from "../../../core/widget";
 import { cx } from "../../../ui";
-import type { PowerStatus } from "./shared";
+import { openCustomize, type PowerStatus } from "./shared";
 
 type Action = "lock" | "sleep" | "hibernate" | "signout" | "restart" | "shutdown";
 
@@ -103,6 +103,12 @@ export function PowerMenu({ close, isSample }: CardProps) {
           })}
         </div>
       ))}
+      <div className="mt-1 border-t border-line pt-1">
+        <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-left text-dim hover:bg-hover hover:text-fg" onClick={openCustomize}>
+          <SlidersHorizontal size={15} className="shrink-0" />
+          <span className="min-w-0 flex-1 truncate">Customize buttons…</span>
+        </button>
+      </div>
       {error && <div className="px-2.5 pt-1 pb-0.5 text-[11.5px] text-bad">{error}</div>}
     </div>
   );

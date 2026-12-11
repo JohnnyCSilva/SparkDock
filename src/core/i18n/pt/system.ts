@@ -182,8 +182,13 @@ export const SYSTEM: Record<string, string> = {
   "52 dots, one per week, that fill in as this year goes by.": "52 pontos, um por semana, que se preenchem à medida que o ano passa.",
   "7 Days": "7 dias",
   Controls: "Controlos",
-  "Volume, tray icons, notifications and power in one tile. Scroll over the volume to change it; Power shows when updates are waiting.":
-    "Volume, ícones da área de notificação, notificações e energia num só mosaico. Desloca a roda por cima do volume para o mudar; a Energia avisa quando há atualizações à espera.",
+  "Your choice of buttons in one tile: volume, tray, notifications, power, Wi-Fi, Bluetooth, do not disturb, keyboard and more. It grows with each button.":
+    "Os botões que escolheres num só mosaico: volume, área de notificação, notificações, energia, Wi-Fi, Bluetooth, não incomodar, teclado e mais. Cresce a cada botão.",
+  "Controls · click to choose the buttons": "Controlos · clica para escolher os botões",
+  "Customize buttons…": "Personalizar botões…",
+  "Show desktop": "Mostrar o ambiente de trabalho",
+  "Move up": "Subir",
+  "Move down": "Descer",
   Hibernate: "Hibernar",
   "Update and restart": "Atualizar e reiniciar",
   "Update and shut down": "Atualizar e encerrar",

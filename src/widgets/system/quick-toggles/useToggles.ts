@@ -4,9 +4,9 @@ import { describeError } from "../../../core/http";
 import type { ToggleResult, ToggleState } from "../shared/types";
 import { viewOf, type ToggleId } from "./toggles";
 
-/** Toggle state (refreshed every 5 s while visible) with optimistic flips. */
-export function useToggles() {
-  const svc = useService<ToggleState>("system", "toggles_state", undefined, { refreshMs: 5000 });
+/** Toggle state (refreshed every 5 s while visible and enabled) with optimistic flips. */
+export function useToggles(enabled = true) {
+  const svc = useService<ToggleState>("system", "toggles_state", undefined, { refreshMs: 5000, enabled });
   const [override, setOverride] = useState<Partial<Record<ToggleId, boolean>>>({});
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<ToggleId | null>(null);
