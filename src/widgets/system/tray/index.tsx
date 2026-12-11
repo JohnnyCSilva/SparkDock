@@ -1,9 +1,9 @@
-import { ChevronUp, Settings2, SquareStack } from "lucide-react";
+import { ChevronUp } from "lucide-react";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { call, useService } from "../../../core/backend";
 import { describeError } from "../../../core/http";
 import { defineWidget, type CardProps, type TileProps } from "../../../core/widget";
-import { Button, CardFrame, EmptyState, ErrorState, Section, Skeleton, TileFrame } from "../../../ui";
+import { Button, ErrorState, Skeleton, TileFrame } from "../../../ui";
 import type { TrayIcon, TrayList } from "../shared/types";
 
 function TrayTile({ size, isSample }: TileProps) {
@@ -73,61 +73,35 @@ function TrayCard(_: CardProps) {
   const [error, setError] = useState<string | null>(null);
   const data = list.data;
   const openOverflow = () => call("system", "tray_overflow").catch((e) => setError(describeError(e)));
-  const openSettings = () => call("shell", "open", { target: "ms-settings:taskbar" }).catch(() => {});
-  const main = data?.icons.filter((i) => !i.overflow) ?? [];
-  const hidden = data?.icons.filter((i) => i.overflow) ?? [];
+  // Icons next to the clock first, then the hidden ones: one grid, nothing else.
+  const icons = data ? [...data.icons.filter((i) => !i.overflow), ...data.icons.filter((i) => i.overflow)] : [];
 
   return (
-    <CardFrame
-      title="Tray"
-      subtitle={data?.supported ? `${data.icons.length} icons · right-click opens each app's menu` : "Notification area"}
-      icon={SquareStack}
-      footer={
-        <>
-          <Button size="sm" icon={ChevronUp} onClick={openOverflow}>
-            Hidden icons
-          </Button>
-          <Button size="sm" variant="ghost" icon={Settings2} onClick={openSettings}>
-            Settings
-          </Button>
-        </>
-      }
-    >
+    <div className="p-2">
       {!data && list.loading && (
-        <div className="grid grid-cols-6 gap-1 py-1">
-          {Array.from({ length: 6 }, (_, i) => (
+        <div className="grid grid-cols-5 gap-0.5">
+          {Array.from({ length: 5 }, (_, i) => (
             <Skeleton key={i} className="h-10 w-10 rounded-xl" />
           ))}
         </div>
       )}
-      {data && !data.supported && (
-        <EmptyState
-          icon={SquareStack}
-          title="Use the Windows flyout for tray icons"
-          message={`${data.reason ?? "SparkDock can't read the tray on this Windows version."} The "Hidden icons" button below shows the Windows flyout instead.`}
-        />
+      {icons.length > 0 && (
+        <div className="grid grid-cols-5 gap-0.5">
+          {icons.map((i) => (
+            <IconButton key={i.key} icon={i} onError={setError} />
+          ))}
+        </div>
       )}
-      {data?.supported && data.icons.length === 0 && <EmptyState icon={SquareStack} title="No tray icons" message="Icons from apps in the notification area will appear here." />}
-      {main.length > 0 && (
-        <Section title="Shown" className="mb-2">
-          <div className="-mx-2 grid grid-cols-6 gap-0.5 py-1.5">
-            {main.map((i) => (
-              <IconButton key={i.key} icon={i} onError={setError} />
-            ))}
-          </div>
-        </Section>
-      )}
-      {hidden.length > 0 && (
-        <Section title="Hidden" className="mb-0">
-          <div className="-mx-2 grid grid-cols-6 gap-0.5 py-1.5">
-            {hidden.map((i) => (
-              <IconButton key={i.key} icon={i} onError={setError} />
-            ))}
-          </div>
-        </Section>
+      {data && icons.length === 0 && (
+        <div className="flex flex-col items-center gap-2 px-2 py-3 text-center text-[12px] text-dim">
+          {data.supported ? "No tray icons yet." : (data.reason ?? "Tray icons can't be read here.")}
+          <Button size="sm" icon={ChevronUp} onClick={openOverflow}>
+            Hidden icons
+          </Button>
+        </div>
       )}
       {(error || list.error) && <ErrorState className="mt-2" message={error ?? describeError(list.error)} onRetry={list.refresh} />}
-    </CardFrame>
+    </div>
   );
 }
 
@@ -141,5 +115,5 @@ export default defineWidget({
   size: "s",
   Tile: TrayTile,
   Card: TrayCard,
-  cardSize: { width: 320 },
+  cardSize: { width: 236 },
 });
