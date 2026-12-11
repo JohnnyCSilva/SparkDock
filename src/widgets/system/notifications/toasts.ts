@@ -36,6 +36,11 @@ function applyBanners() {
 /** At most this many toasts for one batch (a burst after waking the PC). */
 const MAX_PER_BATCH = 2;
 
+/** The newest notification time a toast was considered for (survives restarts). */
+const LAST_AT_KEY = "system.notificationToastsLastAt";
+/** After a start, notifications that came in during the last this-many ms still get a toast. */
+const CATCH_UP_MS = 2 * 60_000;
+
 let stop: (() => void) | null = null;
 
 function listen(): () => void {
@@ -44,13 +49,18 @@ function listen(): () => void {
   return on<NotificationList>("system", "notifications", (list) => {
     if (!list || list.access !== "allowed") return;
     const ids = new Set(list.items.map((n) => n.id));
-    // The first read is what was already there: no toasts for it.
+    let fresh;
     if (seen === null) {
-      seen = ids;
-      return;
+      // The first read is what was already there, except what came in while SparkDock was
+      // starting (or restarting): newer than the last one seen and at most two minutes old.
+      const lastAt = getStored<number>(LAST_AT_KEY, 0);
+      fresh = list.items.filter((n) => n.at > lastAt && n.at >= startedAt - CATCH_UP_MS);
+    } else {
+      fresh = list.items.filter((n) => !seen!.has(n.id) && n.at >= startedAt - 5000);
     }
-    const fresh = list.items.filter((n) => !seen!.has(n.id) && n.at >= startedAt - 5000);
     seen = ids;
+    const newest = Math.max(0, ...list.items.map((n) => n.at));
+    if (newest > getStored<number>(LAST_AT_KEY, 0)) setStored(LAST_AT_KEY, newest);
     for (const n of fresh.slice(0, MAX_PER_BATCH).reverse()) {
       notify({
         kind: "automation",
