@@ -131,6 +131,9 @@ function applyVisibility(v: Visibility) {
 export function useShellBridge(): void {
   useEffect(() => {
     let alive = true;
+    // A reloaded page starts with the pointer "away": otherwise a hover reported by the page
+    // before the reload would keep an auto-hidden dock up until the pointer crossed it again.
+    reportHover(false);
     call<{ monitor: string; visibility: Visibility; fit?: number; screenHeight?: number; fitSeq?: number }>("shell", "window_info", { label: WINDOW_LABEL })
       .then((info) => {
         if (!alive || !info) return;

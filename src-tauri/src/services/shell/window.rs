@@ -92,6 +92,8 @@ struct Dock {
     /// The full-screen window covering this dock's screen (0 = none).
     fullscreen_hwnd: isize,
     hide_generation: u64,
+    /// What last kept this dock up with auto-hide on (logged when it changes).
+    keep_up: String,
     closing: bool,
     shown: bool,
     /// The page called `window_info` (it mounted). A window whose page never does is shown and,
@@ -130,6 +132,7 @@ impl Dock {
             visibility: Visibility::Shown,
             fullscreen_hwnd: 0,
             hide_generation: 0,
+            keep_up: String::new(),
             closing: false,
             shown: false,
             page_ready: false,
@@ -939,6 +942,16 @@ fn relayout(label: &str) {
         unsafe { appbar::unregister(h) };
         appbar_now = false;
     }
+    if appbar_now != appbar_on {
+        // The strip was given back or taken: once the shell has moved the work area, re-fit the
+        // windows already maximised on this screen (Windows leaves them at their old size).
+        let id = mon.id.clone();
+        let edge = geo.edge;
+        tauri::async_runtime::spawn(async move {
+            tokio::time::sleep(Duration::from_millis(400)).await;
+            on_main(move || super::maximized::refit(&id, edge));
+        });
+    }
     // With our own app bar (or the taskbar out of the way) start from the monitor edge and let
     // the shell move us past other app bars; otherwise sit at the edge of the work area.
     let base = if appbar_now || geo.taskbar_mode() != TaskbarMode::Normal { mon.monitor } else { mon.work };
@@ -1376,8 +1389,15 @@ pub(super) fn update_visibility(label: &str) {
             None => return,
         };
         let desired = desired_visibility(&inputs);
+        let why = keep_up_reason(&inputs, desired);
         match s.docks.iter_mut().find(|d| d.label == label) {
             Some(d) => {
+                if d.keep_up != why {
+                    if !why.is_empty() {
+                        tracing::info!(%label, reason = %why, "auto-hide: dock kept up");
+                    }
+                    d.keep_up = why;
+                }
                 d.hide_generation += 1;
                 (d.visibility, desired, d.hide_generation)
             }
@@ -1820,4 +1840,34 @@ unsafe extern "system" fn subclass_proc(
         _ => {}
     }
     unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) }
+}
+
+/// With auto-hide on and the dock shown: what keeps it up (for the log). Empty otherwise.
+fn keep_up_reason(i: &VisibilityInputs, desired: Visibility) -> String {
+    if !i.auto_hide || desired != Visibility::Shown {
+        return String::new();
+    }
+    let mut out: Vec<&str> = Vec::new();
+    if i.dragging {
+        out.push("dragging");
+    }
+    if i.hover {
+        out.push("pointer over it");
+    }
+    if i.popover {
+        out.push("card, menu or panel open");
+    }
+    if i.start_open {
+        out.push("Start menu open");
+    }
+    if i.held {
+        out.push("revealed by hotkey");
+    }
+    if i.show_on_desktop && i.desktop_in_front {
+        out.push("desktop in front (show on desktop)");
+    }
+    if i.only_when_maximized && !i.maximized_in_front {
+        out.push("no maximised window (hide only over maximised)");
+    }
+    out.join(", ")
 }

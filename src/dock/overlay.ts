@@ -55,6 +55,10 @@ useOverlay.subscribe((s) => {
   else shrinkTimer = setTimeout(() => send(want), 180);
 });
 
+// A (re)loaded page has nothing open: tell Rust, or a card open before a reload would keep an
+// auto-hidden dock up for good.
+if (isTauri) send(sent);
+
 export function setOverlayHeight(id: string, height: number | null): void {
   useOverlay.setState((s) => {
     const heights = { ...s.heights };

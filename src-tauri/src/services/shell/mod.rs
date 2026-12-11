@@ -39,6 +39,8 @@ mod focus;
 mod hotkeys;
 pub mod model;
 #[cfg(windows)]
+mod maximized;
+#[cfg(windows)]
 mod monitors;
 #[cfg(windows)]
 mod multi;
