@@ -1,6 +1,6 @@
 /* Media slice: the "playing" equaliser. Transform-only animation, isolated so it never repaints
    the tiles around it; paused whenever nothing plays, the tile is off-screen or not hovered. */
-@keyframes glintbar-eq {
+@keyframes sparkdock-eq {
   0%,
   100% {
     transform: scaleY(0.28);
@@ -9,13 +9,13 @@
     transform: scaleY(1);
   }
 }
-.glintbar-eq {
+.sparkdock-eq {
   display: inline-flex;
   align-items: flex-end;
   contain: strict;
   flex-shrink: 0;
 }
-.glintbar-eq > span {
+.sparkdock-eq > span {
   display: block;
   height: 100%;
   border-radius: 1px;
@@ -23,25 +23,25 @@
   transform-origin: 50% 100%;
   transform: scaleY(0.28);
   will-change: transform;
-  animation: glintbar-eq 900ms ease-in-out infinite;
+  animation: sparkdock-eq 900ms ease-in-out infinite;
 }
-.glintbar-eq > span:nth-child(2) {
+.sparkdock-eq > span:nth-child(2) {
   animation-duration: 760ms;
   animation-delay: -320ms;
 }
-.glintbar-eq > span:nth-child(3) {
+.sparkdock-eq > span:nth-child(3) {
   animation-duration: 1040ms;
   animation-delay: -580ms;
 }
-.glintbar-eq.is-paused > span {
+.sparkdock-eq.is-paused > span {
   animation: none;
 }
 /* Still while the dock idles (an endless loop is a repaint every frame); it moves while the
    pointer is on the tile or in the Now Playing card. */
-.glintbar-eq > span {
+.sparkdock-eq > span {
   animation-play-state: paused;
 }
-[data-glintbar-tile]:hover .glintbar-eq > span,
-.g-panel .glintbar-eq > span {
+[data-sparkdock-tile]:hover .sparkdock-eq > span,
+.g-panel .sparkdock-eq > span {
   animation-play-state: running;
 }

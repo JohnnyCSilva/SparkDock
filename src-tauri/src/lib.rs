@@ -1,4 +1,4 @@
-//! GlintBar: a widget dock for Windows.
+//! SparkDock: a widget dock for Windows.
 //!
 //! Architecture (see CLAUDE.md at the repo root):
 //! - Every feature lives in a vertical slice: `services/<domain>/` here, `src/widgets/<domain>/` in the UI.
@@ -29,7 +29,7 @@ pub fn run() {
     let migrated = migrate::copy_old_data();
     logging::init();
     lifecycle::install_panic_hook();
-    tracing::info!(version = env!("CARGO_PKG_VERSION"), "GlintBar starting");
+    tracing::info!(version = env!("CARGO_PKG_VERSION"), "SparkDock starting");
     if let Some(outcome) = &migrated {
         migrate::log_data_migration(outcome);
         if let migrate::DataMigration::Copied { .. } = outcome {
@@ -76,7 +76,7 @@ pub fn run() {
 
     app.run(|_app, event| match event {
         // Quit (tray, app.exit): clean up while the dock windows still exist, so the app bar is
-        // removed through a live window handle. GlintBar never prevents an exit.
+        // removed through a live window handle. SparkDock never prevents an exit.
         tauri::RunEvent::ExitRequested { .. } => lifecycle::run_cleanup("exit-requested"),
         tauri::RunEvent::Exit => lifecycle::run_cleanup("exit"),
         _ => {}

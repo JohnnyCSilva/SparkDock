@@ -17,7 +17,7 @@ export const githubAccount: Account = {
     fields: [{ key: "token", label: "Personal access token", secret: true, placeholder: "ghp_…", help: "A classic token with the read:user scope; add notifications to see the unread count." }],
     guide: {
       steps: ["In GitHub, press Generate new token (classic) under Settings → Developer settings → Personal access tokens.", "Select the read:user scope, plus notifications if you want the unread count.", "Press Generate token and copy the ghp_… value."],
-      url: "https://github.com/settings/tokens/new?scopes=read:user,notifications&description=GlintBar",
+      url: "https://github.com/settings/tokens/new?scopes=read:user,notifications&description=SparkDock",
       linkLabel: "Create a token on GitHub",
     },
     test: async (values) => {
@@ -145,7 +145,7 @@ export function mapNotifications(list: GhNotification[], more: boolean): Notific
   };
 }
 
-export const NOTIFICATION_SCOPE_MESSAGE = "With this token GlintBar can't read notifications. Make a token that has the notifications scope.";
+export const NOTIFICATION_SCOPE_MESSAGE = "With this token SparkDock can't read notifications. Make a token that has the notifications scope.";
 
 export async function loadNotifications(ctx: Ctx): Promise<Notifications> {
   const all: GhNotification[] = [];

@@ -39,11 +39,11 @@ function visibleIn(el: HTMLElement, bar: HTMLElement | null): boolean {
 }
 
 export function inspectTiles(batch: string, sinceMs: number): TileStatus[] {
-  const bar = document.querySelector<HTMLElement>("[data-glintbar-bar]");
+  const bar = document.querySelector<HTMLElement>("[data-sparkdock-bar]");
   const errors = consoleEntries.filter((e) => e.at >= sinceMs && e.level !== "warn");
   const out: TileStatus[] = [];
   for (const inst of useDock.getState().instances) {
-    const el = document.querySelector<HTMLElement>('[data-glintbar-tile="' + CSS.escape(inst.instanceId) + '"]');
+    const el = document.querySelector<HTMLElement>('[data-sparkdock-tile="' + CSS.escape(inst.instanceId) + '"]');
     const def = getWidget(inst.widgetId);
     const crashLog = errors.find((e) => e.text.includes("[" + inst.widgetId + "] crashed"));
     const text = (el?.innerText ?? "").replace(/\s+/g, " ").trim();

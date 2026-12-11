@@ -22,7 +22,7 @@ export function GeneralPage() {
 }
 
 function StartupGroup() {
-  // Re-read whenever Settings opens or GlintBar gets focus: Task Manager can switch it off behind our back.
+  // Re-read whenever Settings opens or SparkDock gets focus: Task Manager can switch it off behind our back.
   const autostart = useService<boolean>("app", "autostart_get");
   const { refresh } = autostart;
   useEffect(() => {
@@ -32,7 +32,7 @@ function StartupGroup() {
   const [busy, setBusy] = useState(false);
   return (
     <Group title="Startup">
-      <Row label="Launch at startup" description="Opens GlintBar when you sign in to Windows. Mirrors the Startup apps list in Task Manager, so disabling GlintBar there turns this off.">
+      <Row label="Launch at startup" description="Opens SparkDock when you sign in to Windows. Mirrors the Startup apps list in Task Manager, so disabling SparkDock there turns this off.">
         <Toggle
           label="Launch at startup"
           checked={Boolean(autostart.data)}

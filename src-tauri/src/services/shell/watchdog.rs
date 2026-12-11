@@ -1,6 +1,6 @@
 //! Dock watchdog. Every few seconds, and shortly after the foreground window or the displays
 //! change, it checks each dock window that should be on screen: the window exists, is shown, is
-//! not minimised, is topmost and not pushed under another topmost window, sits where GlintBar put it
+//! not minimised, is topmost and not pushed under another topmost window, sits where SparkDock put it
 //! on the monitor the plan gives it (not pushed off-screen, not left on another display), on a
 //! monitor that still exists, and its window region (what it draws and takes clicks in)
 //! covers the bar. When something is off it logs ONE info line saying what (label, monitor,

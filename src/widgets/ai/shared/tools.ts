@@ -67,7 +67,7 @@ export const TOOLS: Record<ToolId, ToolMeta> = {
     glyph: siDeepseek,
     icon: Wallet,
     url: "https://platform.deepseek.com/usage",
-    sourceNote: "DeepSeek's API gives just the balance, so spend is estimated from drops in it while GlintBar is open.",
+    sourceNote: "DeepSeek's API gives just the balance, so spend is estimated from drops in it while SparkDock is open.",
   },
   opencode: {
     id: "opencode",

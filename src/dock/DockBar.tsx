@@ -78,7 +78,7 @@ export function DockStrip() {
   const onBarPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (e.button !== 0 || isLocked()) return;
     const target = e.target as HTMLElement;
-    if (target.closest("[data-glintbar-tile], button, input, a, [data-glintbar-handle]")) return;
+    if (target.closest("[data-sparkdock-tile], button, input, a, [data-sparkdock-handle]")) return;
     const sx = e.clientX;
     const sy = e.clientY;
     const move = (ev: PointerEvent) => {
@@ -113,7 +113,7 @@ export function DockStrip() {
       <div className="g-dock-slide flex w-full justify-center" data-state={visibility} data-edge={edge}>
         <div
           ref={barRef}
-          data-glintbar-bar
+          data-sparkdock-bar
           className={cx("g-bar relative flex min-w-0", fullWidth ? "w-full" : "max-w-[calc(100%-16px)]")}
           style={{
             padding,
@@ -173,7 +173,7 @@ function EndHandle({ side, barRef, scroller }: { side: "left" | "right"; barRef:
   };
   return (
     <div
-      data-glintbar-handle
+      data-sparkdock-handle
       role="separator"
       aria-orientation="vertical"
       aria-label={side === "left" ? "Narrow the dock from the left" : "Narrow the dock from the right"}
@@ -358,7 +358,7 @@ function DockTiles({ height, spacing, scroller, align }: { height: number; spaci
     if (!keys.includes(e.key)) return;
     const ids = instances.map((i) => i.instanceId);
     if (ids.length === 0) return;
-    const current = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-glintbar-tile]")?.dataset.glintbarTile;
+    const current = (document.activeElement as HTMLElement | null)?.closest<HTMLElement>("[data-sparkdock-tile]")?.dataset.sparkdockTile;
     let i = current ? ids.indexOf(current) : -1;
     if (e.key === "ArrowRight") i = Math.min(ids.length - 1, i + 1);
     else if (e.key === "ArrowLeft") i = Math.max(0, i - 1);
@@ -521,7 +521,7 @@ function DockTile({
 
   if (!def && isKnownWidget(inst.widgetId)) {
     // Still loading its code (it is split per widget): an empty tile of the right height.
-    return <div ref={setRef} data-glintbar-tile={inst.instanceId} className="g-tile-key shrink-0 rounded-tile bg-tile" style={style} />;
+    return <div ref={setRef} data-sparkdock-tile={inst.instanceId} className="g-tile-key shrink-0 rounded-tile bg-tile" style={style} />;
   }
 
   if (!def) {
@@ -529,7 +529,7 @@ function DockTile({
     return (
       <div
         ref={setRef}
-        data-glintbar-tile={inst.instanceId}
+        data-sparkdock-tile={inst.instanceId}
         tabIndex={tabIndex}
         title={`Unknown widget ${inst.widgetId}`}
         className={cx("g-tile-key relative grid shrink-0 place-items-center rounded-tile bg-tile text-[10px] text-faint", removing && "g-tile-out")}
@@ -545,10 +545,10 @@ function DockTile({
   return (
     <div
       ref={setRef}
-      data-glintbar-tile={inst.instanceId}
+      data-sparkdock-tile={inst.instanceId}
       tabIndex={tabIndex}
       aria-label={def.name}
-      data-glintbar-fill={grow && inset > 0 ? "" : undefined}
+      data-sparkdock-fill={grow && inset > 0 ? "" : undefined}
       className={cx("g-tile-key relative shrink-0 select-none", !dragging && "g-press", lifted && "g-tile-lifted", removing && "g-tile-out")}
       style={style}
       onPointerDown={(e) => onPointerDown(e, inst.instanceId)}

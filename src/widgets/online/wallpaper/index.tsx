@@ -83,7 +83,7 @@ function WallpaperCard({ isSample, close }: CardProps) {
       icon={ImageIcon}
       footer={
         <AccountFooter
-          url="https://unsplash.com/?utm_source=glintbar&utm_medium=referral"
+          url="https://unsplash.com/?utm_source=sparkdock&utm_medium=referral"
           urlLabel="Unsplash"
           onDisconnect={
             isSample
@@ -151,7 +151,7 @@ function WallpaperCard({ isSample, close }: CardProps) {
         )}
       </div>
       <Section title="Change automatically" className="mt-3 mb-0">
-        <SettingRow label="Rotate" description={rotation.mode === "off" ? "Your current wallpaper stays as it is." : "GlintBar swaps in a new photo while the dock is running."}>
+        <SettingRow label="Rotate" description={rotation.mode === "off" ? "Your current wallpaper stays as it is." : "SparkDock swaps in a new photo while the dock is running."}>
           <Segmented
             value={rotation.mode}
             options={[

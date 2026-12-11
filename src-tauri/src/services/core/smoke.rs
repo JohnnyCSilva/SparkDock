@@ -1,13 +1,13 @@
 //! Smoke-test support for the CI harness (.github/workflows/build.yml, scripts/smoke/drive.ps1).
 //!
-//! Everything here is inert unless the app was started with GLINTBAR_SMOKE=1:
+//! Everything here is inert unless the app was started with SPARKDOCK_SMOKE=1:
 //! - `smoke.status`   {enabled, noCaptureExclude, dir, pid} (always answers, so the UI can ask)
 //! - `smoke.methods` / `smoke.topics`  every registered "service.method" / "service/topic"
 //!   (from the live ServiceRegistry)
 //! - `smoke.window {label}`  the window's outer/inner rect in physical px, scale, and the
 //!   native facts screenshots depend on (display affinity, ex-style, window region box)
 //! - `smoke.read {name}` / `smoke.write {name, text, append}`  plain files in
-//!   %APPDATA%\\GlintBar\\smoke only (command.json from the driver, results written by the UI)
+//!   %APPDATA%\\SparkDock\\smoke only (command.json from the driver, results written by the UI)
 //! - `smoke.blocked`  side effects refused because of smoke mode (see `guard`)
 //! - `smoke.allow_launch {seconds}`  lets `shell.open` (launch::open, e.g. the Apps tile opening
 //!   File Explorer) through the guard for a few seconds (max 60; 0 closes the window again)
@@ -53,9 +53,9 @@ fn env_flag(name: &str) -> bool {
     }
 }
 
-/// True when the app was started by the smoke harness (GLINTBAR_SMOKE=1).
+/// True when the app was started by the smoke harness (SPARKDOCK_SMOKE=1).
 pub fn enabled() -> bool {
-    *ENABLED.get_or_init(|| env_flag("GLINTBAR_SMOKE"))
+    *ENABLED.get_or_init(|| env_flag("SPARKDOCK_SMOKE"))
 }
 
 fn window_open(slot: &Mutex<Option<Instant>>) -> bool {
@@ -100,7 +100,7 @@ pub fn guard(what: &str) -> SvcResult<()> {
     Err(SvcError::Denied(format!("{what} is blocked in smoke mode")))
 }
 
-/// %APPDATA%\\GlintBar\\smoke (created on first use).
+/// %APPDATA%\\SparkDock\\smoke (created on first use).
 pub fn smoke_dir() -> PathBuf {
     let dir = paths::data_dir().join("smoke");
     let _ = std::fs::create_dir_all(&dir);
@@ -339,7 +339,7 @@ pub fn register(reg: &mut Registrar) {
         reg.on_setup(|_app: &AppHandle| {
             tracing::info!(
                 dir = %smoke_dir().display(),
-                no_capture_exclude = env_flag("GLINTBAR_NO_CAPTURE_EXCLUDE"),
+                no_capture_exclude = env_flag("SPARKDOCK_NO_CAPTURE_EXCLUDE"),
                 "smoke mode is on: side effects are blocked"
             );
         });
@@ -348,7 +348,7 @@ pub fn register(reg: &mut Registrar) {
         let on = enabled();
         Ok(Status {
             enabled: on,
-            no_capture_exclude: env_flag("GLINTBAR_NO_CAPTURE_EXCLUDE"),
+            no_capture_exclude: env_flag("SPARKDOCK_NO_CAPTURE_EXCLUDE"),
             dir: if on { smoke_dir().to_string_lossy().into_owned() } else { String::new() },
             pid: std::process::id(),
         })

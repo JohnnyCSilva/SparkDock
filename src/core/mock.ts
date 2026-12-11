@@ -99,8 +99,8 @@ function lsSet(key: string, value: unknown) {
   }
 }
 
-const STORE_KEY = "glintbar.store";
-const SECRETS_KEY = "glintbar.secrets";
+const STORE_KEY = "sparkdock.store";
+const SECRETS_KEY = "sparkdock.secrets";
 
 mockService("store", {
   all: () => lsGet<Record<string, unknown>>(STORE_KEY, {}),
@@ -165,7 +165,7 @@ mockService("fs", {
     appData: "C:\\Users\\you\\AppData\\Roaming",
     localAppData: "C:\\Users\\you\\AppData\\Local",
     temp: "C:\\Users\\you\\AppData\\Local\\Temp",
-    glintbarData: "C:\\Users\\you\\AppData\\Roaming\\GlintBar",
+    sparkdockData: "C:\\Users\\you\\AppData\\Roaming\\SparkDock",
   }),
 });
 
@@ -187,19 +187,19 @@ mockService("shell", {
 
 mockService("app", {
   info: () => ({
-    name: "GlintBar",
+    name: "SparkDock",
     version: "0.1.2",
-    identifier: "dev.glintbar.dock",
-    dataDir: "C:\\Users\\you\\AppData\\Roaming\\GlintBar",
-    logFile: "C:\\Users\\you\\AppData\\Roaming\\GlintBar\\logs\\glintbar.log",
+    identifier: "dev.sparkdock.dock",
+    dataDir: "C:\\Users\\you\\AppData\\Roaming\\SparkDock",
+    logFile: "C:\\Users\\you\\AppData\\Roaming\\SparkDock\\logs\\sparkdock.log",
     debug: true,
     os: "browser",
   }),
   quit: () => console.info("[mock] quit"),
   relaunch: () => location.reload(),
-  autostart_get: () => lsGet("glintbar.autostart", true),
+  autostart_get: () => lsGet("sparkdock.autostart", true),
   autostart_set: ({ enabled }: { enabled: boolean }) => {
-    lsSet("glintbar.autostart", enabled);
+    lsSet("sparkdock.autostart", enabled);
     return enabled;
   },
   open_logs: () => console.info("[mock] open logs"),

@@ -23,7 +23,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           $setup = Join-Path $env:RUNNER_TEMP "setup.exe"
-          Invoke-WebRequest -Uri "https://github.com/candiesdoodle/glintbar/releases/download/v$env:VERSION/GlintBar_$($env:VERSION)_x64-setup.exe" -OutFile $setup
+          Invoke-WebRequest -Uri "https://github.com/JohnnyCSilva/SparkDock/releases/download/v$env:VERSION/SparkDock_$($env:VERSION)_x64-setup.exe" -OutFile $setup
           $guid = "{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
           foreach ($k in "HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\$guid", "HKLM:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$guid", "HKCU:\SOFTWARE\Microsoft\EdgeUpdate\Clients\$guid") {
             $pv = (Get-ItemProperty -Path $k -Name pv -ErrorAction SilentlyContinue).pv
@@ -40,13 +40,13 @@ jobs:
           }
           if (-not $p.HasExited) {
             Write-Host "setup did not finish in 150 s; stopping it"
-            Get-Process -Name "setup", "MicrosoftEdgeWebview2Setup", "MicrosoftEdgeUpdate", "glintbar" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+            Get-Process -Name "setup", "MicrosoftEdgeWebview2Setup", "MicrosoftEdgeUpdate", "sparkdock" -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
             throw "the setup program hangs in silent mode"
           }
           Write-Host "setup exit code: $($p.ExitCode)"
-          $exe = Join-Path $env:LOCALAPPDATA "GlintBar\glintbar.exe"
+          $exe = Join-Path $env:LOCALAPPDATA "SparkDock\sparkdock.exe"
           Write-Host "installed: $(Test-Path $exe)"
-          $un = Join-Path $env:LOCALAPPDATA "GlintBar\uninstall.exe"
+          $un = Join-Path $env:LOCALAPPDATA "SparkDock\uninstall.exe"
           if (Test-Path $un) { $u = Start-Process -FilePath $un -ArgumentList "/S" -PassThru; $u.WaitForExit(90000) | Out-Null; Start-Sleep 5; Write-Host "after uninstall, exe present: $(Test-Path $exe)" }
       - name: Validate the manifest
         timeout-minutes: 8
@@ -62,8 +62,8 @@ jobs:
           winget --version
           $dir = Join-Path $env:RUNNER_TEMP "manifest"
           New-Item -ItemType Directory -Force $dir | Out-Null
-          $base = "https://raw.githubusercontent.com/candiesdoodle/winget-pkgs/GlintBar.GlintBar-$env:VERSION/manifests/g/GlintBar/GlintBar/$env:VERSION"
-          foreach ($f in "GlintBar.GlintBar.installer.yaml", "GlintBar.GlintBar.locale.en-US.yaml", "GlintBar.GlintBar.yaml") {
+          $base = "https://raw.githubusercontent.com/candiesdoodle/winget-pkgs/SparkDock.SparkDock-$env:VERSION/manifests/g/SparkDock/SparkDock/$env:VERSION"
+          foreach ($f in "SparkDock.SparkDock.installer.yaml", "SparkDock.SparkDock.locale.en-US.yaml", "SparkDock.SparkDock.yaml") {
             Invoke-WebRequest -Uri "$base/$f" -OutFile (Join-Path $dir $f)
           }
           Write-Host "== winget validate"

@@ -33,7 +33,7 @@ pub fn hwnd_from_raw(raw: isize) -> HWND {
     HWND(raw as *mut c_void)
 }
 
-/// GLINTBAR_NO_CAPTURE_EXCLUDE=1 or GLINTBAR_SMOKE=1 (test runs that screenshot the desktop): the dock
+/// SPARKDOCK_NO_CAPTURE_EXCLUDE=1 or SPARKDOCK_SMOKE=1 (test runs that screenshot the desktop): the dock
 /// is never excluded from capture; live glass falls back to the wallpaper.
 pub fn exclusion_blocked_by_env() -> bool {
     // The smoke driver's live-glass check lifts this for a few seconds (smoke mode only).
@@ -41,7 +41,7 @@ pub fn exclusion_blocked_by_env() -> bool {
         return false;
     }
     let on = |name: &str| std::env::var(name).map(|v| v.trim() == "1").unwrap_or(false);
-    on("GLINTBAR_NO_CAPTURE_EXCLUDE") || on("GLINTBAR_SMOKE")
+    on("SPARKDOCK_NO_CAPTURE_EXCLUDE") || on("SPARKDOCK_SMOKE")
 }
 
 /// GetWindowDisplayAffinity value of a window excluded from capture (WDA_EXCLUDEFROMCAPTURE).
@@ -79,7 +79,7 @@ pub fn display_affinity(h: HWND) -> i64 {
 /// Returns the affinity read back afterwards (17 excluded, 0 none).
 pub fn set_exclude_from_capture(raw: isize, on: bool) -> Result<u32, String> {
     if on && exclusion_blocked_by_env() {
-        return Err("blocked by GLINTBAR_SMOKE / GLINTBAR_NO_CAPTURE_EXCLUDE (no smoke override open)".to_string());
+        return Err("blocked by SPARKDOCK_SMOKE / SPARKDOCK_NO_CAPTURE_EXCLUDE (no smoke override open)".to_string());
     }
     let h = hwnd_from_raw(raw);
     let owner_thread = unsafe { GetWindowThreadProcessId(h, None) };

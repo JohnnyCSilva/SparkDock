@@ -23,7 +23,7 @@ export default defineWidget({
     [
       "In a terminal, add the Codex CLI with npm install -g @openai/codex",
       "Type codex login, then pick the Sign in with ChatGPT option (Plus, Pro, Business…).",
-      "Back here, use Check again. Real numbers replace the sample once GlintBar finds the login.",
+      "Back here, use Check again. Real numbers replace the sample once SparkDock finds the login.",
       "Only the Codex allowance is shown. Chat limits inside the ChatGPT app aren't exposed to other software.",
     ],
     "OpenAI",

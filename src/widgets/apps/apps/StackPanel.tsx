@@ -21,7 +21,7 @@ export function StackPanel({ entry, anchor, keepOpenOn }: { entry: AppEntry; anc
         {list.data && <div className="text-[11px] text-faint">{items.length === 40 ? "40+" : items.length} items</div>}
       </div>
       <div className="g-scroll-y min-h-0 flex-1 overflow-y-auto px-2 pb-2">
-        {list.error && !list.data && <ErrorState className="m-2" message="GlintBar can't open this folder. Check whether it was moved or deleted." onRetry={list.refresh} />}
+        {list.error && !list.data && <ErrorState className="m-2" message="SparkDock can't open this folder. Check whether it was moved or deleted." onRetry={list.refresh} />}
         {!list.data && !list.error && (
           <div className="grid h-24 place-items-center">
             <Spinner />

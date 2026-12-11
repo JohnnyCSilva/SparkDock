@@ -89,7 +89,7 @@ export function OutputCard({ isSample }: CardProps) {
       <Section title="Apps">
         {!appList ? (
           apps.error ? (
-            <ErrorState className="my-2" message="GlintBar could not load per-app volumes." onRetry={apps.refresh} />
+            <ErrorState className="my-2" message="SparkDock could not load per-app volumes." onRetry={apps.refresh} />
           ) : (
             <div className="space-y-2 py-2.5">
               <Skeleton className="h-5 w-full" />

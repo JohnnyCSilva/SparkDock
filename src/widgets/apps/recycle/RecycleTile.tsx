@@ -25,7 +25,7 @@ export function RecycleTile({ instanceId, size, isSample }: TileProps) {
   });
   const count = bin?.count ?? 0;
   return (
-    <div data-glintbar-drop={`recycle:${instanceId}`} className="h-full w-full">
+    <div data-sparkdock-drop={`recycle:${instanceId}`} className="h-full w-full">
       <TileFrame padded={false} className={cx("justify-center", over && "ring-2 ring-accent")} title={`Recycle Bin: ${describeBin(bin)}`}>
         <BinArt size={Math.round(size * 0.66)} fill={fullness(bin)} active={over || busy} />
         {count > 0 && (

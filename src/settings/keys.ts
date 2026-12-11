@@ -32,7 +32,7 @@ export const DOCK_ALIGNS: readonly DockAlign[] = ["left", "center", "right", "fi
 export function dockAlign(v: unknown): DockAlign {
   return DOCK_ALIGNS.includes(v as DockAlign) ? (v as DockAlign) : "left";
 }
-/** "hidden" = hide while GlintBar runs, "autohide" = switch Windows' own auto-hide on, "leave" = don't touch it. */
+/** "hidden" = hide while SparkDock runs, "autohide" = switch Windows' own auto-hide on, "leave" = don't touch it. */
 export type TaskbarMode = "hidden" | "autohide" | "leave";
 /** Where the accent colour comes from. "custom" uses settings.accent. */
 export type AccentSource = "theme" | "custom" | "windows";

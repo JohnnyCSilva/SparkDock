@@ -2,7 +2,7 @@
 //! installed. This is the only place the old name may appear in code.
 //!
 //! - `copy_old_data` runs first thing on start, before anything creates or reads the data folder:
-//!   if %APPDATA%\\GlintBar does not exist and %APPDATA%\\Glint does, the old folder's contents
+//!   if %APPDATA%\\SparkDock does not exist and %APPDATA%\\Glint does, the old folder's contents
 //!   (store.json, screentime, caches, ...) are copied across, except logs and the smoke folder.
 //!   The copy goes to a temporary folder that is renamed into place only when complete. The old
 //!   folder is never deleted or changed.
@@ -12,7 +12,7 @@
 use std::path::{Path, PathBuf};
 
 const OLD_DIR: &str = "Glint";
-const NEW_DIR: &str = "GlintBar";
+const NEW_DIR: &str = "SparkDock";
 #[cfg(windows)]
 const OLD_SERVICE: &str = "dev.glint.dock";
 
@@ -22,7 +22,7 @@ pub enum DataMigration {
     Failed(String),
 }
 
-/// Copies %APPDATA%\\Glint into a new %APPDATA%\\GlintBar. Must run before `paths::data_dir` is
+/// Copies %APPDATA%\\Glint into a new %APPDATA%\\SparkDock. Must run before `paths::data_dir` is
 /// first called (it creates the new folder). Never panics.
 pub fn copy_old_data() -> Option<DataMigration> {
     let base = PathBuf::from(std::env::var_os("APPDATA")?);

@@ -23,7 +23,7 @@ export default defineWidget({
     [
       "Set up the Gemini CLI, then start it by typing gemini in a terminal.",
       "Pick Login with Google and follow its prompts to the end.",
-      "Back here, use Check again. Real numbers replace the sample once GlintBar finds the login; while the CLI isn't running, the most recent reading is kept.",
+      "Back here, use Check again. Real numbers replace the sample once SparkDock finds the login; while the CLI isn't running, the most recent reading is kept.",
     ],
     "Google",
   ),

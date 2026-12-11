@@ -1,5 +1,5 @@
 //! Settings export: writes the JSON the UI built (every store key, never secrets) to
-//! Downloads\GlintBar settings <date>.json. Import needs no Rust: the UI reads the file the user picks.
+//! Downloads\SparkDock settings <date>.json. Import needs no Rust: the UI reads the file the user picks.
 
 use std::path::PathBuf;
 
@@ -33,10 +33,10 @@ pub fn export(a: ExportArgs) -> SvcResult<Exported> {
     };
     std::fs::create_dir_all(&dir)?;
     let date = chrono::Local::now().format("%Y-%m-%d").to_string();
-    let mut path = dir.join(format!("GlintBar settings {date}.json"));
+    let mut path = dir.join(format!("SparkDock settings {date}.json"));
     let mut n = 2;
     while path.exists() && n < 100 {
-        path = dir.join(format!("GlintBar settings {date} ({n}).json"));
+        path = dir.join(format!("SparkDock settings {date} ({n}).json"));
         n += 1;
     }
     std::fs::write(&path, a.json.as_bytes())?;

@@ -1,8 +1,8 @@
 /**
  * Browser preview of the smoke harness (?smoke=1): an in-memory smoke folder, so the command
  * channel can be exercised without Windows. In the console:
- *   await __glintbarSmoke.command("setTheme", { theme: "white" })
- *   __glintbarSmoke.files.get("layout.json")
+ *   await __sparkdockSmoke.command("setTheme", { theme: "white" })
+ *   __sparkdockSmoke.files.get("layout.json")
  */
 import { mockService } from "../core/mock";
 import manifest from "./rust-ipc.json";
@@ -57,4 +57,4 @@ async function command(action: string, args?: unknown, timeoutMs = 60000): Promi
   throw new Error(action + " timed out");
 }
 
-(window as unknown as { __glintbarSmoke: unknown }).__glintbarSmoke = { files, command };
+(window as unknown as { __sparkdockSmoke: unknown }).__sparkdockSmoke = { files, command };

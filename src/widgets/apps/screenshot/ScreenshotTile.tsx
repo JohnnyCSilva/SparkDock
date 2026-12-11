@@ -24,7 +24,7 @@ export function ScreenshotTile({ config, size, isSample }: TileProps<ScreenshotC
     <TileFrame className="justify-between gap-[calc(var(--tile-h)*0.08)] px-[calc(var(--tile-h)*0.12)]" title="Screenshot">
       <div className="relative grid shrink-0 place-items-center overflow-hidden rounded-[22%] bg-input" style={{ width: btn, height: btn }}>
         {last?.thumb ? <img src={last.thumb} alt="" className="h-full w-full object-cover" /> : <Camera size={icon} className="text-dim" />}
-        {flash > 0 && <span key={flash} className="glintbar-apps-shot absolute inset-0 bg-white" />}
+        {flash > 0 && <span key={flash} className="sparkdock-apps-shot absolute inset-0 bg-white" />}
       </div>
       {MODES.map((m) => (
         <button

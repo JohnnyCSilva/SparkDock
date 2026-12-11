@@ -41,7 +41,7 @@ const def = defineWidget({
   connect: {
     fields: [{ key: "apiKey", label: "API key", secret: true, placeholder: "Key from Z.ai or BigModel…" }],
     guide: {
-      steps: ["Sign in to Z.ai (Zhipu BigModel works too), open API Keys and make a new key.", "Paste it into the field below. GlintBar tests it with one quota request, trying Z.ai first, then BigModel."],
+      steps: ["Sign in to Z.ai (Zhipu BigModel works too), open API Keys and make a new key.", "Paste it into the field below. SparkDock tests it with one quota request, trying Z.ai first, then BigModel."],
       url: "https://z.ai/manage-apikey/apikey-list",
       linkLabel: "Open Z.ai API keys",
     },

@@ -1,5 +1,5 @@
 //! App, file and folder icons (IShellItemImageFactory: Store logos, shortcut and program icons,
-//! file thumbnails) as PNG data URLs cached under %APPDATA%\\GlintBar\\icons, and window
+//! file thumbnails) as PNG data URLs cached under %APPDATA%\\SparkDock\\icons, and window
 //! previews (PrintWindow) as small JPEG data URLs, throttled per window.
 
 use std::collections::HashMap;

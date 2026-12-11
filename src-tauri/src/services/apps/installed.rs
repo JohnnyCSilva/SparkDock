@@ -189,7 +189,7 @@ pub fn recent_apps(limit: usize) -> Vec<RecentItem> {
             continue;
         };
         let lower = e.name.to_lowercase();
-        if lower.contains("glintbar") || seen.contains_key(&e.id) {
+        if lower.contains("sparkdock") || seen.contains_key(&e.id) {
             continue;
         }
         seen.insert(e.id.clone(), true);

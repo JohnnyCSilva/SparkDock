@@ -70,7 +70,7 @@ fn client() -> SvcResult<&'static reqwest::Client> {
         }
     });
     let built = reqwest::Client::builder()
-        .user_agent(concat!("GlintBar/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("SparkDock/", env!("CARGO_PKG_VERSION")))
         .redirect(policy)
         .connect_timeout(Duration::from_secs(10))
         .build()

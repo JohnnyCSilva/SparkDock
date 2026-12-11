@@ -1,5 +1,5 @@
 /**
- * Is this run driven by the CI smoke harness? Rust answers `smoke.status` (GLINTBAR_SMOKE=1); the
+ * Is this run driven by the CI smoke harness? Rust answers `smoke.status` (SPARKDOCK_SMOKE=1); the
  * browser preview uses `?smoke=1` with an in-memory mock (src/smoke/mock.ts). Tiny on purpose:
  * main.tsx imports only this; the harness itself (src/smoke/index.ts) is a separate chunk.
  */

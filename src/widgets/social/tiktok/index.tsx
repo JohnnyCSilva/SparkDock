@@ -18,5 +18,5 @@ export default socialWidget({
   sample: sampleTiktok,
   Connect: makeConnect(tiktokAccount),
   disconnect: () => disconnectAccount(tiktokAccount),
-  note: "TikTok offers no follower API that GlintBar can use, so it loads your public profile page every hour.",
+  note: "TikTok offers no follower API that SparkDock can use, so it loads your public profile page every hour.",
 });

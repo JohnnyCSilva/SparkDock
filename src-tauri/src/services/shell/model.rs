@@ -11,7 +11,7 @@ pub enum Edge {
     Bottom,
 }
 
-/// What GlintBar does with the Windows taskbar.
+/// What SparkDock does with the Windows taskbar.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum TaskbarMode {

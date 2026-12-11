@@ -1,6 +1,6 @@
 /**
  * Files dragged in from Explorer. Tauri reports native drags for the whole window; this routes
- * them to the element under the pointer that has `data-glintbar-drop="<zone id>"`.
+ * them to the element under the pointer that has `data-sparkdock-drop="<zone id>"`.
  * In the browser preview HTML5 drag events stand in (they carry file names, not paths).
  */
 import { useEffect, useRef } from "react";
@@ -25,8 +25,8 @@ let lastPaths: string[] = [];
 
 function dispatch(type: "over" | "drop", paths: string[], x: number, y: number) {
   const el = document.elementFromPoint(x, y) as HTMLElement | null;
-  const zoneEl = el?.closest<HTMLElement>("[data-glintbar-drop]") ?? null;
-  const zone = zoneEl?.dataset.glintbarDrop ?? null;
+  const zoneEl = el?.closest<HTMLElement>("[data-sparkdock-drop]") ?? null;
+  const zone = zoneEl?.dataset.sparkdockDrop ?? null;
   if (lastZone && lastZone !== zone) zones.get(lastZone)?.current({ type: "leave", paths, x, y, target: null });
   lastZone = type === "drop" ? null : zone;
   if (zone) zones.get(zone)?.current({ type, paths, x, y, target: el });
@@ -80,7 +80,7 @@ function install() {
   else installBrowser();
 }
 
-/** Receives files dragged over / dropped on elements marked `data-glintbar-drop={id}`. */
+/** Receives files dragged over / dropped on elements marked `data-sparkdock-drop={id}`. */
 export function useFileDrop(id: string, handler: Handler): void {
   const ref = useRef(handler);
   ref.current = handler;

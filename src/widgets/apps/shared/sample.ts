@@ -179,7 +179,7 @@ export function sampleWindows(): WindowInfo[] {
     };
   };
   return [
-    w(1001, "code", "dock.tsx - glintbar - Visual Studio Code", { foreground: true }),
+    w(1001, "code", "dock.tsx - sparkdock - Visual Studio Code", { foreground: true }),
     w(1002, "edge", "Release notes - Work - Microsoft Edge"),
     w(1003, "edge", "(4) Inbox - Outlook - Microsoft Edge"),
     w(1004, "explorer", "Downloads"),

@@ -163,7 +163,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
     std::fs::rename(&tmp, path)
 }
 
-/// Where this slice keeps its own caches (never tokens): %APPDATA%\\GlintBar\\ai
+/// Where this slice keeps its own caches (never tokens): %APPDATA%\\SparkDock\\ai
 pub fn cache_dir() -> PathBuf {
     crate::paths::data_dir().join("ai")
 }

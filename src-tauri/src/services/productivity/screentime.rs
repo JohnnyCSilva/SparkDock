@@ -8,7 +8,7 @@
 //!   never count; a gap longer than 15 s between samples (sleep) is not counted.
 //! - Websites are opt-in (store key "productivity.screentime" {"sites": true}). Only a site's
 //!   short name is kept ("YouTube"), never the page title or address, never private windows.
-//! - One compact JSON file per day in %APPDATA%\GlintBar\screentime\YYYY-MM-DD.json, kept 90 days:
+//! - One compact JSON file per day in %APPDATA%\SparkDock\screentime\YYYY-MM-DD.json, kept 90 days:
 //!   { "v":1, "apps":[{"key":"chrome.exe","name":"Google Chrome"}], "seg":[[startSec,secs,appIdx]], "sites":{"YouTube":300} }
 
 use std::collections::{BTreeMap, HashMap};
@@ -714,7 +714,7 @@ mod win {
         }
     }
 
-    /// The app in front, or None for the desktop, the shell, the lock screen and GlintBar itself.
+    /// The app in front, or None for the desktop, the shell, the lock screen and SparkDock itself.
     pub fn foreground() -> Option<Foreground> {
         let hwnd = unsafe { GetForegroundWindow() };
         if hwnd.is_invalid() {

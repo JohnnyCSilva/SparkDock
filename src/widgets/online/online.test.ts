@@ -128,7 +128,7 @@ describe("Unsplash", () => {
       { ...base, id: "2", width: 3000, height: 4500 },
     ]);
     expect(list.map((p) => p.id)).toEqual(["1"]);
-    expect(list[0].page).toContain("utm_source=glintbar");
+    expect(list[0].page).toContain("utm_source=sparkdock");
     expect(wallpaperUrl(list[0])).toBe("https://images.unsplash.com/photo-1?ixid=abc&w=3840&fit=max&fm=jpg&q=85");
   });
 });

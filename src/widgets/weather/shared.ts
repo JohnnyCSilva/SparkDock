@@ -172,7 +172,7 @@ export async function fetchWeather(place: Place): Promise<WeatherData> {
     windMax: d.wind_speed_10m_max?.[i] ?? 0,
     uv: d.uv_index_max?.[i] ?? 0,
   }));
-  if (!Number.isFinite(c.temperature_2m) || daily.length === 0) throw new Error("Open-Meteo returned data GlintBar couldn't read.");
+  if (!Number.isFinite(c.temperature_2m) || daily.length === 0) throw new Error("Open-Meteo returned data SparkDock couldn't read.");
   return {
     place,
     fetchedAt: now,

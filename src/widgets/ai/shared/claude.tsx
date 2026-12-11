@@ -18,7 +18,7 @@ const FIVE_H = 5 * 60 * MIN;
 export const CLAUDE_STEPS = [
   "Get Claude Code by running irm https://claude.ai/install.ps1 | iex in PowerShell.",
   "Start claude from a terminal and log in. Your Claude subscription must be Pro or Max.",
-  "Back here, use Check again. Real numbers replace the sample once GlintBar finds the login.",
+  "Back here, use Check again. Real numbers replace the sample once SparkDock finds the login.",
 ];
 
 export const claudeConnect = (widgetId: string) => makeLocalConnect(widgetId, "claude", CLAUDE_STEPS, "Anthropic");

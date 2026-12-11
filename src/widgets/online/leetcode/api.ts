@@ -31,7 +31,7 @@ export interface LeetData {
   calendar: Array<{ date: string; count: number }>;
 }
 
-const QUERY = `query glintbar($username: String!) {
+const QUERY = `query sparkdock($username: String!) {
   matchedUser(username: $username) {
     username
     submitStatsGlobal { acSubmissionNum { difficulty count } }
@@ -100,7 +100,7 @@ export async function loadLeet(ctx: Ctx): Promise<LeetData> {
   const res = await guard(NAME, () =>
     httpJson<LeetResponse>("https://leetcode.com/graphql", {
       method: "POST",
-      headers: { Referer: "https://leetcode.com", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) GlintBar" },
+      headers: { Referer: "https://leetcode.com", "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) SparkDock" },
       body: { query: QUERY, variables: { username } },
     }),
   );

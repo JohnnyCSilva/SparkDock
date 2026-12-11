@@ -6,7 +6,7 @@ import { call, isTauri } from "../core/backend";
 import { setStored } from "../core/store";
 
 export interface SettingsFile {
-  app: "glintbar";
+  app: "sparkdock";
   kind: "settings";
   version: string;
   exportedAt: string;
@@ -23,15 +23,15 @@ export async function buildExport(): Promise<SettingsFile> {
   ]);
   const keys: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(all ?? {})) if (!SKIP.has(k)) keys[k] = v;
-  return { app: "glintbar", kind: "settings", version: info.version, exportedAt: new Date().toISOString(), keys };
+  return { app: "sparkdock", kind: "settings", version: info.version, exportedAt: new Date().toISOString(), keys };
 }
 
-/** Saves the export. Returns where it went (a path in GlintBar, the file name in a browser). */
+/** Saves the export. Returns where it went (a path in SparkDock, the file name in a browser). */
 export async function exportSettings(): Promise<{ path: string; folder?: string }> {
   const data = await buildExport();
   const json = JSON.stringify(data, null, 2);
   if (isTauri) return call<{ path: string; folder: string }>("appearance", "export_settings", { json });
-  const name = `GlintBar settings ${new Date().toISOString().slice(0, 10)}.json`;
+  const name = `SparkDock settings ${new Date().toISOString().slice(0, 10)}.json`;
   const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
   const a = document.createElement("a");
   a.href = url;
@@ -46,11 +46,11 @@ export function parseSettingsFile(text: string): SettingsFile {
   try {
     data = JSON.parse(text);
   } catch {
-    throw new Error("This isn't a GlintBar settings file: it doesn't contain valid JSON.");
+    throw new Error("This isn't a SparkDock settings file: it doesn't contain valid JSON.");
   }
   const d = data as Partial<SettingsFile>;
-  if (!d || typeof d !== "object" || d.app !== "glintbar" || d.kind !== "settings" || !d.keys || typeof d.keys !== "object") {
-    throw new Error("The file doesn't look like a GlintBar settings export.");
+  if (!d || typeof d !== "object" || d.app !== "sparkdock" || d.kind !== "settings" || !d.keys || typeof d.keys !== "object") {
+    throw new Error("The file doesn't look like a SparkDock settings export.");
   }
   return d as SettingsFile;
 }

@@ -19,5 +19,5 @@ export default socialWidget({
   Connect: makeOAuthConnect(xAccount),
   disconnect: () => signOut(xAccount),
   disconnectLabel: "Sign out",
-  note: "Uses an X app that you own. During sign-in GlintBar briefly opens local port 53127 to catch X's reply, then closes it.",
+  note: "Uses an X app that you own. During sign-in SparkDock briefly opens local port 53127 to catch X's reply, then closes it.",
 });

@@ -7,7 +7,7 @@ import { Button, CardFrame, EmptyState, ErrorState, Section, Skeleton, TileFrame
 import type { TrayIcon, TrayList } from "../shared/types";
 
 function TrayTile({ size, isSample }: TileProps) {
-  // Asked once: whether this Windows lets GlintBar list the icons does not change while it runs.
+  // Asked once: whether this Windows lets SparkDock list the icons does not change while it runs.
   const list = useService<TrayList>("system", "tray_list", undefined, { enabled: !isSample });
   // Where the icons can't be listed the card would be empty, so a click opens Windows' own
   // "hidden icons" flyout straight away.
@@ -104,7 +104,7 @@ function TrayCard(_: CardProps) {
         <EmptyState
           icon={SquareStack}
           title="Use the Windows flyout for tray icons"
-          message={`${data.reason ?? "GlintBar can't read the tray on this Windows version."} The "Hidden icons" button below shows the Windows flyout instead.`}
+          message={`${data.reason ?? "SparkDock can't read the tray on this Windows version."} The "Hidden icons" button below shows the Windows flyout instead.`}
         />
       )}
       {data?.supported && data.icons.length === 0 && <EmptyState icon={SquareStack} title="No tray icons" message="Icons from apps in the notification area will appear here." />}

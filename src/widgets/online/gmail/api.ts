@@ -12,7 +12,7 @@ export const gmailAccount: OAuthAccount = {
   scopes: ["https://www.googleapis.com/auth/gmail.readonly"],
   extra: { access_type: "offline", prompt: "consent" },
   guide: {
-    steps: [...googleGuide("Gmail API", "GlintBar Gmail"), "Enter both values below, press Save, then Sign in with Google."],
+    steps: [...googleGuide("Gmail API", "SparkDock Gmail"), "Enter both values below, press Save, then Sign in with Google."],
     url: "https://console.cloud.google.com/apis/library/gmail.googleapis.com",
     linkLabel: "Open Google Cloud",
   },

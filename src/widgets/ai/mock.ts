@@ -10,18 +10,18 @@ function live(tool: Parameters<typeof sampleReading>[0]): ToolReading {
   return { ...r, limits: r.limits.map((l, i) => ({ ...l, usedPct: bump(l.usedPct, i === 0 ? 9 : 4) })) };
 }
 
-/** Browser preview only: localStorage "glintbar.mock.aiStatus" = "expired" | "signed_out" | "offline" forces a state. */
+/** Browser preview only: localStorage "sparkdock.mock.aiStatus" = "expired" | "signed_out" | "offline" forces a state. */
 function forced(tool: ToolReading["tool"]): ToolReading | null {
   let s: string | null = null;
   try {
-    s = localStorage.getItem("glintbar.mock.aiStatus");
+    s = localStorage.getItem("sparkdock.mock.aiStatus");
   } catch {
     /* no storage */
   }
   if (!s) return null;
   if (s === "offline") throw "offline: could not connect (mock)";
   const messages: Record<string, string> = {
-    expired: "The Claude Code login is out of date. Start Claude Code once to renew it; GlintBar uses the new one on its next refresh.",
+    expired: "The Claude Code login is out of date. Start Claude Code once to renew it; SparkDock uses the new one on its next refresh.",
     signed_out: "No login found. Log in with the tool itself, then click Check again.",
   };
   return { tool, status: s as ToolReading["status"], message: messages[s] ?? s, limits: [], plan: null, billing: null, source: "none", asOf: null, fetchedAt: Date.now(), details: [] };

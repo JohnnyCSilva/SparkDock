@@ -125,7 +125,7 @@ export function InfoTip({ children }: { children: ReactNode }) {
         createPortal(
           <div
             role="tooltip"
-            data-glintbar-panel="tip"
+            data-sparkdock-panel="tip"
             className="g-panel pointer-events-none fixed z-[60] w-max max-w-[260px] rounded-[10px] px-3 py-2 text-[11.5px] leading-snug text-fg"
             style={{
               left: Math.max(140, Math.min(pos.x, window.innerWidth - 140)),

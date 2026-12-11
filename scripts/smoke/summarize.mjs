@@ -4,7 +4,7 @@
 //   node scripts/smoke/summarize.mjs <smoke dir> [--step-summary]
 //
 // Reads drive.json (scripts/smoke/drive.ps1), selftest.json, tiles.json, console.json, layout.json
-// and glintbar.log from <smoke dir>; writes <smoke dir>/summary.md, and appends it to
+// and sparkdock.log from <smoke dir>; writes <smoke dir>/summary.md, and appends it to
 // $GITHUB_STEP_SUMMARY with --step-summary. Missing files are reported, never fatal.
 import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -35,7 +35,7 @@ const cons = readJson("console.json");
 const layout = readJson("layout.json");
 const missing = ["drive.json", "selftest.json", "tiles.json", "console.json", "layout.json"].filter((f) => !existsSync(join(dir, f)));
 
-p("# GlintBar smoke run");
+p("# SparkDock smoke run");
 p();
 if (drive?.verdict) {
   p(drive.verdict.fail ? "**FAIL**: " + drive.verdict.reasons.join("; ") : "**PASS** (dock rendered, no crash, taskbar restored)");
@@ -75,7 +75,7 @@ if (checks.length) {
 }
 const res = drive?.resources;
 if (res) {
-  p("| Idle CPU (glintbar.exe + WebView2) | " + (res.cpuPercentOfMachine >= res.targetPercent ? "**" : "") + res.cpuPercentOfMachine + " % of the machine" + (res.cpuPercentOfMachine >= res.targetPercent ? "**" : "") + " (" + res.cpuPercentOfOneCore + " % of one core, " + res.cores + " cores, " + res.processes + " processes, target < " + res.targetPercent + " %) |");
+  p("| Idle CPU (sparkdock.exe + WebView2) | " + (res.cpuPercentOfMachine >= res.targetPercent ? "**" : "") + res.cpuPercentOfMachine + " % of the machine" + (res.cpuPercentOfMachine >= res.targetPercent ? "**" : "") + " (" + res.cpuPercentOfOneCore + " % of one core, " + res.cores + " cores, " + res.processes + " processes, target < " + res.targetPercent + " %) |");
   p("| Idle memory | working set " + res.workingSetMB + " MB, private " + res.privateMB + " MB |");
   const kinds = (m) => (m?.byKind ? Object.entries(m.byKind).map(([k, v]) => k + " " + v + " ms").join(", ") : "");
   if (res.byKind) p("| Idle CPU by process kind (default dock) | " + esc(kinds(res)) + " |");
@@ -174,11 +174,11 @@ if (entries.length) {
   for (const [k, n] of [...seen].slice(0, 25)) p("- " + (n > 1 ? "(" + n + "x) " : "") + "\x60" + esc(k).replace(/\x60/g, "'") + "\x60");
   p();
 }
-const logFile = existsSync(join(dir, "glintbar.log")) ? join(dir, "glintbar.log") : null;
+const logFile = existsSync(join(dir, "sparkdock.log")) ? join(dir, "sparkdock.log") : null;
 if (logFile) {
   const lines = readFileSync(logFile, "utf8").split(/\r?\n/).filter((l) => /\b(ERROR|WARN)\b|panicked/.test(l));
   if (lines.length) {
-    p("## glintbar.log errors and warnings (first 25, deduplicated)");
+    p("## sparkdock.log errors and warnings (first 25, deduplicated)");
     p();
     const seen = new Map();
     for (const l of lines) {
@@ -191,7 +191,7 @@ if (logFile) {
 }
 const shots = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".png")).sort() : [];
 if (shots.length) {
-  p("<details><summary>" + shots.length + " screenshots in the glintbar-smoke artifact</summary>");
+  p("<details><summary>" + shots.length + " screenshots in the sparkdock-smoke artifact</summary>");
   p();
   p(shots.join(", "));
   p();

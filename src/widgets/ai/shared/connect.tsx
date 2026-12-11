@@ -47,7 +47,7 @@ export function makeLocalConnect(widgetId: string, tool: LimitTool | "opencode",
     }, []);
 
     return (
-      <CardFrame title={`Connect ${name}`} subtitle="Showing a sample until GlintBar finds your login" icon={LogIn}>
+      <CardFrame title={`Connect ${name}`} subtitle="Showing a sample until SparkDock finds your login" icon={LogIn}>
         <div className="flex flex-col gap-3">
           <ol className="list-decimal space-y-1 pl-5 text-[12px] leading-snug text-dim">
             {steps.map((s, i) => (
@@ -62,7 +62,7 @@ export function makeLocalConnect(widgetId: string, tool: LimitTool | "opencode",
             </Button>
           </div>
           <p className="text-[11px] leading-snug text-faint">
-            GlintBar reads what {name}'s tool saved on this PC and never changes it. It is shared with {vendor} only. To disconnect, sign out in that tool.
+            SparkDock reads what {name}'s tool saved on this PC and never changes it. It is shared with {vendor} only. To disconnect, sign out in that tool.
           </p>
         </div>
       </CardFrame>

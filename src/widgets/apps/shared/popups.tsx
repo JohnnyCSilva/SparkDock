@@ -82,7 +82,7 @@ export function FloatingPanel({
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
       const t = e.target as Element | null;
-      if (t?.closest(`[data-glintbar-panel="${id}"]`)) return;
+      if (t?.closest(`[data-sparkdock-panel="${id}"]`)) return;
       const keep = keepOpenOn?.();
       if (keep && t && keep.contains(t)) return;
       close.current();

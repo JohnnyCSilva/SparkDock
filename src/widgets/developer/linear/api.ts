@@ -35,7 +35,7 @@ export interface LinearData {
 const NAME = "Linear";
 const API = "https://api.linear.app/graphql";
 
-export const LINEAR_QUERY = `query GlintBar($since: DateTimeOrDuration!) {
+export const LINEAR_QUERY = `query SparkDock($since: DateTimeOrDuration!) {
   viewer {
     name
     open: assignedIssues(first: 250, filter: { state: { type: { nin: ["completed", "canceled"] } } }) {

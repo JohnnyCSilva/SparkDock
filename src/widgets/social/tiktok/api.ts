@@ -44,7 +44,7 @@ export function parseProfile(html: string, user: string): SocialData {
       }
     }
   }
-  if (!info?.stats) throw new PlainError("The TikTok page came back without profile data. GlintBar retries in an hour.");
+  if (!info?.stats) throw new PlainError("The TikTok page came back without profile data. SparkDock retries in an hour.");
   if (info.user?.privateAccount) throw new PlainError("This TikTok account is private, so its numbers are visible only to its followers.");
   const st: Stats = info.stats;
   return {

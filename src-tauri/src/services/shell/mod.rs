@@ -236,7 +236,7 @@ pub fn set_focusable(app: &AppHandle, label: &str, focusable: bool) -> SvcResult
     Ok(())
 }
 
-/// Called (in this, the first instance) when GlintBar is started again.
+/// Called (in this, the first instance) when SparkDock is started again.
 pub fn on_second_instance(app: &AppHandle) {
     tracing::info!("second launch: showing the dock");
     show_main(app);

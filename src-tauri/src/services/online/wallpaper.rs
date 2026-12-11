@@ -1,4 +1,4 @@
-//! `online.set_wallpaper {url, id}`: downloads the picture into %APPDATA%\\GlintBar\\wallpapers and
+//! `online.set_wallpaper {url, id}`: downloads the picture into %APPDATA%\\SparkDock\\wallpapers and
 //! makes it the desktop wallpaper with SystemParametersInfoW(SPI_SETDESKWALLPAPER). Keeps the
 //! newest few files so a rotation does not fill the disk.
 

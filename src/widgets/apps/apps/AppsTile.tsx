@@ -111,7 +111,7 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   const keepOn = useCallback((): Element | null => {
     if (!popup) return null;
     // While magnifying, presses land on the enlarged copy of the item, not the item itself.
-    const copy = document.querySelector(`[data-glintbar-magnify="${CSS.escape(instanceId)}"] [data-mag-key="${CSS.escape(popup.key)}"]`);
+    const copy = document.querySelector(`[data-sparkdock-magnify="${CSS.escape(instanceId)}"] [data-mag-key="${CSS.escape(popup.key)}"]`);
     return copy ?? els.current.get(popup.key) ?? null;
   }, [popup, instanceId]);
   const popupApp = popup ? apps.find((a) => a.key === popup.key) : undefined;
@@ -226,7 +226,7 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
     if (!config.magnify || isSample || dragRef.current?.started) return;
     // React sends moves inside a preview or menu here too (they are portals of this tile). Those
     // are not moves along the dock: the magnified icons stay as they are.
-    if ((e.target as Element | null)?.closest?.("[data-glintbar-panel]")) return;
+    if ((e.target as Element | null)?.closest?.("[data-sparkdock-panel]")) return;
     pointerX.current = e.clientX;
     aim(1);
   };
@@ -250,7 +250,7 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
     // look at what is under the pointer now.
     const p = lastPoint.current;
     const at = p && typeof document.elementFromPoint === "function" ? document.elementFromPoint(p.x, p.y) : null;
-    const over = !!at && (!!rootRef.current?.contains(at) || !!at.closest(`[data-glintbar-magnify="${CSS.escape(instanceId)}"]`));
+    const over = !!at && (!!rootRef.current?.contains(at) || !!at.closest(`[data-sparkdock-magnify="${CSS.escape(instanceId)}"]`));
     if (insideRef.current && p && !over) {
       insideRef.current = false;
       setInside(false);
@@ -261,7 +261,7 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   // the icons again.
   const [, setLayoutGen] = useState(0);
   useEffect(() => {
-    const bar = rootRef.current?.closest("[data-glintbar-bar]");
+    const bar = rootRef.current?.closest("[data-sparkdock-bar]");
     if (!magOn) return;
     const recheck = () => {
       setLayoutGen((n) => n + 1);
@@ -633,8 +633,8 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   return (
     <div
       ref={rootRef}
-      data-glintbar-drop={`apps:${instanceId}`}
-      className={cx("glintbar-apps-root relative h-full", dropOver !== undefined && "rounded-tile ring-2 ring-accent/70")}
+      data-sparkdock-drop={`apps:${instanceId}`}
+      className={cx("sparkdock-apps-root relative h-full", dropOver !== undefined && "rounded-tile ring-2 ring-accent/70")}
       style={{
         width: isSample ? "100%" : width + pad * 2,
         paddingLeft: padLeft,

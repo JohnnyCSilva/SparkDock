@@ -121,7 +121,7 @@ function DeepSeekCard({ isSample }: CardProps) {
           </Section>
           {!isSample && n.observedHours < 24 && (
             <p className="mb-2 text-[11px] leading-snug text-faint">
-              {Math.max(0, Math.round(n.observedHours))} h of balance history so far. Spend for today and the last 7 days becomes complete while GlintBar keeps running.
+              {Math.max(0, Math.round(n.observedHours))} h of balance history so far. Spend for today and the last 7 days becomes complete while SparkDock keeps running.
             </p>
           )}
         </>
@@ -160,7 +160,7 @@ const def = defineWidget({
   connect: {
     fields: [{ key: "apiKey", label: "API key", secret: true, placeholder: "sk-…" }],
     guide: {
-      steps: ["On the DeepSeek platform, go to API keys and make a new key.", "Paste the key (it begins with sk-) into the field below. GlintBar makes one balance request to test it."],
+      steps: ["On the DeepSeek platform, go to API keys and make a new key.", "Paste the key (it begins with sk-) into the field below. SparkDock makes one balance request to test it."],
       url: "https://platform.deepseek.com/api_keys",
       linkLabel: "Open DeepSeek API keys",
     },

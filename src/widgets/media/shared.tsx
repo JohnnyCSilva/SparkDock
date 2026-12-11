@@ -124,7 +124,7 @@ export function Equalizer({ playing, height, className }: { playing: boolean; he
   const visible = useIsVisible();
   const bar = Math.max(2, Math.round(height / 5));
   return (
-    <span className={cx("glintbar-eq", (!playing || !visible) && "is-paused", className)} style={{ height, width: bar * 3 + 2 * Math.max(1, bar / 2), gap: Math.max(1, bar / 2) }} aria-hidden>
+    <span className={cx("sparkdock-eq", (!playing || !visible) && "is-paused", className)} style={{ height, width: bar * 3 + 2 * Math.max(1, bar / 2), gap: Math.max(1, bar / 2) }} aria-hidden>
       <span style={{ width: bar }} />
       <span style={{ width: bar }} />
       <span style={{ width: bar }} />

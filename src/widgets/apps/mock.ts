@@ -90,7 +90,7 @@ function jumpFor(aumid?: string, exe?: string): JumpList {
     return {
       tasks: [item("New Window", exe ?? "code.exe", "-n")],
       pinned: [],
-      recent: [file("glintbar", "C:\\Users\\you\\Projects"), file("notes.md"), file("budget-2026.xlsx")],
+      recent: [file("sparkdock", "C:\\Users\\you\\Projects"), file("notes.md"), file("budget-2026.xlsx")],
     };
   }
   return { tasks: [], pinned: [], recent: [file("Quarterly report.docx"), file("Invoice 1042.pdf", DL)] };
@@ -103,7 +103,7 @@ const DOWNLOADS: FolderEntry[] = [
   ["Invoice 1042.pdf", false, 184_000, 2],
   ["holiday-photo.jpg", false, 3_400_000, 5],
   ["budget-2026.xlsx", false, 48_000, 9],
-  ["GlintBar-setup.exe", false, 9_800_000, 26],
+  ["SparkDock-setup.exe", false, 9_800_000, 26],
   ["Quarterly report.docx", false, 260_000, 30],
   ["dock-mockup.png", false, 1_200_000, 47],
   ["fonts.zip", false, 22_000_000, 70],
@@ -131,14 +131,14 @@ const drives = (): Drive[] => [
 
 // Seed a month of free-space history so the preview can say "Full in N days".
 try {
-  const raw = localStorage.getItem("glintbar.store");
+  const raw = localStorage.getItem("sparkdock.store");
   const store = raw ? JSON.parse(raw) : {};
   if (!store["apps.storageHistory"]) {
     const today = Math.floor(now() / 86_400_000);
     const c: Array<[number, number]> = [];
     for (let i = 24; i >= 1; i--) c.push([today - i, Math.round((118.4 + i * 1.55 + Math.sin(i) * 0.8) * GB)]);
     store["apps.storageHistory"] = { "C:\\": c };
-    localStorage.setItem("glintbar.store", JSON.stringify(store));
+    localStorage.setItem("sparkdock.store", JSON.stringify(store));
   }
 } catch {
   /* storage blocked */

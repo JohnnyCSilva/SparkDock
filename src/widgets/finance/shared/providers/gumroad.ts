@@ -65,7 +65,7 @@ export const gumroad: RevenueProvider = {
       guide: {
         steps: [
           "In Gumroad, go to Settings → Advanced and scroll to Applications.",
-          "Add an application. Redirect URI: http://127.0.0.1 (GlintBar never opens it).",
+          "Add an application. Redirect URI: http://127.0.0.1 (SparkDock never opens it).",
           "Press Generate access token, then copy the token.",
         ],
         url: "https://app.gumroad.com/settings/advanced",

@@ -44,7 +44,7 @@ export async function capture(mode: CaptureMode, cfg: ScreenshotConfig, isSample
     });
     useShots.setState((s) => ({ last: shot, busy: null, seq: s.seq + 1 }));
   } catch {
-    useShots.setState({ busy: null, error: "GlintBar couldn't take that screenshot. Try once more." });
+    useShots.setState({ busy: null, error: "SparkDock couldn't take that screenshot. Try once more." });
   }
 }
 

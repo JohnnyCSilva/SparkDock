@@ -52,7 +52,7 @@ pub fn set(args: SetArgs) -> SvcResult<Theme> {
         super::util::reg_set_dword(HKEY_CURRENT_USER, KEY, "SystemUsesLightTheme", value)?;
     }
     // Broadcasting can take a moment while every window repaints: don't hold the caller.
-    let _ = std::thread::Builder::new().name("glintbar-theme-broadcast".into()).spawn(|| unsafe {
+    let _ = std::thread::Builder::new().name("sparkdock-theme-broadcast".into()).spawn(|| unsafe {
         let text = w!("ImmersiveColorSet");
         let _ = SendMessageTimeoutW(
             HWND_BROADCAST,

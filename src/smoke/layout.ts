@@ -73,7 +73,7 @@ export function installPointerCounter(): void {
     (e) => {
       pointer.downs++;
       const t = e.target as HTMLElement | null;
-      const desc = t ? t.tagName.toLowerCase() + (t.closest("[data-glintbar-tile]") ? " in " + (t.closest("[data-glintbar-tile]") as HTMLElement).dataset.glintbarTile : "") : "";
+      const desc = t ? t.tagName.toLowerCase() + (t.closest("[data-sparkdock-tile]") ? " in " + (t.closest("[data-sparkdock-tile]") as HTMLElement).dataset.sparkdockTile : "") : "";
       pointer.last = { x: e.screenX, y: e.screenY, button: e.button, at: Date.now(), target: desc };
     },
     true,
@@ -113,8 +113,8 @@ function findBarPoint(bar: HTMLElement): { x: number; y: number } | null {
       for (let x = r.left + 2; x < r.right - 2; x += 2) {
         const hit = document.elementFromPoint(x, y) as HTMLElement | null;
         if (!hit || !bar.contains(hit)) continue;
-        if (hit.closest("[data-glintbar-tile]")) continue;
-        if (strict && hit.closest("[data-glintbar-handle], button")) continue;
+        if (hit.closest("[data-sparkdock-tile]")) continue;
+        if (strict && hit.closest("[data-sparkdock-handle], button")) continue;
         return { x, y };
       }
     }
@@ -168,12 +168,12 @@ const TEXT_TYPES = new Set(["", "text", "search", "email", "url", "tel", "passwo
 /** Visible text fields inside panels and cards (the driver clicks and types into them). */
 function textInputs(m: ScreenMapper) {
   const out: Array<{ panel: string; tag: string; placeholder: string; label: string; value: string; focused: boolean } & ScreenPoint> = [];
-  for (const el of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-glintbar-panel] input, [data-glintbar-panel] textarea")) {
+  for (const el of document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("[data-sparkdock-panel] input, [data-sparkdock-panel] textarea")) {
     if (el instanceof HTMLInputElement && !TEXT_TYPES.has(el.type)) continue;
     const r = el.getBoundingClientRect();
     if (r.width < 4 || r.height < 4) continue;
     out.push({
-      panel: el.closest<HTMLElement>("[data-glintbar-panel]")?.dataset.glintbarPanel ?? "",
+      panel: el.closest<HTMLElement>("[data-sparkdock-panel]")?.dataset.sparkdockPanel ?? "",
       tag: el.tagName.toLowerCase(),
       placeholder: el.placeholder ?? "",
       label: el.getAttribute("aria-label") ?? "",
@@ -189,8 +189,8 @@ function textInputs(m: ScreenMapper) {
 /** Buttons of popups other than the dock menu (the Apps tile's menu, previews, ...). */
 function popupItems(m: ScreenMapper) {
   const out: Array<{ panel: string; label: string } & ScreenPoint> = [];
-  for (const p of document.querySelectorAll<HTMLElement>("[data-glintbar-panel]")) {
-    const id = p.dataset.glintbarPanel ?? "";
+  for (const p of document.querySelectorAll<HTMLElement>("[data-sparkdock-panel]")) {
+    const id = p.dataset.sparkdockPanel ?? "";
     if (id === "menu" || id === "panel" || id === "card") continue;
     for (const b of p.querySelectorAll<HTMLElement>("button, [role^=menuitem]")) {
       const r = b.getBoundingClientRect();
@@ -212,10 +212,10 @@ export async function computeLayout(reason: string) {
   const shell = useShell.getState();
   const byId = new Map(dock.instances.map((i) => [i.instanceId, i]));
 
-  const bar = document.querySelector<HTMLElement>("[data-glintbar-bar]");
+  const bar = document.querySelector<HTMLElement>("[data-sparkdock-bar]");
   const tiles: TileLayout[] = [];
-  for (const el of document.querySelectorAll<HTMLElement>("[data-glintbar-bar] [data-glintbar-tile]")) {
-    const instanceId = el.dataset.glintbarTile ?? "";
+  for (const el of document.querySelectorAll<HTMLElement>("[data-sparkdock-bar] [data-sparkdock-tile]")) {
+    const instanceId = el.dataset.sparkdockTile ?? "";
     const widgetId = byId.get(instanceId)?.widgetId ?? instanceId.split("#")[0];
     const def = getWidget(widgetId);
     const c = findClickPoint(el);
@@ -231,16 +231,16 @@ export async function computeLayout(reason: string) {
   }
   const barFree = bar ? findBarPoint(bar) : null;
 
-  const panels = [...document.querySelectorAll<HTMLElement>("[data-glintbar-panel]")].map((p) => ({
-    id: p.dataset.glintbarPanel ?? "",
-    instanceId: p.dataset.glintbarInstance ?? null,
+  const panels = [...document.querySelectorAll<HTMLElement>("[data-sparkdock-panel]")].map((p) => ({
+    id: p.dataset.sparkdockPanel ?? "",
+    instanceId: p.dataset.sparkdockInstance ?? null,
     rect: rect(p.getBoundingClientRect()),
   }));
-  const menuItems = [...document.querySelectorAll<HTMLElement>('[data-glintbar-panel="menu"] [role^="menuitem"]')].map((b) => {
+  const menuItems = [...document.querySelectorAll<HTMLElement>('[data-sparkdock-panel="menu"] [role^="menuitem"]')].map((b) => {
     const r = b.getBoundingClientRect();
     return { label: (b.textContent ?? "").trim(), ...pt(r.left + r.width / 2, r.top + r.height / 2) };
   });
-  const settingsNav = [...document.querySelectorAll<HTMLElement>('[data-glintbar-panel="panel"] nav[aria-label="Settings sections"] button')].map((b) => {
+  const settingsNav = [...document.querySelectorAll<HTMLElement>('[data-sparkdock-panel="panel"] nav[aria-label="Settings sections"] button')].map((b) => {
     const r = b.getBoundingClientRect();
     return { label: (b.textContent ?? "").trim(), current: b.getAttribute("aria-current") === "page", ...pt(r.left + r.width / 2, r.top + r.height / 2) };
   });

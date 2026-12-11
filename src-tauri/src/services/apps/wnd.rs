@@ -369,7 +369,7 @@ pub fn close(raw: i64) -> SvcResult<()> {
 /// Ends a process that stopped answering (the taskbar's "End task").
 pub fn end_task(pid: u32) -> SvcResult<()> {
     if pid < 8 || pid == std::process::id() {
-        return Err(SvcError::Denied("GlintBar does not end system processes or itself".into()));
+        return Err(SvcError::Denied("SparkDock does not end system processes or itself".into()));
     }
     unsafe {
         let process = OpenProcess(PROCESS_TERMINATE, false, pid)

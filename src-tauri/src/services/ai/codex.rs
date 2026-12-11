@@ -2,7 +2,7 @@
 //!
 //! Local first: every Codex session writes rate-limit snapshots into its rollout files
 //! (~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl), so the newest snapshot is read from disk. Only
-//! when that is older than 20 minutes does GlintBar ask ChatGPT the same question the Codex CLI asks
+//! when that is older than 20 minutes does SparkDock ask ChatGPT the same question the Codex CLI asks
 //! for /status, with the access token Codex saved in ~/.codex/auth.json (read fresh, never stored).
 //! The plan and its billing dates come from the claims of Codex's own id token.
 

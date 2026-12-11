@@ -376,7 +376,7 @@ pub fn init(app: &AppHandle) {
         s.follow_monitor = s.geo.monitor.clone();
     }
     unsafe {
-        CALLBACK_MSG.store(RegisterWindowMessageW(w!("GlintBar.AppBarNotify")), Ordering::SeqCst);
+        CALLBACK_MSG.store(RegisterWindowMessageW(w!("SparkDock.AppBarNotify")), Ordering::SeqCst);
         TASKBAR_CREATED_MSG.store(RegisterWindowMessageW(w!("TaskbarCreated")), Ordering::SeqCst);
     }
     let window = match app.get_webview_window(MAIN_LABEL) {
@@ -1107,7 +1107,7 @@ fn sync_toolkit_visible(label: &str, raw: isize) {
 }
 
 /// After `set_focusable`: the toolkit rewrites the window's styles and may show or hide it on
-/// its own. Puts the dock back the way GlintBar wants it (hidden only under a full-screen app on
+/// its own. Puts the dock back the way SparkDock wants it (hidden only under a full-screen app on
 /// its screen, otherwise shown and topmost) and logs when the toolkit had changed that.
 /// Main thread.
 pub(super) fn after_focus_change(label: &str) {
@@ -1167,7 +1167,7 @@ pub(super) struct GuardInfo {
     /// The monitor's DPI (what the strip and the input region were computed with).
     pub(super) dpi: u32,
     pub(super) strip: Option<Rect>,
-    /// Where GlintBar last put the window.
+    /// Where SparkDock last put the window.
     pub(super) window: Rect,
     pub(super) visibility: Visibility,
     /// A list of rects was applied as the window region (not "the whole window").
@@ -1251,7 +1251,7 @@ pub(super) fn guard_place(label: &str) {
     relayout(label);
 }
 
-/// Applies the window region again even if GlintBar thinks it is already there.
+/// Applies the window region again even if SparkDock thinks it is already there.
 pub(super) fn guard_region(label: &str) {
     {
         let mut s = state();

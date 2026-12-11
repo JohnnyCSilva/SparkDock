@@ -1,5 +1,5 @@
 /*
- * GlintBar themes: six complete token sets. Loaded after src/styles.css (imported by
+ * SparkDock themes: six complete token sets. Loaded after src/styles.css (imported by
  * src/appearance/index.ts) so these rules win. Components only read --g-* variables (through the
  * Tailwind names bg-tile, text-fg, ... or var(--g-*)), so a theme is just a block of variables.
  *
@@ -376,7 +376,7 @@
   border-radius: var(--g-radius-card);
   text-shadow: none;
 }
-[data-glintbar-panel="menu"] {
+[data-sparkdock-panel="menu"] {
   --g-card: var(--g-menu);
   --g-card-line: var(--g-menu-line);
   border-radius: 13px;

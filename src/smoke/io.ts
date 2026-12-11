@@ -1,4 +1,4 @@
-/** Files in %APPDATA%\\GlintBar\\smoke through the core `smoke` service (plain names only). */
+/** Files in %APPDATA%\\SparkDock\\smoke through the core `smoke` service (plain names only). */
 import { call } from "../core/backend";
 
 export async function readSmokeFile(name: string): Promise<string | null> {

@@ -101,12 +101,12 @@ export function onSignals(cb: Listener): () => void {
 }
 
 // Loose bridges, so slices can report without importing this module:
-// - the AI slice's store key "ai.signals" (and its "glintbar:ai-limits" window event)
-// - a window event "glintbar:review-requests" with detail { source, items: ReviewRequestSignal[] }
+// - the AI slice's store key "ai.signals" (and its "sparkdock:ai-limits" window event)
+// - a window event "sparkdock:review-requests" with detail { source, items: ReviewRequestSignal[] }
 subscribeKey("ai.signals", changed);
 if (typeof window !== "undefined") {
-  window.addEventListener("glintbar:ai-limits", () => changed());
-  window.addEventListener("glintbar:review-requests", (e) => {
+  window.addEventListener("sparkdock:ai-limits", () => changed());
+  window.addEventListener("sparkdock:review-requests", (e) => {
     const d = (e as CustomEvent<{ source?: string; items?: ReviewRequestSignal[] }>).detail;
     if (d && Array.isArray(d.items)) reportReviewRequests(d.source ?? "unknown", d.items.filter((i) => i && i.id && i.title));
   });

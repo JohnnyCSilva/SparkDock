@@ -100,7 +100,7 @@ function NetCard(_: CardProps) {
           {adapters.data?.length === 0 && <div className="px-2 py-2 text-[12px] text-dim">Windows reports no network adapters.</div>}
         </div>
       </Section>
-      {adapters.error && <ErrorState className="mt-3" message="GlintBar could not list the network adapters." onRetry={adapters.refresh} />}
+      {adapters.error && <ErrorState className="mt-3" message="SparkDock could not list the network adapters." onRetry={adapters.refresh} />}
     </CardFrame>
   );
 }

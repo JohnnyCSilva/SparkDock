@@ -22,7 +22,7 @@ const TOOL: &str = "gemini";
 const BASE: &str = "https://cloudcode-pa.googleapis.com/v1internal";
 const PROJECT_TTL: Duration = Duration::from_secs(6 * 3600);
 
-const EXPIRED: &str = "The Gemini CLI login is out of date. Open a terminal and start gemini, which renews it; GlintBar uses it on the next refresh.";
+const EXPIRED: &str = "The Gemini CLI login is out of date. Open a terminal and start gemini, which renews it; SparkDock uses it on the next refresh.";
 
 fn gemini_dir() -> Option<PathBuf> {
     util::home().map(|h| h.join(".gemini"))

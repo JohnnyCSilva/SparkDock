@@ -9,7 +9,7 @@ import { WhatsAppGlyph } from "./Glyph";
 import { SAMPLE_STATUS, type WhatsAppStatus } from "./types";
 
 function WhatsAppUnavailable({ size }: { size: number }) {
-  return <TileNotice icon={MessageCircleOff} title="WhatsApp" detail="Not available" size={size} narrow hint="Windows on this PC won't share notifications with GlintBar" />;
+  return <TileNotice icon={MessageCircleOff} title="WhatsApp" detail="Not available" size={size} narrow hint="Windows on this PC won't share notifications with SparkDock" />;
 }
 
 export function WhatsAppTile({ size, isSample }: TileProps) {
@@ -28,7 +28,7 @@ export function WhatsAppTile({ size, isSample }: TileProps) {
   const askAccess = Boolean(real) && !allowed;
   if (!isSample && askAccess) {
     return (
-      <TileFrame padded={false} className="gap-[calc(var(--tile-h)*0.16)] px-[calc(var(--tile-h)*0.16)]" title="WhatsApp: click to give GlintBar notification access">
+      <TileFrame padded={false} className="gap-[calc(var(--tile-h)*0.16)] px-[calc(var(--tile-h)*0.16)]" title="WhatsApp: click to give SparkDock notification access">
         <WhatsAppGlyph size={glyph} muted />
         <div className="min-w-0 flex-1 leading-tight">
           <div className="truncate font-medium" style={{ fontSize: big }}>

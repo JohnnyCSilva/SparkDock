@@ -167,7 +167,7 @@ export async function resetSubscriptions(): Promise<void> {
   await emit(SUBSCRIPTIONS_RESET, { at: Date.now() }).catch(() => {});
 }
 
-const SUBSCRIPTIONS_RESET = "glintbar://subscriptions-reset";
+const SUBSCRIPTIONS_RESET = "sparkdock://subscriptions-reset";
 
 if (isTauri && !isMainWindow) {
   void listen(SUBSCRIPTIONS_RESET, () => {

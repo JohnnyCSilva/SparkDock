@@ -1,6 +1,6 @@
 /**
  * Calendar state: iCal subscriptions (the secret address lives in the secrets store, never in
- * store.json), events added in GlintBar, and the expanded occurrences of each feed (cached so the
+ * store.json), events added in SparkDock, and the expanded occurrences of each feed (cached so the
  * calendar shows something right after a restart). Feeds refresh every 15 minutes.
  */
 import { useMemo } from "react";
@@ -81,16 +81,16 @@ function feedProblem(e: unknown, provider: Provider, everWorked: boolean): strin
         ? `Google returned ${e.status}. A private Google calendar opens only through its secret link, the one labelled "Secret address in iCal format".`
         : `The server returned ${e.status}. Make sure the link you pasted is the private iCal one.`;
     }
-    if (e.kind === "offline" || e.kind === "timeout") return "No connection to this calendar right now; GlintBar will retry in 15 minutes.";
-    if (e.kind === "not_connected") return "GlintBar no longer has this calendar's link. Delete it and paste the link again.";
+    if (e.kind === "offline" || e.kind === "timeout") return "No connection to this calendar right now; SparkDock will retry in 15 minutes.";
+    if (e.kind === "not_connected") return "SparkDock no longer has this calendar's link. Delete it and paste the link again.";
     return e.message;
   }
   if (e instanceof Error && e.message === "not an iCalendar file") return "The link did not return an iCal (.ics) file. Copy the calendar's iCal link, not the page you view it on.";
-  return "GlintBar could not read this calendar.";
+  return "SparkDock could not read this calendar.";
 }
 
 async function fetchFeedText(id: string): Promise<string> {
-  // Inside GlintBar the secret address is substituted by Rust; the browser preview has no secrets.
+  // Inside SparkDock the secret address is substituted by Rust; the browser preview has no secrets.
   const url = isTauri ? secretRef(feedSecretKey(id)) : ((await secrets.get(feedSecretKey(id))) ?? "");
   const res = await httpRaw(url, { headers: { Accept: "text/calendar, */*" }, timeoutMs: 20_000 });
   if (!res.ok) throw new HttpError(res.status === 404 ? "not_found" : res.status === 401 ? "unauthorized" : "server", res.status);
@@ -187,7 +187,7 @@ export function removeLocalEvent(id: string): void {
 }
 
 function localItems(local: LocalEvent[]): CalendarItem[] {
-  return local.map((e) => ({ id: `local:${e.id}`, title: e.title, start: e.start, end: e.end, allDay: e.allDay, kind: "event" as const, source: "GlintBar" }));
+  return local.map((e) => ({ id: `local:${e.id}`, title: e.title, start: e.start, end: e.end, allDay: e.allDay, kind: "event" as const, source: "SparkDock" }));
 }
 
 function feedItems(cache: Cache, feeds: Feed[]): CalendarItem[] {

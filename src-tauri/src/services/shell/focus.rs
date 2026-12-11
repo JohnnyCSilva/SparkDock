@@ -32,7 +32,7 @@ fn is_own(h: HWND) -> bool {
     pid == std::process::id()
 }
 
-/// True while one of GlintBar's own windows is the foreground window.
+/// True while one of SparkDock's own windows is the foreground window.
 pub(super) fn foreground_is_own() -> bool {
     let fg = unsafe { GetForegroundWindow() };
     is_own(fg)

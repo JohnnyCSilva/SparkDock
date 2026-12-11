@@ -108,7 +108,7 @@ function finish(late: boolean) {
   notify({
     kind: "timer",
     key: "timer",
-    title: late ? "GlintBar was closed when your timer ran out" : "Time's up",
+    title: late ? "SparkDock was closed when your timer ran out" : "Time's up",
     body: `${presetLabel(Math.round(total / 1000))} timer`,
     icon: Timer,
     sticky: !late,

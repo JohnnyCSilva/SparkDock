@@ -100,7 +100,7 @@ export function setFocusable(value: boolean): void {
  */
 function holdsFocus(el: Element | null): boolean {
   if (isTextInput(el)) return true;
-  if (el instanceof HTMLElement && el !== document.body && el.isConnected && el.closest("[data-glintbar-panel]") !== null) return true;
+  if (el instanceof HTMLElement && el !== document.body && el.isConnected && el.closest("[data-sparkdock-panel]") !== null) return true;
   // Switching from one card to another removes the focused field but must not let go yet:
   // handing the foreground back would blur the page and close the new card.
   return interactivePopoverOpen();
@@ -110,7 +110,7 @@ function holdsFocus(el: Element | null): boolean {
 const PASSIVE_PANELS = new Set(["welcome", "tile-name", "apps-label", "alerts", "tip"]);
 
 function interactivePopoverOpen(): boolean {
-  return Array.from(document.querySelectorAll("[data-glintbar-panel]")).some((el) => !PASSIVE_PANELS.has(el.getAttribute("data-glintbar-panel") ?? ""));
+  return Array.from(document.querySelectorAll("[data-sparkdock-panel]")).some((el) => !PASSIVE_PANELS.has(el.getAttribute("data-sparkdock-panel") ?? ""));
 }
 
 function isTextInput(el: EventTarget | null): boolean {

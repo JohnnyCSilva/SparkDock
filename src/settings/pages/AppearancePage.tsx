@@ -74,7 +74,7 @@ function ThemeGallery() {
         })}
       </div>
       <Group>
-        <Row label="Match Windows light and dark mode" info="Pick one style for light mode and one for dark, and GlintBar changes along with Windows (Settings > Personalisation > Colours).">
+        <Row label="Match Windows light and dark mode" info="Pick one style for light mode and one for dark, and SparkDock changes along with Windows (Settings > Personalisation > Colours).">
           <Toggle label="Match Windows light and dark mode" checked={prefs.followSystem} onChange={(v) => updateAppearance({ followSystem: v })} />
         </Row>
         {prefs.followSystem && (
@@ -199,7 +199,7 @@ const TIER_TEXT: Record<string, string> = {
   starting: "Starting…",
   capture: "Live: showing the screen behind the dock.",
   wallpaper: "Using your desktop picture.",
-  plain: "Plain glass: GlintBar can't read the screen or the wallpaper.",
+  plain: "Plain glass: SparkDock can't read the screen or the wallpaper.",
   paused: "Paused",
 };
 const REASON_TEXT: Record<string, string> = {

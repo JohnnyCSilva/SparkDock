@@ -1,5 +1,5 @@
 /**
- * The CI smoke harness, loaded only when the app runs with GLINTBAR_SMOKE=1 (or ?smoke=1 in the
+ * The CI smoke harness, loaded only when the app runs with SPARKDOCK_SMOKE=1 (or ?smoke=1 in the
  * browser preview). See scripts/smoke/drive.ps1 for the other half.
  *
  * - console.json   every console error/warning, uncaught error and unhandled rejection

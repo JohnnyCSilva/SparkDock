@@ -29,12 +29,12 @@ export function BinArt({ size, fill, active }: { size: number; fill: number; act
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden>
       <defs>
-        <clipPath id="glintbar-bin-body">
+        <clipPath id="sparkdock-bin-body">
           <path d="M11 15h26l-2.4 25.2A4 4 0 0 1 30.6 44H17.4a4 4 0 0 1-4-3.8z" />
         </clipPath>
       </defs>
       <path d="M11 15h26l-2.4 25.2A4 4 0 0 1 30.6 44H17.4a4 4 0 0 1-4-3.8z" fill="var(--g-track)" />
-      <g clipPath="url(#glintbar-bin-body)">
+      <g clipPath="url(#sparkdock-bin-body)">
         <rect x="8" y={44 - h} width="32" height={h} fill="var(--g-accent)" opacity={0.85} style={{ transition: "y 500ms ease, height 500ms ease" }} />
         {fill > 0 && (
           <>

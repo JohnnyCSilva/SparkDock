@@ -71,9 +71,9 @@ mod win {
         }
     }
 
-    const UNAVAILABLE: &str = "Windows on this PC won't share notifications with GlintBar.";
-    const DENIED: &str = "GlintBar isn't allowed to read notifications. Allow it in Settings > Privacy & security > Notifications.";
-    const ASK: &str = "Allow access so GlintBar can count WhatsApp's notifications.";
+    const UNAVAILABLE: &str = "Windows on this PC won't share notifications with SparkDock.";
+    const DENIED: &str = "SparkDock isn't allowed to read notifications. Allow it in Settings > Privacy & security > Notifications.";
+    const ASK: &str = "Allow access so SparkDock can count WhatsApp's notifications.";
 
     fn texts(n: &UserNotification) -> Vec<String> {
         let mut out = Vec::new();

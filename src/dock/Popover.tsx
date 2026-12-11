@@ -64,8 +64,8 @@ export function Popover({
   return (
     <div
       ref={ref}
-      data-glintbar-panel={id}
-      data-glintbar-instance={instanceId}
+      data-sparkdock-panel={id}
+      data-sparkdock-instance={instanceId}
       className={cx("g-panel pointer-events-auto fixed z-30 flex flex-col overflow-hidden text-fg", edge === "bottom" ? "g-pop-up" : "g-pop-down", className)}
       style={{ left, width: w, maxHeight: maxH, [edge === "bottom" ? "bottom" : "top"]: thickness + POPOVER_GAP + offset }}
     >

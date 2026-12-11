@@ -111,7 +111,7 @@ pub fn usage() -> SvcResult<ToolReading> {
             return Ok(ToolReading::new(
                 TOOL,
                 "unavailable",
-                Some("GlintBar couldn't read Cursor's login just now. Wait a moment and retry."),
+                Some("SparkDock couldn't read Cursor's login just now. Wait a moment and retry."),
             ));
         }
     };

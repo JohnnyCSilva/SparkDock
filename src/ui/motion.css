@@ -4,7 +4,7 @@
 .g-glide {
   transition: none;
 }
-[data-glintbar-tile]:hover .g-glide,
+[data-sparkdock-tile]:hover .g-glide,
 .g-panel .g-glide {
   transition: var(--g-glide, none);
 }
@@ -13,7 +13,7 @@
 .g-hover-loop {
   animation-play-state: paused !important;
 }
-[data-glintbar-tile]:hover .g-hover-loop,
+[data-sparkdock-tile]:hover .g-hover-loop,
 .g-panel .g-hover-loop {
   animation-play-state: running !important;
 }

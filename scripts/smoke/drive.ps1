@@ -1,10 +1,10 @@
 <#
 .SYNOPSIS
-  Drives a GlintBar build on the GitHub Actions Windows runner (the only place it ever runs).
+  Drives a SparkDock build on the GitHub Actions Windows runner (the only place it ever runs).
 
 .DESCRIPTION
-  Launches glintbar.exe in smoke mode (GLINTBAR_SMOKE=1, GLINTBAR_NO_CAPTURE_EXCLUDE=1), moves the real
-  mouse with SendInput using the rects the app publishes in %APPDATA%\GlintBar\smoke\layout.json,
+  Launches sparkdock.exe in smoke mode (SPARKDOCK_SMOKE=1, SPARKDOCK_NO_CAPTURE_EXCLUDE=1), moves the real
+  mouse with SendInput using the rects the app publishes in %APPDATA%\SparkDock\smoke\layout.json,
   screenshots every step (CopyFromScreen with CaptureBlt, so layered windows are included), drives
   the app through the command channel (command.json -> command-result.json, see src/smoke), then
   quits and checks that the Windows taskbar and the work area are back.
@@ -27,7 +27,7 @@
   taskbar / work area was not restored on quit.
 
 .EXAMPLE
-  pwsh -File scripts/smoke/drive.ps1 -Exe src-tauri/target/release/glintbar.exe -OutDir smoke
+  pwsh -File scripts/smoke/drive.ps1 -Exe src-tauri/target/release/sparkdock.exe -OutDir smoke
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Exe,
@@ -45,7 +45,7 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 $OutDir = (Resolve-Path -LiteralPath $OutDir).Path
 $LogFile = Join-Path $OutDir 'drive.log'
 $AppData = [Environment]::GetFolderPath('ApplicationData')
-$AppSmoke = Join-Path $AppData 'GlintBar\smoke'
+$AppSmoke = Join-Path $AppData 'SparkDock\smoke'
 
 $script:Steps = [System.Collections.Generic.List[object]]::new()
 $script:Shots = [System.Collections.Generic.List[string]]::new()
@@ -77,7 +77,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace GlintBarSmoke {
+namespace SparkDockSmoke {
     public static class Native {
         [StructLayout(LayoutKind.Sequential)]
         public struct POINT { public int X; public int Y; }
@@ -223,7 +223,7 @@ using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
 
-namespace GlintBarSmoke {
+namespace SparkDockSmoke {
     public static class Display {
         // DEVMODEW, display variant (220 bytes).
         [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -304,7 +304,7 @@ namespace GlintBarSmoke {
 try {
     Add-Type -TypeDefinition $nativeSource -Language CSharp -ErrorAction Stop
     $script:NativeOk = $true
-    Write-Log ("native helpers ready; DPI: {0}; INPUT size {1}" -f [GlintBarSmoke.Native]::MakeDpiAware(), [GlintBarSmoke.Native]::InputSize())
+    Write-Log ("native helpers ready; DPI: {0}; INPUT size {1}" -f [SparkDockSmoke.Native]::MakeDpiAware(), [SparkDockSmoke.Native]::InputSize())
 } catch {
     Write-Log "HARNESS ERROR: native helpers did not compile: $($_.Exception.Message)"
 }
@@ -323,7 +323,7 @@ using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading;
 
-namespace GlintBarSmoke {
+namespace SparkDockSmoke {
     // SendInput with the whole INPUT union (MOUSEINPUT and KEYBDINPUT overlap). MOUSEINPUT is the
     // largest member (32 bytes on x64), so INPUT is 40 bytes on x64 (type 4 + padding 4 + union 32)
     // and 28 on x86, the sizes SendInput expects in cbSize.
@@ -603,7 +603,7 @@ namespace GlintBarSmoke {
 
         // One window class per background colour (0xRRGGBB).
         static string ClassFor(uint rgb) {
-            string name = "GlintBarSmokeWindow" + rgb.ToString("X6");
+            string name = "SparkDockSmokeWindow" + rgb.ToString("X6");
             lock (Gate) {
                 if (Registered.Contains(name)) return name;
                 WNDCLASSEX wc = new WNDCLASSEX();
@@ -679,21 +679,21 @@ if ($script:NativeOk) {
     try {
         Add-Type -TypeDefinition $extraSource -Language CSharp -IgnoreWarnings -ErrorAction Stop
         $script:ExtraOk = $true
-        $inSize = [GlintBarSmoke.Input2]::Size()
-        Write-Log ("round-two helpers ready; INPUT (union) size {0} (round one: {1}), APPBARDATA size {2}" -f $inSize, [GlintBarSmoke.Native]::InputSize(), [GlintBarSmoke.Win]::AppBarDataSize())
-        if ($inSize -ne [GlintBarSmoke.Native]::InputSize()) { Write-Log 'HARNESS WARNING: the two INPUT layouts differ in size; keyboard input may fail' }
+        $inSize = [SparkDockSmoke.Input2]::Size()
+        Write-Log ("round-two helpers ready; INPUT (union) size {0} (round one: {1}), APPBARDATA size {2}" -f $inSize, [SparkDockSmoke.Native]::InputSize(), [SparkDockSmoke.Win]::AppBarDataSize())
+        if ($inSize -ne [SparkDockSmoke.Native]::InputSize()) { Write-Log 'HARNESS WARNING: the two INPUT layouts differ in size; keyboard input may fail' }
     } catch {
         Write-Log "HARNESS ERROR: round-two helpers did not compile: $($_.Exception.Message)"
     }
 }
 
-# Round three: hide a dock window or drop its topmost flag behind GlintBar's back (the watchdog
+# Round three: hide a dock window or drop its topmost flag behind SparkDock's back (the watchdog
 # check). Its own Add-Type, so a problem here never takes the other helpers down with it.
 $guardSource = @'
 using System;
 using System.Runtime.InteropServices;
 
-namespace GlintBarSmoke {
+namespace SparkDockSmoke {
     public static class Guard {
         [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int cmd);
         [DllImport("user32.dll")] static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
@@ -725,8 +725,8 @@ if ($script:NativeOk) {
 
 function Get-ScreenBounds {
     if ($script:NativeOk) {
-        $v = [GlintBarSmoke.Native]::VirtualScreen()
-        $p = [GlintBarSmoke.Native]::PrimaryScreen()
+        $v = [SparkDockSmoke.Native]::VirtualScreen()
+        $p = [SparkDockSmoke.Native]::PrimaryScreen()
         return [ordered]@{ x = $v[0]; y = $v[1]; width = $v[2]; height = $v[3]; primaryWidth = $p[0]; primaryHeight = $p[1] }
     }
     return [ordered]@{ x = 0; y = 0; width = 1024; height = 768; primaryWidth = 1024; primaryHeight = 768 }
@@ -734,8 +734,8 @@ function Get-ScreenBounds {
 
 # Graphics.CopyFromScreen rejects SourceCopy|CaptureBlt as an enum value, so call BitBlt directly.
 function Initialize-Cap {
-    if (-not ('GlintBarSmoke.Cap' -as [type])) {
-        Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; namespace GlintBarSmoke { public static class Cap { [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h); [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc); [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, uint rop); public static bool Grab(IntPtr dst, int sx, int sy, int w, int h) { IntPtr src = GetDC(IntPtr.Zero); try { return BitBlt(dst, 0, 0, w, h, src, sx, sy, 0x40CC0020); } finally { ReleaseDC(IntPtr.Zero, src); } } } }' -ErrorAction Stop
+    if (-not ('SparkDockSmoke.Cap' -as [type])) {
+        Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; namespace SparkDockSmoke { public static class Cap { [DllImport("user32.dll")] static extern IntPtr GetDC(IntPtr h); [DllImport("user32.dll")] static extern int ReleaseDC(IntPtr h, IntPtr dc); [DllImport("gdi32.dll")] static extern bool BitBlt(IntPtr dst, int x, int y, int w, int h, IntPtr src, int sx, int sy, uint rop); public static bool Grab(IntPtr dst, int sx, int sy, int w, int h) { IntPtr src = GetDC(IntPtr.Zero); try { return BitBlt(dst, 0, 0, w, h, src, sx, sy, 0x40CC0020); } finally { ReleaseDC(IntPtr.Zero, src); } } } }' -ErrorAction Stop
     }
 }
 
@@ -746,7 +746,7 @@ function Get-ScreenColor([int]$X, [int]$Y) {
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     try {
         $hdc = $g.GetHdc()
-        try { [void][GlintBarSmoke.Cap]::Grab($hdc, $X, $Y, 1, 1) } finally { $g.ReleaseHdc($hdc) }
+        try { [void][SparkDockSmoke.Cap]::Grab($hdc, $X, $Y, 1, 1) } finally { $g.ReleaseHdc($hdc) }
         $c = $bmp.GetPixel(0, 0)
         return @([int]$c.R, [int]$c.G, [int]$c.B)
     } finally {
@@ -772,7 +772,7 @@ function Save-Shot([string]$Name) {
         $g = [System.Drawing.Graphics]::FromImage($bmp)
         Initialize-Cap
         $hdc = $g.GetHdc()
-        try { [void][GlintBarSmoke.Cap]::Grab($hdc, [int]$b.x, [int]$b.y, [int]$b.width, [int]$b.height) } finally { $g.ReleaseHdc($hdc) }
+        try { [void][SparkDockSmoke.Cap]::Grab($hdc, [int]$b.x, [int]$b.y, [int]$b.width, [int]$b.height) } finally { $g.ReleaseHdc($hdc) }
         $bmp.Save($file, [System.Drawing.Imaging.ImageFormat]::Png)
         $g.Dispose()
         $bmp.Dispose()
@@ -865,14 +865,14 @@ function Get-Layout { return (Send-Command -Action 'dumpLayout') }
 
 function Invoke-Click([int]$X, [int]$Y, [switch]$Right) {
     if (-not $script:NativeOk) { throw 'no native input helpers' }
-    $sent = [GlintBarSmoke.Native]::Click($X, $Y, [bool]$Right)
+    $sent = [SparkDockSmoke.Native]::Click($X, $Y, [bool]$Right)
     $kind = 'left'
     if ($Right) { $kind = 'right' }
     Write-Log ("  {0} click at {1},{2} (SendInput events: {3})" -f $kind, $X, $Y, $sent)
 }
 
 function Move-Mouse([int]$X, [int]$Y) {
-    if ($script:NativeOk) { [void][GlintBarSmoke.Native]::Move($X, $Y) }
+    if ($script:NativeOk) { [void][SparkDockSmoke.Native]::Move($X, $Y) }
 }
 
 # A point on the empty desktop, away from the dock and from cards/panels.
@@ -888,10 +888,10 @@ function Get-DesktopPoint($Layout) {
 }
 
 function Get-WindowAt([int]$X, [int]$Y) {
-    $h = [GlintBarSmoke.Native]::RootAt($X, $Y)
-    $procId = [GlintBarSmoke.Native]::PidOf($h)
-    $isGlintBar = ($null -ne $script:Proc -and [int]$procId -eq $script:Proc.Id)
-    return [ordered]@{ hwnd = $h.ToInt64(); class = [GlintBarSmoke.Native]::ClassOf($h); pid = [int]$procId; isGlintBar = $isGlintBar }
+    $h = [SparkDockSmoke.Native]::RootAt($X, $Y)
+    $procId = [SparkDockSmoke.Native]::PidOf($h)
+    $isSparkDock = ($null -ne $script:Proc -and [int]$procId -eq $script:Proc.Id)
+    return [ordered]@{ hwnd = $h.ToInt64(); class = [SparkDockSmoke.Native]::ClassOf($h); pid = [int]$procId; isSparkDock = $isSparkDock }
 }
 
 # Clicks the desktop and checks that every card, menu and panel closed (Rust's outside-click).
@@ -908,7 +908,7 @@ function Close-ByDesktopClick([string]$What) {
     if ($null -ne $after.ui.panel) { $open += "panel $($after.ui.panel)" }
     if ($open.Count -gt 0) {
         [void](Send-Command -Action 'closeAll')
-        throw "a desktop click (window there: $($at.class), glintbar=$($at.isGlintBar)) did not close the $What; still open: $($open -join ', ')"
+        throw "a desktop click (window there: $($at.class), sparkdock=$($at.isSparkDock)) did not close the $What; still open: $($open -join ', ')"
     }
     return "closed by a desktop click (window there: $($at.class))"
 }
@@ -916,13 +916,13 @@ function Close-ByDesktopClick([string]$What) {
 # abm: the primary taskbar's ABM_GETSTATE (1 auto-hide, 2 always on top), -1 when unknown.
 function Get-TaskbarState {
     if (-not $script:NativeOk) { return [ordered]@{ found = $false; visible = $false; workArea = @(0, 0, 0, 0); abm = -1 } }
-    $h = [GlintBarSmoke.Native]::Taskbar()
+    $h = [SparkDockSmoke.Native]::Taskbar()
     $found = ($h -ne [IntPtr]::Zero)
     $visible = $false
-    if ($found) { $visible = [GlintBarSmoke.Native]::IsWindowVisible($h) }
-    $wa = [GlintBarSmoke.Native]::WorkArea()
+    if ($found) { $visible = [SparkDockSmoke.Native]::IsWindowVisible($h) }
+    $wa = [SparkDockSmoke.Native]::WorkArea()
     $abm = -1
-    if ($script:ExtraOk) { try { $abm = [long][GlintBarSmoke.Win]::TaskbarState() } catch { $abm = -1 } }
+    if ($script:ExtraOk) { try { $abm = [long][SparkDockSmoke.Win]::TaskbarState() } catch { $abm = -1 } }
     return [ordered]@{ found = $found; visible = [bool]$visible; workArea = @($wa[0], $wa[1], $wa[2], $wa[3]); abm = $abm }
 }
 
@@ -980,14 +980,14 @@ function Assert-Extra {
 
 function Send-Text([string]$Text) {
     Assert-Extra
-    $n = [GlintBarSmoke.Input2]::Type($Text, 40)
+    $n = [SparkDockSmoke.Input2]::Type($Text, 40)
     Write-Log "  typed '$Text' (SendInput events: $n of $(2 * $Text.Length))"
     return $n
 }
 
 function Send-Keys([int[]]$Vks, [int]$HoldMs = 40) {
     Assert-Extra
-    $n = [GlintBarSmoke.Input2]::Press($Vks, $HoldMs)
+    $n = [SparkDockSmoke.Input2]::Press($Vks, $HoldMs)
     Write-Log ("  keys {0} (SendInput events: {1})" -f (($Vks | ForEach-Object { '0x{0:X2}' -f $_ }) -join '+'), $n)
     return $n
 }
@@ -996,48 +996,48 @@ function Send-Keys([int[]]$Vks, [int]$HoldMs = 40) {
 function Invoke-Drag {
     param([int]$X1, [int]$Y1, [int]$X2, [int]$Y2, [int]$Steps = 12, [int]$StepMs = 40, [int]$HoldMs = 150)
     Assert-Extra
-    [void][GlintBarSmoke.Input2]::MoveTo($X1, $Y1)
+    [void][SparkDockSmoke.Input2]::MoveTo($X1, $Y1)
     Start-Sleep -Milliseconds 150
     $down = $false
     try {
-        [void][GlintBarSmoke.Input2]::LeftDown()
+        [void][SparkDockSmoke.Input2]::LeftDown()
         $down = $true
         Start-Sleep -Milliseconds $HoldMs
         for ($i = 1; $i -le $Steps; $i++) {
             $x = [int]($X1 + ($X2 - $X1) * $i / $Steps)
             $y = [int]($Y1 + ($Y2 - $Y1) * $i / $Steps)
-            [void][GlintBarSmoke.Input2]::MoveTo($x, $y)
+            [void][SparkDockSmoke.Input2]::MoveTo($x, $y)
             Start-Sleep -Milliseconds $StepMs
         }
         Start-Sleep -Milliseconds 300
     } finally {
-        if ($down) { [void][GlintBarSmoke.Input2]::LeftUp() }
+        if ($down) { [void][SparkDockSmoke.Input2]::LeftUp() }
     }
     Write-Log "  drag $X1,$Y1 -> $X2,$Y2 in $Steps moves"
 }
 
 function Get-ForegroundInfo {
     if (-not $script:ExtraOk) { return [ordered]@{ hwnd = [long]0; class = ''; pid = 0; exe = '' } }
-    $h = [long][GlintBarSmoke.Win]::Foreground()
-    $procId = [int][GlintBarSmoke.Win]::PidOf($h)
+    $h = [long][SparkDockSmoke.Win]::Foreground()
+    $procId = [int][SparkDockSmoke.Win]::PidOf($h)
     $exe = ''
     if ($procId -gt 0) {
         try { $exe = (Get-Process -Id $procId -ErrorAction Stop).ProcessName } catch { $exe = '?' }
     }
-    return [ordered]@{ hwnd = $h; class = [GlintBarSmoke.Win]::ClassOf($h); pid = $procId; exe = $exe }
+    return [ordered]@{ hwnd = $h; class = [SparkDockSmoke.Win]::ClassOf($h); pid = $procId; exe = $exe }
 }
 
 function Format-Window($Info) {
     if ($null -eq $Info) { return 'none' }
     $who = $Info.exe
-    if ($null -ne $script:Proc -and $Info.pid -eq $script:Proc.Id) { $who = 'glintbar' }
+    if ($null -ne $script:Proc -and $Info.pid -eq $script:Proc.Id) { $who = 'sparkdock' }
     return "$($Info.class)/$who"
 }
 
 # Clicks the middle of a window (brings it to the front the way a user would).
 function Invoke-ClickWindow([long]$Hwnd) {
     Assert-Extra
-    $r = [GlintBarSmoke.Win]::Rect($Hwnd)
+    $r = [SparkDockSmoke.Win]::Rect($Hwnd)
     Invoke-Click ([int](($r[0] + $r[2]) / 2)) ([int](($r[1] + $r[3]) / 2))
 }
 
@@ -1046,7 +1046,7 @@ $script:TestWindows = [System.Collections.Generic.List[long]]::new()
 # kind: normal | popup | fullscreen; Rgb 0xRRGGBB.
 function Open-TestWindow([string]$Kind, [string]$Title, [int]$X, [int]$Y, [int]$W, [int]$H, [uint32]$Rgb) {
     Assert-Extra
-    $hwnd = [long][GlintBarSmoke.TestWindow]::Open($Kind, $Title, $X, $Y, $W, $H, $Rgb)
+    $hwnd = [long][SparkDockSmoke.TestWindow]::Open($Kind, $Title, $X, $Y, $W, $H, $Rgb)
     $script:TestWindows.Add($hwnd)
     Write-Log ("  test window '{0}' ({1}) 0x{2:X} at {3},{4} {5}x{6}" -f $Title, $Kind, $hwnd, $X, $Y, $W, $H)
     return $hwnd
@@ -1054,14 +1054,14 @@ function Open-TestWindow([string]$Kind, [string]$Title, [int]$X, [int]$Y, [int]$
 
 function Close-TestWindow([long]$Hwnd) {
     if ($Hwnd -eq 0 -or -not $script:ExtraOk) { return }
-    if (-not [GlintBarSmoke.Win]::Exists($Hwnd)) { return }
-    [void][GlintBarSmoke.Win]::Close($Hwnd)
-    for ($i = 0; $i -lt 30 -and [GlintBarSmoke.Win]::Exists($Hwnd); $i++) { Start-Sleep -Milliseconds 100 }
+    if (-not [SparkDockSmoke.Win]::Exists($Hwnd)) { return }
+    [void][SparkDockSmoke.Win]::Close($Hwnd)
+    for ($i = 0; $i -lt 30 -and [SparkDockSmoke.Win]::Exists($Hwnd); $i++) { Start-Sleep -Milliseconds 100 }
 }
 
-# The end of %APPDATA%\GlintBar\logs\glintbar.log (shared read: the app keeps it open).
-function Read-GlintBarLogTail([int]$Bytes = 262144) {
-    $path = Join-Path $AppData 'GlintBar\logs\glintbar.log'
+# The end of %APPDATA%\SparkDock\logs\sparkdock.log (shared read: the app keeps it open).
+function Read-SparkDockLogTail([int]$Bytes = 262144) {
+    $path = Join-Path $AppData 'SparkDock\logs\sparkdock.log'
     if (-not (Test-Path -LiteralPath $path)) { return '' }
     try {
         $share = [System.IO.FileShare]'ReadWrite, Delete'
@@ -1081,13 +1081,13 @@ function Read-GlintBarLogTail([int]$Bytes = 262144) {
 }
 
 function Find-LogLines([string]$Pattern, [int]$Max = 2) {
-    $lines = @((Read-GlintBarLogTail) -split "`r?`n" | Where-Object { $_ -match $Pattern })
+    $lines = @((Read-SparkDockLogTail) -split "`r?`n" | Where-Object { $_ -match $Pattern })
     if ($lines.Count -gt $Max) { $lines = $lines[($lines.Count - $Max)..($lines.Count - 1)] }
     return , $lines
 }
 
-# glintbar.exe and every process under it (the WebView2 browser, renderer, GPU ... processes).
-function Get-GlintBarTree {
+# sparkdock.exe and every process under it (the WebView2 browser, renderer, GPU ... processes).
+function Get-SparkDockTree {
     if ($null -eq $script:Proc) { return , @() }
     $all = @(Get-CimInstance -ClassName Win32_Process -Property ProcessId, ParentProcessId, Name, CommandLine -ErrorAction Stop)
     $ids = [System.Collections.Generic.HashSet[int]]::new()
@@ -1118,10 +1118,10 @@ function Get-ProcessSample([int[]]$Ids) {
     return $map
 }
 
-# What a process of the glintbar tree is, from its command line: app (glintbar.exe), browser (the
+# What a process of the sparkdock tree is, from its command line: app (sparkdock.exe), browser (the
 # WebView2 main process), gpu-process, renderer, utility:<service>, crashpad-handler ...
 function Get-ProcessKind([string]$Name, [string]$CommandLine) {
-    if ($Name -match '^glintbar') { return 'app' }
+    if ($Name -match '^sparkdock') { return 'app' }
     if ([string]::IsNullOrEmpty($CommandLine)) { return 'unknown' }
     if ($CommandLine -match '--type=([\w-]+)') {
         $t = $Matches[1]
@@ -1131,17 +1131,17 @@ function Get-ProcessKind([string]$Name, [string]$CommandLine) {
     return 'browser'
 }
 
-# CPU and memory of glintbar.exe + its WebView2 processes with the harness quiet: the page stops
+# CPU and memory of sparkdock.exe + its WebView2 processes with the harness quiet: the page stops
 # polling command.json / layout.json for the whole window ('quiet' command), the driver waits
 # $IdleSec, then samples $SampleSec. Returns the record the report and summarize.mjs use.
-function Measure-GlintBarIdle([string]$Label, [int]$IdleSec, [int]$SampleSec) {
+function Measure-SparkDockIdle([string]$Label, [int]$IdleSec, [int]$SampleSec) {
     $quiet = $false
     try {
         [void](Send-Command -Action 'quiet' -CmdArgs @{ seconds = ($IdleSec + $SampleSec + 1) })
         $quiet = $true
     } catch { Write-Log "  quiet failed (harness polling is in the measurement): $($_.Exception.Message)" }
     Start-Sleep -Seconds $IdleSec
-    $tree = Get-GlintBarTree
+    $tree = Get-SparkDockTree
     $ids = [int[]]@($tree | ForEach-Object { $_.pid })
     $kinds = @{}
     foreach ($p in $tree) { $kinds[[int]$p.pid] = [string]$p.kind }
@@ -1166,7 +1166,7 @@ function Measure-GlintBarIdle([string]$Label, [int]$IdleSec, [int]$SampleSec) {
         if ($byKind.Contains($kind)) { $byKind[$kind] = [Math]::Round($byKind[$kind] + $d, 1) } else { $byKind[$kind] = [Math]::Round($d, 1) }
         $rows += [ordered]@{ pid = $id; name = $t1[$id].name; kind = $kind; cpuMs = [Math]::Round($d, 1); workingSetMB = [Math]::Round($t1[$id].ws / 1MB, 1); privateMB = [Math]::Round($t1[$id].priv / 1MB, 1) }
     }
-    if ($rows.Count -eq 0) { throw "no glintbar processes could be sampled ($Label)" }
+    if ($rows.Count -eq 0) { throw "no sparkdock processes could be sampled ($Label)" }
     $oneCore = 100.0 * $cpuMs / ($secs * 1000.0)
     $machine = $oneCore / [Math]::Max(1, $cores)
     $kindText = (@($byKind.Keys | ForEach-Object { "$_ $($byKind[$_]) ms" }) -join ', ')
@@ -1197,13 +1197,13 @@ function Get-AppsItem($State, [string]$Key) {
 
 function Get-ExplorerWindows {
     if (-not $script:ExtraOk) { return , @() }
-    $list = @([GlintBarSmoke.Win]::ByClass('CabinetWClass') | Where-Object { [GlintBarSmoke.Win]::Visible($_) })
+    $list = @([SparkDockSmoke.Win]::ByClass('CabinetWClass') | Where-Object { [SparkDockSmoke.Win]::Visible($_) })
     return , $list
 }
 
-function Start-GlintBar {
-    $env:GLINTBAR_SMOKE = '1'
-    $env:GLINTBAR_NO_CAPTURE_EXCLUDE = '1'
+function Start-SparkDock {
+    $env:SPARKDOCK_SMOKE = '1'
+    $env:SPARKDOCK_NO_CAPTURE_EXCLUDE = '1'
     $exePath = (Resolve-Path -LiteralPath $Exe).Path
     $p = Start-Process -FilePath $exePath -PassThru -WorkingDirectory (Split-Path -Parent $exePath)
     Write-Log "launched pid $($p.Id)"
@@ -1223,10 +1223,10 @@ function Wait-DockRendered([int]$TimeoutSec) {
 
 # ---- 1. prepare -------------------------------------------------------------------------------
 
-Write-Log "GlintBar smoke drive: exe=$Exe out=$OutDir budget=$BudgetSec s"
+Write-Log "SparkDock smoke drive: exe=$Exe out=$OutDir budget=$BudgetSec s"
 if (-not (Test-Path -LiteralPath $Exe)) { Write-Log "HARNESS ERROR: $Exe does not exist" }
 
-Get-Process -Name glintbar -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
+Get-Process -Name sparkdock -ErrorAction SilentlyContinue | Stop-Process -Force -ErrorAction SilentlyContinue
 
 $script:Report.screenBefore = Get-ScreenBounds
 $res = 'not attempted'
@@ -1245,9 +1245,9 @@ $now = Get-ScreenBounds
 if ($script:NativeOk -and $now.primaryWidth -lt $Width) {
     try {
         Add-Type -TypeDefinition $displaySource -Language CSharp -ErrorAction Stop
-        Write-Log "display modes: $([GlintBarSmoke.Display]::Modes())"
+        Write-Log "display modes: $([SparkDockSmoke.Display]::Modes())"
         foreach ($m in @(@($Width, $Height), @(1920, 1080), @(1680, 1050), @(1600, 900), @(1440, 900), @(1366, 768), @(1280, 1024), @(1280, 800))) {
-            $r = [GlintBarSmoke.Display]::Set($m[0], $m[1])
+            $r = [SparkDockSmoke.Display]::Set($m[0], $m[1])
             $res += "; ChangeDisplaySettings $($m[0])x$($m[1]): $r"
             if ($r.StartsWith('ok')) { break }
         }
@@ -1278,7 +1278,7 @@ New-Item -ItemType Directory -Force -Path $AppSmoke | Out-Null
 # ---- 2. launch --------------------------------------------------------------------------------
 
 try {
-    $script:Proc = Start-GlintBar
+    $script:Proc = Start-SparkDock
 } catch {
     Write-Log "HARNESS ERROR: could not start the app: $($_.Exception.Message)"
 }
@@ -1307,14 +1307,14 @@ $script:Report.taskbarWhileRunning = Get-TaskbarState
 # Idle cost first, while the dock has only its first-run widgets. Two measurements with the
 # harness quiet: only the Clock on the dock (WebView2's own floor), then the default dock, so the
 # widgets' share is the difference. The glass step adds a third (live glass on, resting).
-Invoke-Step 'idle resources: CPU and memory of glintbar.exe + WebView2' -Check 'resources' {
+Invoke-Step 'idle resources: CPU and memory of sparkdock.exe + WebView2' -Check 'resources' {
     [void](Send-Command -Action 'closeAll')
     $b = Get-ScreenBounds
     Move-Mouse ([int]($b.x + $b.primaryWidth / 2)) ([int]($b.y + $b.primaryHeight / 3))
     [void](Send-Command -Action 'setDock' -CmdArgs @{ widgetIds = @('clocks.clock') })
-    $base = Measure-GlintBarIdle 'clock only' 8 10
+    $base = Measure-SparkDockIdle 'clock only' 8 10
     [void](Send-Command -Action 'restoreDock')
-    $dock = Measure-GlintBarIdle 'default dock' 15 10
+    $dock = Measure-SparkDockIdle 'default dock' 15 10
     Write-Log "  $($base.text)"
     Write-Log "  $($dock.text)"
     $res = [ordered]@{}
@@ -1429,8 +1429,8 @@ Invoke-Step 'click-through: just above the dock and beside it' {
         Start-Sleep -Milliseconds 500
         $after = Get-Layout
         $seen = [int]$after.pointer.downs - [int]$before.pointer.downs
-        $results += "$($p[0]) ($($p[1]),$($p[2])): window $($at.class) glintbar=$($at.isGlintBar), page saw $seen press(es)"
-        if ($at.isGlintBar -or $seen -gt 0) { $bad += $p[0] }
+        $results += "$($p[0]) ($($p[1]),$($p[2])): window $($at.class) sparkdock=$($at.isSparkDock), page saw $seen press(es)"
+        if ($at.isSparkDock -or $seen -gt 0) { $bad += $p[0] }
     }
     Save-Shot 'click-through'
     if ($bad.Count -gt 0) { throw "clicks were caught by the dock window at: $($bad -join ', ') :: $($results -join ' | ')" }
@@ -1574,11 +1574,11 @@ Invoke-Step 'restore the dock and collect blocked side effects' {
 # 1. Keyboard focus and typing. A plain app window is in front first; the dock must take focus for
 # its text fields and give it back when they close.
 $script:FocusTarget = [long]0
-# GlintBar log lines (timestamp and level cut) matching $Pattern written after Get-LogMark returned $Mark.
+# SparkDock log lines (timestamp and level cut) matching $Pattern written after Get-LogMark returned $Mark.
 $FocusLogPattern = 'shell::focus:'
-function Get-LogMark([string]$Pattern) { return @((Read-GlintBarLogTail) -split "`r?`n" | Where-Object { $_ -match $Pattern }).Count }
+function Get-LogMark([string]$Pattern) { return @((Read-SparkDockLogTail) -split "`r?`n" | Where-Object { $_ -match $Pattern }).Count }
 function Get-NewLogLines([string]$Pattern, [int]$Mark) {
-    $all = @((Read-GlintBarLogTail) -split "`r?`n" | Where-Object { $_ -match $Pattern })
+    $all = @((Read-SparkDockLogTail) -split "`r?`n" | Where-Object { $_ -match $Pattern })
     if ($all.Count -le $Mark) { return , @() }
     return , @($all[$Mark..($all.Count - 1)] | ForEach-Object { ($_ -replace '^\S+\s+\S+\s+', '').Trim() })
 }
@@ -1597,9 +1597,9 @@ function Get-DockWindowProblems([string]$When) {
         if ($null -eq $d) { continue }
         $h = [long]$d.hwnd
         $vis = [string]$d.visibility
-        $exists = [GlintBarSmoke.Win]::Exists($h)
-        $visible = $exists -and [GlintBarSmoke.Win]::Visible($h)
-        $top = $exists -and [GlintBarSmoke.Guard]::IsTopmost($h)
+        $exists = [SparkDockSmoke.Win]::Exists($h)
+        $visible = $exists -and [SparkDockSmoke.Win]::Visible($h)
+        $top = $exists -and [SparkDockSmoke.Guard]::IsTopmost($h)
         $desc += "$($d.label) ($vis): visible $visible, topmost $top"
         if ($vis -eq 'suppressed') { continue }
         if (-not $visible) { $bad += "$When - $($d.label) is not visible" }
@@ -1663,7 +1663,7 @@ Invoke-Step 'typing: picker search box (real clicks + SendInput Unicode keys)' -
     [void](Send-Command -Action 'restoreDock')
     [void](Send-Command -Action 'closeAll')
     $b = Get-ScreenBounds
-    $script:FocusTarget = Open-TestWindow 'normal' 'GlintBar smoke focus target' ([int]($b.x + 120)) ([int]($b.y + 120)) 640 360 0x30609F
+    $script:FocusTarget = Open-TestWindow 'normal' 'SparkDock smoke focus target' ([int]($b.x + 120)) ([int]($b.y + 120)) 640 360 0x30609F
     Start-Sleep -Milliseconds 600
     Invoke-ClickWindow $script:FocusTarget
     Start-Sleep -Milliseconds 500
@@ -1707,9 +1707,9 @@ Invoke-Step 'typing: Todos card (type a task + Enter), Esc closes it, focus goes
     [void](Send-Command -Action 'closeAll')
     [void](Send-Command -Action 'addWidget' -CmdArgs @{ widgetId = 'productivity.todos' })
     Start-Sleep -Milliseconds 1500
-    if (-not [GlintBarSmoke.Win]::Exists($script:FocusTarget)) {
+    if (-not [SparkDockSmoke.Win]::Exists($script:FocusTarget)) {
         $b = Get-ScreenBounds
-        $script:FocusTarget = Open-TestWindow 'normal' 'GlintBar smoke focus target' ([int]($b.x + 120)) ([int]($b.y + 120)) 640 360 0x30609F
+        $script:FocusTarget = Open-TestWindow 'normal' 'SparkDock smoke focus target' ([int]($b.x + 120)) ([int]($b.y + 120)) 640 360 0x30609F
         Start-Sleep -Milliseconds 600
     }
     Invoke-ClickWindow $script:FocusTarget
@@ -1771,7 +1771,7 @@ Invoke-Step 'global hotkey Alt+T opens the To-do card' -Check 'hotkey' {
     Assert-Extra
     [void](Send-Command -Action 'closeAll')
     Start-Sleep -Milliseconds 500
-    if ([GlintBarSmoke.Win]::Exists($script:FocusTarget)) {
+    if ([SparkDockSmoke.Win]::Exists($script:FocusTarget)) {
         Invoke-ClickWindow $script:FocusTarget
         Start-Sleep -Milliseconds 500
     }
@@ -1880,17 +1880,17 @@ Invoke-Step 'apps: a left click on the File Explorer pin opens Explorer, the til
 Invoke-Step 'apps: a click on the running Explorer (in front) minimizes it' -Check 'apps-minimize' {
     Assert-Extra
     $h = $script:ExplorerHwnd
-    if ($h -eq 0 -or -not [GlintBarSmoke.Win]::Exists($h)) { throw 'no Explorer window from the launch step' }
+    if ($h -eq 0 -or -not [SparkDockSmoke.Win]::Exists($h)) { throw 'no Explorer window from the launch step' }
     $s = Send-Command -Action 'appsState'
     $item = Get-AppsItem $s $script:ExplorerKey
     if ($null -eq $item) { throw "no dock item $($script:ExplorerKey)" }
     $log = @()
     $minimized = $false
     for ($i = 1; $i -le 3 -and -not $minimized; $i++) {
-        $front = (([long][GlintBarSmoke.Win]::Foreground()) -eq $h) -and -not [GlintBarSmoke.Win]::Minimized($h)
+        $front = (([long][SparkDockSmoke.Win]::Foreground()) -eq $h) -and -not [SparkDockSmoke.Win]::Minimized($h)
         Invoke-Click $item.x $item.y
         Start-Sleep -Milliseconds 1300
-        $minimized = [GlintBarSmoke.Win]::Minimized($h)
+        $minimized = [SparkDockSmoke.Win]::Minimized($h)
         $log += "click $i (it was in front: $front) -> minimized $minimized, in front now $(Format-Window (Get-ForegroundInfo))"
         if ($minimized -and -not $front) { throw "a click minimized a window that was not in front :: $($log -join ' | ')" }
     }
@@ -1902,15 +1902,15 @@ Invoke-Step 'apps: a click on the running Explorer (in front) minimizes it' -Che
 Invoke-Step 'apps: the next click restores it to the front' -Check 'apps-restore' {
     Assert-Extra
     $h = $script:ExplorerHwnd
-    if ($h -eq 0 -or -not [GlintBarSmoke.Win]::Exists($h)) { throw 'no Explorer window' }
+    if ($h -eq 0 -or -not [SparkDockSmoke.Win]::Exists($h)) { throw 'no Explorer window' }
     $s = Send-Command -Action 'appsState'
     $item = Get-AppsItem $s $script:ExplorerKey
     if ($null -eq $item) { throw "no dock item $($script:ExplorerKey)" }
-    $wasMin = [GlintBarSmoke.Win]::Minimized($h)
+    $wasMin = [SparkDockSmoke.Win]::Minimized($h)
     Invoke-Click $item.x $item.y
     Start-Sleep -Milliseconds 1500
-    $min = [GlintBarSmoke.Win]::Minimized($h)
-    $front = (([long][GlintBarSmoke.Win]::Foreground()) -eq $h)
+    $min = [SparkDockSmoke.Win]::Minimized($h)
+    $front = (([long][SparkDockSmoke.Win]::Foreground()) -eq $h)
     Save-Shot 'apps-explorer-restored'
     $ev = "minimized before $wasMin -> after the click minimized $min, in front $front ($(Format-Window (Get-ForegroundInfo)))"
     if ($min -or -not $front) { throw "not restored to the front :: $ev" }
@@ -1975,7 +1975,7 @@ Invoke-Step 'apps: right-click menu lists its items, Esc closes it' -Check 'apps
 Invoke-Step 'apps: Close from the app menu closes Explorer, the running dot goes away' -Check 'apps-close' {
     Assert-Extra
     $h = $script:ExplorerHwnd
-    if ($h -eq 0 -or -not [GlintBarSmoke.Win]::Exists($h)) { throw 'no Explorer window to close' }
+    if ($h -eq 0 -or -not [SparkDockSmoke.Win]::Exists($h)) { throw 'no Explorer window to close' }
     $s = Send-Command -Action 'appsState'
     $item = Get-AppsItem $s $script:ExplorerKey
     if ($null -eq $item) { throw "no dock item $($script:ExplorerKey)" }
@@ -1988,18 +1988,18 @@ Invoke-Step 'apps: Close from the app menu closes Explorer, the running dot goes
         $how = "the menu's '$($close.label)'"
     } else {
         [void](Send-Command -Action 'appsClosePopup')
-        [void][GlintBarSmoke.Win]::Close($h)
+        [void][SparkDockSmoke.Win]::Close($h)
         $how = 'WM_CLOSE (the menu has no Close item)'
     }
     $deadline = [DateTime]::UtcNow.AddSeconds(8)
-    while ([GlintBarSmoke.Win]::Exists($h) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 300 }
-    $gone = -not [GlintBarSmoke.Win]::Exists($h)
+    while ([SparkDockSmoke.Win]::Exists($h) -and [DateTime]::UtcNow -lt $deadline) { Start-Sleep -Milliseconds 300 }
+    $gone = -not [SparkDockSmoke.Win]::Exists($h)
     Start-Sleep -Milliseconds 1500
     $s2 = Send-Command -Action 'appsState'
     $item2 = Get-AppsItem $s2 $script:ExplorerKey
     $still = ($null -ne $item2 -and $item2.running)
     Save-Shot 'apps-explorer-closed'
-    if (-not $gone) { [void][GlintBarSmoke.Win]::Close($h) }
+    if (-not $gone) { [void][SparkDockSmoke.Win]::Close($h) }
     $ev = "closed with $how; window gone: $gone; item afterwards: $(if ($null -eq $item2) { 'removed (it was not pinned)' } else { "running $($item2.running)" })"
     if (-not $gone) { throw "the Explorer window did not close :: $ev" }
     if ($still) { throw "the tile still shows it running :: $ev" }
@@ -2183,7 +2183,7 @@ Invoke-Step 'full screen: a borderless topmost window over the screen hides the 
     Assert-Extra
     [void](Send-Command -Action 'closeAll')
     $b = Get-ScreenBounds
-    $fs = Open-TestWindow 'fullscreen' 'GlintBar smoke full screen' 0 0 0 0 0x202020
+    $fs = Open-TestWindow 'fullscreen' 'SparkDock smoke full screen' 0 0 0 0 0x202020
     $ev = ''
     $hidden = $false
     $vis = $null
@@ -2245,7 +2245,7 @@ Invoke-Step 'live glass: frames, real capture exclusion, then back to visible' -
     $px = [int]($x0 + $ww / 2)
     $py = [int]($bar.y + $bar.height / 2)
     $magenta = @(255, 0, 255)
-    $win = Open-TestWindow 'popup' 'GlintBar smoke glass target' $x0 $wy $ww $wh 0xFF00FF
+    $win = Open-TestWindow 'popup' 'SparkDock smoke glass target' $x0 $wy $ww $wh 0xFF00FF
     $start = $null
     $s1 = $null
     $s2 = $null
@@ -2264,29 +2264,29 @@ Invoke-Step 'live glass: frames, real capture exclusion, then back to visible' -
         Write-Log "  glassStart: $($start | ConvertTo-Json -Compress -Depth 6)"
         Start-Sleep -Milliseconds 2000
         $s1 = Send-Command -Action 'glassStats'
-        if ($dockHwnd -ne 0) { $aff1 = [GlintBarSmoke.Win]::Affinity($dockHwnd) }
+        if ($dockHwnd -ne 0) { $aff1 = [SparkDockSmoke.Win]::Affinity($dockHwnd) }
         $c1 = Get-ScreenColor $px $py
         Save-Shot 'glass-live'
         # Move the window along under the bar: what is behind the dock changes, so must the frames.
         $span = [int][Math]::Max(200, $bar.width - $ww - 80)
         for ($i = 1; $i -le 8; $i++) {
-            [void][GlintBarSmoke.Win]::MoveTo($win, [int]($x0 + $span * $i / 8), $wy)
+            [void][SparkDockSmoke.Win]::MoveTo($win, [int]($x0 + $span * $i / 8), $wy)
             Start-Sleep -Milliseconds 350
         }
         Start-Sleep -Milliseconds 1200
         $s2 = Send-Command -Action 'glassStats'
         Write-Log "  after the moves: $($s2 | ConvertTo-Json -Compress -Depth 6)"
         # Nothing moves now: after 1 s the loop rests and must send nothing. Third idle measurement.
-        [void][GlintBarSmoke.Win]::MoveTo($win, $x0, $wy)
+        [void][SparkDockSmoke.Win]::MoveTo($win, $x0, $wy)
         Start-Sleep -Milliseconds 2500
         $m0 = Send-Command -Action 'glassStats' -CmdArgs @{ mark = $true }
-        $rest = Measure-GlintBarIdle 'live glass on, resting' 1 10
+        $rest = Measure-SparkDockIdle 'live glass on, resting' 1 10
         $s3 = Send-Command -Action 'glassStats' -CmdArgs @{ mark = $true }
         Write-Log "  $($rest.text); resting: $($s3.status.resting), frames UI $($s3.framesSinceMark), Rust sent $($s3.status.framesSent) (was $($m0.status.framesSent))"
         if ($null -ne $script:Report.resources) { $script:Report.resources.glassLive = $rest }
         $stop = Send-Command -Action 'glassStop' -TimeoutSec 20
         Start-Sleep -Milliseconds 800
-        if ($dockHwnd -ne 0) { $aff2 = [GlintBarSmoke.Win]::Affinity($dockHwnd) }
+        if ($dockHwnd -ne 0) { $aff2 = [SparkDockSmoke.Win]::Affinity($dockHwnd) }
         $c2 = Get-ScreenColor $px $py
         Save-Shot 'glass-live-off'
     } finally {
@@ -2323,7 +2323,7 @@ Invoke-Step 'live glass: frames, real capture exclusion, then back to visible' -
     $ev
 }
 
-# 9. What GlintBar does with the Windows taskbar.
+# 9. What SparkDock does with the Windows taskbar.
 Invoke-Step 'taskbar modes: hidden -> auto-hide -> leave alone -> hidden' -Check 'taskbar-modes' {
     Assert-Extra
     $abmBefore = [long]$script:Report.taskbarBefore.abm
@@ -2350,7 +2350,7 @@ Invoke-Step 'taskbar modes: hidden -> auto-hide -> leave alone -> hidden' -Check
 # ---- 4c. round three: Displays = All and the dock watchdog, magnification, full-width alignment --
 
 # 11. Displays = All on a one-screen runner must not break anything. Then the watchdog must bring
-# back a dock window hidden behind GlintBar's back (SW_HIDE from here) and one that lost HWND_TOPMOST,
+# back a dock window hidden behind SparkDock's back (SW_HIDE from here) and one that lost HWND_TOPMOST,
 # each within a few seconds and with a log line saying why.
 Invoke-Step 'displays all on one screen; the watchdog shows a hidden dock again and makes it topmost again' -Check 'watchdog' {
     Assert-Extra
@@ -2377,15 +2377,15 @@ Invoke-Step 'displays all on one screen; the watchdog shows a hidden dock again 
         if ($h -eq 0) { throw "no dock window handle :: $ev" }
 
         $mark = Get-LogMark 'dock watchdog'
-        $wasVisible = [GlintBarSmoke.Win]::Visible($h)
-        [void][GlintBarSmoke.Guard]::Hide($h)
+        $wasVisible = [SparkDockSmoke.Win]::Visible($h)
+        [void][SparkDockSmoke.Guard]::Hide($h)
         Start-Sleep -Milliseconds 150
-        $hiddenNow = -not [GlintBarSmoke.Win]::Visible($h)
+        $hiddenNow = -not [SparkDockSmoke.Win]::Visible($h)
         $clock = [System.Diagnostics.Stopwatch]::StartNew()
         $back = $false
         while (-not $back -and $clock.Elapsed.TotalSeconds -lt 12) {
             Start-Sleep -Milliseconds 250
-            $back = [GlintBarSmoke.Win]::Visible($h)
+            $back = [SparkDockSmoke.Win]::Visible($h)
         }
         $hideSecs = [Math]::Round($clock.Elapsed.TotalSeconds, 1)
         Start-Sleep -Milliseconds 300
@@ -2397,14 +2397,14 @@ Invoke-Step 'displays all on one screen; the watchdog shows a hidden dock again 
         if (@($hideLines | Where-Object { $_ -match 'hidden' }).Count -eq 0) { $bad += 'no watchdog log line naming the hidden window' }
 
         $mark = Get-LogMark 'dock watchdog'
-        [void][GlintBarSmoke.Guard]::DropTopmost($h)
+        [void][SparkDockSmoke.Guard]::DropTopmost($h)
         Start-Sleep -Milliseconds 150
-        $dropped = -not [GlintBarSmoke.Guard]::IsTopmost($h)
+        $dropped = -not [SparkDockSmoke.Guard]::IsTopmost($h)
         $clock = [System.Diagnostics.Stopwatch]::StartNew()
         $top = $false
         while (-not $top -and $clock.Elapsed.TotalSeconds -lt 12) {
             Start-Sleep -Milliseconds 250
-            $top = [GlintBarSmoke.Guard]::IsTopmost($h)
+            $top = [SparkDockSmoke.Guard]::IsTopmost($h)
         }
         $topSecs = [Math]::Round($clock.Elapsed.TotalSeconds, 1)
         Start-Sleep -Milliseconds 300
@@ -2490,11 +2490,11 @@ Invoke-Step 'magnification: the hovered app grows above the bar, shows on screen
         for ($k = 0; $k -lt $ys.Count; $k++) { $maxDiff = [Math]::Max($maxDiff, (Get-ColorDistance $on[$k] $off[$k])) }
         $ms2 = Send-Command -Action 'magnifyState'
         Save-Shot 'magnify-off'
-        $ev += "; pixels above the bar at x $cx differ by up to $maxDiff (pointer on vs away); window under the raised part at $px,$($clickY): $($at.class) (glintbar $($at.isGlintBar)); click there -> launch attempt $launched (shell.open blocked $opensBefore -> $opensAfter); pointer away: magnified layer $($ms2.layer)"
+        $ev += "; pixels above the bar at x $cx differ by up to $maxDiff (pointer on vs away); window under the raised part at $px,$($clickY): $($at.class) (sparkdock $($at.isSparkDock)); click there -> launch attempt $launched (shell.open blocked $opensBefore -> $opensAfter); pointer away: magnified layer $($ms2.layer)"
         if ($expected -lt 8) { $bad += "the expected rise ($expected px) is too small to judge" }
         if ($rise -lt [int]($expected * 0.8)) { $bad += "the icon rises $rise px above the bar, expected about $expected" }
         if ($maxDiff -lt 30) { $bad += 'the screen above the bar did not change (the raised part is clipped)' }
-        if (-not $at.isGlintBar) { $bad += "the raised part is not in the dock window's click region (window there: $($at.class))" }
+        if (-not $at.isSparkDock) { $bad += "the raised part is not in the dock window's click region (window there: $($at.class))" }
         if (-not $launched) { $bad += 'a click on the raised part did not activate the app' }
         if ($ms2.layer) { $bad += 'the magnified icons stayed after the pointer left' }
     } finally {
@@ -2585,12 +2585,12 @@ Invoke-Step 'full width, Clear theme: Fill stretches a short row of widgets acro
 Invoke-Step 'close test windows' {
     $closed = 0
     foreach ($h in @($script:TestWindows)) {
-        if ($script:ExtraOk -and [GlintBarSmoke.Win]::Exists($h)) {
+        if ($script:ExtraOk -and [SparkDockSmoke.Win]::Exists($h)) {
             Close-TestWindow $h
             $closed++
         }
     }
-    if ($script:ExtraOk -and $script:ExplorerHwnd -ne 0 -and [GlintBarSmoke.Win]::Exists($script:ExplorerHwnd)) {
+    if ($script:ExtraOk -and $script:ExplorerHwnd -ne 0 -and [SparkDockSmoke.Win]::Exists($script:ExplorerHwnd)) {
         Close-TestWindow $script:ExplorerHwnd
         $closed++
     }
@@ -2602,12 +2602,12 @@ Invoke-Step 'close test windows' {
 # below must restore everything.
 Invoke-Step 'crash recovery: Stop-Process -Force with the taskbar hidden, relaunch, a normal quit restores the original taskbar' -Check 'crash-recovery' {
     Assert-Extra
-    $flag = Join-Path $AppData 'GlintBar\taskbar-hidden.json'
+    $flag = Join-Path $AppData 'SparkDock\taskbar-hidden.json'
     $orig = $script:Report.taskbarBefore
     $origArea = ($orig.workArea -join ',')
     $tb0 = Get-TaskbarState
     if ($tb0.visible) { throw 'the taskbar is visible before the kill; nothing to recover' }
-    $tree = Get-GlintBarTree
+    $tree = Get-SparkDockTree
     $oldPid = $script:Proc.Id
     $script:Quitting = $true
     Stop-Process -Id $oldPid -Force -ErrorAction Stop
@@ -2640,7 +2640,7 @@ Invoke-Step 'crash recovery: Stop-Process -Force with the taskbar hidden, relaun
     foreach ($name in @('layout.json', 'command.json', 'command-result.json')) {
         Remove-Item -LiteralPath (Join-Path $AppSmoke $name) -Force -ErrorAction SilentlyContinue
     }
-    $script:Proc = Start-GlintBar
+    $script:Proc = Start-SparkDock
     $script:Quitting = $false
     $l = Wait-DockRendered 60
     $tb2 = Get-TaskbarState

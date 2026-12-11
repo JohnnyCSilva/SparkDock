@@ -1,5 +1,5 @@
 /**
- * Browser preview only (ignored inside GlintBar): `?demo=1` fills the dock with a mix of widgets
+ * Browser preview only (ignored inside SparkDock): `?demo=1` fills the dock with a mix of widgets
  * so every theme can be judged with a full dock (ids that don't exist are skipped);
  * `?ws=black|white|frosted` sets the Clear widget style; `?full=1` makes the dock full width.
  */

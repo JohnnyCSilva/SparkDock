@@ -1,12 +1,12 @@
-<h1 align="center">GlintBar</h1>
+<h1 align="center">SparkDock</h1>
 
-<p align="center">GlintBar replaces the Windows 10 and 11 taskbar with a dock that shows live information next to your apps.</p>
+<p align="center">A fast, customizable widget dock for Windows 10 and 11.</p>
 
-<p align="center"><img src="docs/screenshots/dock.png" alt="The GlintBar dock: apps, now playing, weather, calendar, CPU, memory, network, quick switches, tray and clock" width="100%"></p>
+<p align="center"><img src="docs/screenshots/dock.png" alt="The SparkDock dock: apps, now playing, weather, calendar, CPU, memory, network, quick switches, tray and clock" width="100%"></p>
 
 The dock holds your pinned and running apps together with widgets for media playback, weather, upcoming calendar events, CPU, memory, network speed, quick toggles, clocks, timers and to-dos. Account widgets cover AI plan limits, revenue, analytics, GitHub, mail and follower counts. Clicking a widget opens a card with more detail and its options.
 
-<p align="center"><img src="docs/screenshots/demo.gif" alt="GlintBar in use: a magnified icon, the CPU, weather, calendar and quick-toggle cards, the widget picker, Settings and the six themes" width="100%"></p>
+<p align="center"><img src="docs/screenshots/demo.gif" alt="SparkDock in use: a magnified icon, the CPU, weather, calendar and quick-toggle cards, the widget picker, Settings and the six themes" width="100%"></p>
 
 ## Highlights
 
@@ -16,8 +16,8 @@ The dock holds your pinned and running apps together with widgets for media play
 - **Six themes**, two of them glass, and an accent colour of your choice.
 - **Magnification.** Icons under the pointer enlarge and extend past the top of the bar.
 - **Quiet.** The dock hides itself on any display where a full-screen game or video is running, and idles at well under 1 % CPU.
-- **Private.** Nothing to sign up for, no telemetry and no GlintBar server. Pasted keys are stored in Windows Credential Manager.
-- **No system changes.** Runs without administrator rights and modifies no system files. Your taskbar returns to normal as soon as GlintBar exits.
+- **Private.** Nothing to sign up for, no telemetry and no SparkDock server. Pasted keys are stored in Windows Credential Manager.
+- **No system changes.** Runs without administrator rights and modifies no system files. Your taskbar returns to normal as soon as SparkDock exits.
 
 ## Screenshots
 
@@ -76,27 +76,27 @@ These were captured on a Windows machine during the automated test run. Tiles fo
 ## Install
 
 1. Open the latest release on the [Releases page](../../releases/latest) and download an installer:
-   - `GlintBar_<version>_x64-setup.exe` installs for your user only and needs no administrator rights (recommended).
-   - `GlintBar_<version>_x64_en-US.msi` installs for the whole machine.
+   - `SparkDock_<version>_x64-setup.exe` installs for your user only and needs no administrator rights (recommended).
+   - `SparkDock_<version>_x64_en-US.msi` installs for the whole machine.
 2. Run it. The installer is not code-signed, so Windows SmartScreen shows "Windows protected your PC". Click **More info**, then **Run anyway**.
-3. Start GlintBar from the Start menu. To start it when you sign in, switch on Settings > General > Launch at startup.
+3. Start SparkDock from the Start menu. To start it when you sign in, switch on Settings > General > Launch at startup.
 
 Or install with [Scoop](https://scoop.sh/):
 
 ```sh
-scoop bucket add glintbar https://github.com/candiesdoodle/glintbar
-scoop install glintbar
+scoop bucket add sparkdock https://github.com/JohnnyCSilva/SparkDock
+scoop install sparkdock
 ```
 
-GlintBar needs a 64-bit (x64) PC with Windows 10 or 11. The installer adds Microsoft Edge WebView2 if it is missing.
+SparkDock needs a 64-bit (x64) PC with Windows 10 or 11. The installer adds Microsoft Edge WebView2 if it is missing.
 
-Updating works by installing a newer version on top of the current one, and your settings carry over. To remove GlintBar, open Settings > Apps > Installed apps in Windows and uninstall it there. With Scoop, use `scoop update glintbar` and `scoop uninstall glintbar` instead.
+Updating works by installing a newer version on top of the current one, and your settings carry over. To remove SparkDock, open Settings > Apps > Installed apps in Windows and uninstall it there. With Scoop, use `scoop update sparkdock` and `scoop uninstall sparkdock` instead.
 
 ## Getting started
 
-- By default the dock sits along the bottom edge, and GlintBar hides the Windows taskbar for as long as it is running. To keep the taskbar, or to use its built-in auto-hide, change Settings > Dock > Taskbar.
+- By default the dock sits along the bottom edge, and SparkDock hides the Windows taskbar for as long as it is running. To keep the taskbar, or to use its built-in auto-hide, change Settings > Dock > Taskbar.
 - **Click** a widget to see its card. Clicking anywhere else or pressing Esc closes it.
-- **Right-click** the dock to reach **Widgets…** (add or remove widgets), **Settings** and **Quit GlintBar**. A widget's right-click menu can remove it or connect its account.
+- **Right-click** the dock to reach **Widgets…** (add or remove widgets), **Settings** and **Quit SparkDock**. A widget's right-click menu can remove it or connect its account.
 - **Drag** widgets to change their order. To put the dock at the top instead, grab an empty part of it and drop it in the upper half of the screen.
 - **Keyboard:** Alt+T shows your to-dos. Win+Alt+T gives the dock keyboard focus: arrow keys move between items, Enter opens one and Esc exits.
 
@@ -104,7 +104,7 @@ On first start the dock contains only widgets that need no setup: apps, now play
 
 ## Connecting accounts
 
-Until an online-service widget is connected, it displays sample numbers. Click it and its card lists the setup steps. Usually you generate an API key on the service's website and paste it in; where the service supports read-only keys, GlintBar asks for one.
+Until an online-service widget is connected, it displays sample numbers. Click it and its card lists the setup steps. Usually you generate an API key on the service's website and paste it in; where the service supports read-only keys, SparkDock asks for one.
 
 | Widgets | How they connect |
 |---|---|
@@ -112,18 +112,18 @@ Until an online-service widget is connected, it displays sample numbers. Click i
 | Claude, ChatGPT, Gemini, OpenCode | The sign-in of the official app or command-line tool already on this PC, read-only |
 | Gmail, Search Console, X | Browser sign-in (OAuth) with a client you create; the card explains how |
 | Calendar | The private iCal address of a Google, Outlook or iCloud calendar |
-| WhatsApp | Windows notifications, after you allow GlintBar to read them |
+| WhatsApp | Windows notifications, after you allow SparkDock to read them |
 
 Disconnecting a widget deletes its stored key.
 
 ## Privacy and data
 
-GlintBar does not run a server, collect telemetry or require an account. Every widget sends its requests directly from your PC to its own service, using your key. Weather and city search come from [Open-Meteo](https://open-meteo.com/).
+SparkDock does not run a server, collect telemetry or require an account. Every widget sends its requests directly from your PC to its own service, using your key. Weather and city search come from [Open-Meteo](https://open-meteo.com/).
 
 | What | Where |
 |---|---|
-| Settings, layout, notes, to-dos, screen time | `%APPDATA%\GlintBar` |
-| Logs (never contain keys) | `%APPDATA%\GlintBar\logs` |
+| Settings, layout, notes, to-dos, screen time | `%APPDATA%\SparkDock` |
+| Logs (never contain keys) | `%APPDATA%\SparkDock\logs` |
 | API keys, tokens, calendar addresses | Windows Credential Manager |
 
 Settings > General > Backup exports and imports your layout and settings, without keys. Screen Time counts only while its widget is on the dock, or when you switch on "Count all the time".
@@ -140,7 +140,7 @@ Settings > General > Backup exports and imports your layout and settings, withou
 
 ## Development
 
-GlintBar is built with Tauri 2 (Rust and WebView2), React 19, TypeScript and Tailwind. Each feature area owns one Rust service folder and one widget folder, and the two sides talk through a single generic call. [CLAUDE.md](CLAUDE.md) describes the architecture and how to add a widget or a service.
+SparkDock is built with Tauri 2 (Rust and WebView2), React 19, TypeScript and Tailwind. Each feature area owns one Rust service folder and one widget folder, and the two sides talk through a single generic call. [CLAUDE.md](CLAUDE.md) describes the architecture and how to add a widget or a service.
 
 The UI runs in any browser against built-in sample data:
 
@@ -160,13 +160,15 @@ node scripts/check-ipc.mjs   # every call the UI makes exists in Rust
 Rust is compiled on GitHub Actions, by manual trigger only:
 
 - **Check** runs the TypeScript checks, `cargo check` and the Rust unit tests.
-- **Build** produces the installers and then runs the app on the Windows runner. A script drives it with the real mouse and keyboard: cards, menus, typing, hotkeys, launching apps, drags, auto-hide, full screen, live glass, taskbar modes, idle CPU and crash recovery. It also calls every read-only service and renders every widget. The results land in the `glintbar-smoke` artifact; `summary.md` is the file to read.
+- **Build** produces the installers and then runs the app on the Windows runner. A script drives it with the real mouse and keyboard: cards, menus, typing, hotkeys, launching apps, drags, auto-hide, full screen, live glass, taskbar modes, idle CPU and crash recovery. It also calls every read-only service and renders every widget. The results land in the `sparkdock-smoke` artifact; `summary.md` is the file to read.
 
 The installers on the Releases page come from a Build run that passed the smoke test.
 
 ## Licence
 
-GlintBar is released under the [MIT licence](LICENSE). The libraries and data services it uses keep their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+SparkDock is based on [GlintBar](https://github.com/candiesdoodle/glintbar) by The GlintBar Authors, used under the MIT licence.
+
+SparkDock is released under the [MIT licence](LICENSE). The libraries and data services it uses keep their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## More
 

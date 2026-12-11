@@ -47,7 +47,7 @@ const NAME = "Unsplash";
 const API = "https://api.unsplash.com";
 const KEY = "online.wallpaper.apiKey";
 const headers = () => ({ Authorization: `Client-ID ${secretRef(KEY)}`, "Accept-Version": "v1" });
-const UTM = "utm_source=glintbar&utm_medium=referral";
+const UTM = "utm_source=sparkdock&utm_medium=referral";
 
 /** Landscape pictures only (the gallery is for desktops). */
 export function mapPhotos(list: UnsplashPhoto[]): Photo[] {

@@ -46,7 +46,7 @@ export function NetChart({
   useEffect(() => {
     const el = g.current;
     if (!el || at === undefined || typeof el.animate !== "function") return;
-    const tile = el.closest("[data-glintbar-tile]");
+    const tile = el.closest("[data-sparkdock-tile]");
     let hovered = false;
     try {
       hovered = tile !== null && tile.matches(":hover");

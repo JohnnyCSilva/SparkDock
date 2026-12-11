@@ -114,7 +114,7 @@ function TempCard({ config, setConfig }: CardProps<TempConfig>) {
         <EmptyState
           icon={Thermometer}
           title="No temperature reading"
-          message={`${thermal.reason ?? "No temperature sensor is available on this PC."} GlintBar runs without administrator rights, and some PCs only reveal the processor sensor to admins.`}
+          message={`${thermal.reason ?? "No temperature sensor is available on this PC."} SparkDock runs without administrator rights, and some PCs only reveal the processor sensor to admins.`}
         />
       ) : (
         <>

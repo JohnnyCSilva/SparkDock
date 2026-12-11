@@ -33,13 +33,13 @@ function describeEl(el: Element | null) {
     placeholder: (h as HTMLInputElement).placeholder ?? null,
     label: h.getAttribute("aria-label"),
     value: "value" in h ? String((h as HTMLInputElement).value) : null,
-    panel: h.closest<HTMLElement>("[data-glintbar-panel]")?.dataset.glintbarPanel ?? null,
+    panel: h.closest<HTMLElement>("[data-sparkdock-panel]")?.dataset.sparkdockPanel ?? null,
   };
 }
 
 /** Where keyboard focus is, and what the picker shows. */
 export function focusInfo() {
-  const picker = document.querySelector<HTMLElement>('[data-glintbar-panel="panel"]');
+  const picker = document.querySelector<HTMLElement>('[data-sparkdock-panel="panel"]');
   const search = picker?.querySelector<HTMLInputElement>('input[aria-label="Search widgets"]') ?? null;
   const ui = useDockUi.getState();
   return {
@@ -110,7 +110,7 @@ export async function setAlign(args: unknown) {
   if (fullWidth !== undefined) dockActions.update({ fullWidth: Boolean(fullWidth), barWidth: 0 });
   updateDockPrefs({ fullWidthAlign: align as DockPrefs["fullWidthAlign"] });
   await sleep(400);
-  const scroller = document.querySelector<HTMLElement>("[data-glintbar-bar] [role=toolbar]");
+  const scroller = document.querySelector<HTMLElement>("[data-sparkdock-bar] [role=toolbar]");
   return {
     fullWidth: useDock.getState().fullWidth,
     align: useDockPrefs.getState().fullWidthAlign,
@@ -125,8 +125,8 @@ export async function setAlign(args: unknown) {
  */
 export async function magnifyState() {
   const m = await screenMapper();
-  const bar = document.querySelector<HTMLElement>("[data-glintbar-bar]");
-  const layer = document.querySelector<HTMLElement>("[data-glintbar-magnify]");
+  const bar = document.querySelector<HTMLElement>("[data-sparkdock-bar]");
+  const layer = document.querySelector<HTMLElement>("[data-sparkdock-magnify]");
   const copies = layer
     ? [...layer.querySelectorAll<HTMLElement>("[data-mag-key]")].map((el) => {
         const r = el.getBoundingClientRect();
@@ -174,8 +174,8 @@ export async function shellState() {
 // ---- the Apps tile ----------------------------------------------------------------------------
 
 function appsInstance() {
-  const tile = document.querySelector<HTMLElement>('[data-glintbar-tile^="apps.apps#"]');
-  const id = tile?.dataset.glintbarTile;
+  const tile = document.querySelector<HTMLElement>('[data-sparkdock-tile^="apps.apps#"]');
+  const id = tile?.dataset.sparkdockTile;
   const inst = useDock.getState().instances.find((i) => i.instanceId === id);
   return { tile, inst };
 }

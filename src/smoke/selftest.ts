@@ -13,7 +13,7 @@ import { loadMocks, mockCall, mockSubscribe, setMockLatency } from "../core/mock
 import manifest from "./rust-ipc.json";
 import { preview, sleep, withTimeout, writeSmokeJson } from "./io";
 
-type Ctx = { home: string; appData: string; glintbarData: string; temp: string; hwnd: number | null };
+type Ctx = { home: string; appData: string; sparkdockData: string; temp: string; hwnd: number | null };
 type ArgsSpec = unknown | ((ctx: Ctx) => unknown);
 
 const SMOKE_KEY = "smoke.selftest";
@@ -46,12 +46,12 @@ export const SAFE: Record<string, ArgsSpec> = {
   "apps.taskbar_pins": {},
   "apps.windows": {},
   "core.active_topics": {},
-  "fs.exists": (c: Ctx) => ({ path: c.glintbarData }),
+  "fs.exists": (c: Ctx) => ({ path: c.sparkdockData }),
   "fs.expand": { path: "%USERPROFILE%\\x" },
   "fs.known_dirs": {},
-  "fs.list_dir": (c: Ctx) => ({ path: c.glintbarData, limit: 50 }),
-  "fs.read_text": (c: Ctx) => ({ path: c.glintbarData + "\\store.json", maxBytes: 200 }),
-  "fs.stat": (c: Ctx) => ({ path: c.glintbarData }),
+  "fs.list_dir": (c: Ctx) => ({ path: c.sparkdockData, limit: 50 }),
+  "fs.read_text": (c: Ctx) => ({ path: c.sparkdockData + "\\store.json", maxBytes: 200 }),
+  "fs.stat": (c: Ctx) => ({ path: c.sparkdockData }),
   "media.apps": {},
   "media.audio_get": {},
   "media.now_playing_get": {},
@@ -356,7 +356,7 @@ export async function runSelftest(opts: SelftestOptions = {}) {
   const runtimeSet = new Set(runtime);
   const manifestSet = new Set(manifestMethods);
 
-  const ctx: Ctx = { home: "C:\\Users", appData: "", glintbarData: "", temp: "", hwnd: null };
+  const ctx: Ctx = { home: "C:\\Users", appData: "", sparkdockData: "", temp: "", hwnd: null };
   const results = new Map<string, CallResult>();
   const record = (r: CallResult) => results.set(r.name, r);
 
@@ -366,10 +366,10 @@ export async function runSelftest(opts: SelftestOptions = {}) {
     record(r);
     const value = (r as unknown as { _result?: unknown })._result;
     if (name === "fs.known_dirs" && value && typeof value === "object") {
-      const d = value as { home?: string; appData?: string; glintbarData?: string; temp?: string };
+      const d = value as { home?: string; appData?: string; sparkdockData?: string; temp?: string };
       ctx.home = d.home ?? ctx.home;
       ctx.appData = d.appData ?? "";
-      ctx.glintbarData = d.glintbarData ?? "";
+      ctx.sparkdockData = d.sparkdockData ?? "";
       ctx.temp = d.temp ?? "";
     }
     if (name === "apps.windows" && Array.isArray(value)) {

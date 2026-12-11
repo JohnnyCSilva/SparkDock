@@ -20,9 +20,9 @@ pub struct Worker {
 }
 
 /// WMI queries (temperature, laptop brightness) and DDC/CI.
-pub static WMI: Worker = Worker::new("glintbar-wmi");
+pub static WMI: Worker = Worker::new("sparkdock-wmi");
 /// Everything else that needs COM / WinRT (radios, audio, Bluetooth, hotspot).
-pub static COM: Worker = Worker::new("glintbar-com");
+pub static COM: Worker = Worker::new("sparkdock-com");
 
 impl Worker {
     pub const fn new(name: &'static str) -> Worker {

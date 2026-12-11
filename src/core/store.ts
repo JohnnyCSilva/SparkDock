@@ -1,5 +1,5 @@
 /**
- * Persistent settings. Backed by the Rust `store` service (%APPDATA%\\GlintBar\\store.json) or
+ * Persistent settings. Backed by the Rust `store` service (%APPDATA%\\SparkDock\\store.json) or
  * localStorage in the browser preview.
  *
  * - `useStored(key, fallback)`              a single persisted value (use for slice-local data;

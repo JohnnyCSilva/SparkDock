@@ -1,13 +1,13 @@
 [package]
-name = "glintbar"
+name = "sparkdock"
 version = "0.1.6"
-description = "GlintBar - a widget dock for Windows"
+description = "SparkDock - a fast, customizable widget dock for Windows 10 and 11"
 license = "MIT"
 edition = "2021"
 publish = false
 
 [lib]
-name = "glintbar_lib"
+name = "sparkdock_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

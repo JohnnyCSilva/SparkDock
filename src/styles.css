@@ -193,7 +193,7 @@ textarea,
 }
 
 /* Browser preview: a stand-in desktop behind the dock. */
-body.glintbar-preview {
+body.sparkdock-preview {
   background:
     radial-gradient(1200px 600px at 20% 10%, #5b4bb7 0%, transparent 60%),
     radial-gradient(900px 500px at 85% 30%, #1f7a9a 0%, transparent 60%),

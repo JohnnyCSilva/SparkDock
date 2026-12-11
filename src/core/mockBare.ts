@@ -59,7 +59,7 @@ mockTopic("media", "now_playing", { start: (emit) => void emit(nowPlaying) });
 mockService("productivity", {
   whatsapp_status: () => ({
     access: "denied", chats: [], lastAt: null, lastSender: null,
-    message: "GlintBar isn't allowed to read notifications. Allow it in Settings > Privacy & security > Notifications.", unread: 0,
+    message: "SparkDock isn't allowed to read notifications. Allow it in Settings > Privacy & security > Notifications.", unread: 0,
   }),
   screentime_status: () => ({ daysKept: 0, paused: false, sitesOn: false, tracking: true }),
   screentime_day: ({ date }: { date?: string } = {}) => ({
@@ -88,9 +88,9 @@ mockService("ai", {
 
 // A fresh install has no free-space history yet (the apps mock seeds one for the preview).
 try {
-  const store = JSON.parse(localStorage.getItem("glintbar.store") ?? "{}") as Record<string, unknown>;
+  const store = JSON.parse(localStorage.getItem("sparkdock.store") ?? "{}") as Record<string, unknown>;
   delete store["apps.storageHistory"];
-  localStorage.setItem("glintbar.store", JSON.stringify(store));
+  localStorage.setItem("sparkdock.store", JSON.stringify(store));
 } catch {
   /* storage blocked */
 }

@@ -63,7 +63,7 @@ function MenuBody({ menu }: { menu: MenuState }) {
   }
   groups.push([
     { label: "Lock dock", icon: Lock, run: toggleLock, checked: locked },
-    { label: "Quit GlintBar", icon: Power, run: () => call("app", "quit"), danger: true },
+    { label: "Quit SparkDock", icon: Power, run: () => call("app", "quit"), danger: true },
   ]);
 
   const list = (
@@ -114,7 +114,7 @@ function accountItem(def: WidgetDef<any>, instanceId: string, connected: boolean
       label: `Connect ${def.name}…`,
       icon: LogIn,
       run: () => {
-        const el = document.querySelector<HTMLElement>(`[data-glintbar-tile="${CSS.escape(instanceId)}"]`);
+        const el = document.querySelector<HTMLElement>(`[data-sparkdock-tile="${CSS.escape(instanceId)}"]`);
         const r = el?.getBoundingClientRect();
         ui.openCard(instanceId, r ? { left: r.left, width: r.width } : { left: window.innerWidth / 2, width: 0 });
       },
@@ -161,7 +161,7 @@ function PointMenu({ x, y, children }: { x: number; y: number; children: ReactNo
   return (
     <div
       ref={ref}
-      data-glintbar-panel="menu"
+      data-sparkdock-panel="menu"
       className="g-panel g-menu-in pointer-events-auto fixed z-40 overflow-hidden text-fg"
       style={{ width: WIDTH, left: pos?.left ?? x, top: pos?.top ?? y, visibility: pos ? "visible" : "hidden" }}
     >

@@ -1,7 +1,7 @@
 //! Claude: the session (5-hour) and weekly limits, read with the sign-in Claude Code saved on this
 //! PC (~/.claude/.credentials.json). The file is only read, fresh on every call; the token is kept
 //! in memory for the one request and never logged or stored. An expired sign-in is reported as
-//! such (Claude Code renews it itself the next time it runs) - GlintBar never refreshes it, because a
+//! such (Claude Code renews it itself the next time it runs) - SparkDock never refreshes it, because a
 //! refresh would rotate the token behind Claude Code's back.
 
 use std::collections::HashMap;
@@ -24,7 +24,7 @@ const OAUTH_BETA: &str = "oauth-2025-04-20";
 const PROFILE_TTL: Duration = Duration::from_secs(6 * 3600);
 
 const EXPIRED: &str =
-    "The Claude Code login is out of date. Start Claude Code once to renew it; GlintBar uses the new one on its next refresh.";
+    "The Claude Code login is out of date. Start Claude Code once to renew it; SparkDock uses the new one on its next refresh.";
 const SIGNED_OUT: &str = "No Claude Code login found. Start claude from a terminal, log in, then use Check again.";
 const NOT_INSTALLED: &str =
     "Claude Code wasn't found on this PC. Install it, log in through claude, then use Check again.";
@@ -232,7 +232,7 @@ pub async fn usage() -> SvcResult<ToolReading> {
             return Ok(ToolReading::new(
                 TOOL,
                 "signed_out",
-                Some("GlintBar couldn't open the Claude Code login file. Log in again through claude."),
+                Some("SparkDock couldn't open the Claude Code login file. Log in again through claude."),
             ))
         }
         CredState::Found(c) => c,

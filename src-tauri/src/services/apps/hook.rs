@@ -109,15 +109,15 @@ fn create_shell_window() -> Option<HWND> {
         let class = WNDCLASSW {
             lpfnWndProc: Some(shell_proc),
             hInstance: instance.into(),
-            lpszClassName: w!("GlintBarAppsShellHook"),
+            lpszClassName: w!("SparkDockAppsShellHook"),
             ..Default::default()
         };
         // Fails harmlessly when the class is already registered by an earlier session.
         RegisterClassW(&class);
         let hwnd = CreateWindowExW(
             WINDOW_EX_STYLE(WS_EX_TOOLWINDOW.0),
-            w!("GlintBarAppsShellHook"),
-            w!("GlintBar shell hook"),
+            w!("SparkDockAppsShellHook"),
+            w!("SparkDock shell hook"),
             WS_POPUP,
             0,
             0,
@@ -221,7 +221,7 @@ fn run(app: AppHandle, generation: u64) {
 /// First subscriber: start watching windows.
 pub fn start(app: AppHandle, generation: u64) {
     stop();
-    let spawned = std::thread::Builder::new().name("glintbar-apps-windows".into()).spawn(move || run(app, generation));
+    let spawned = std::thread::Builder::new().name("sparkdock-apps-windows".into()).spawn(move || run(app, generation));
     if let Err(e) = spawned {
         tracing::warn!("apps: could not start the window watcher: {e}");
     }

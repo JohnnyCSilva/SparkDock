@@ -43,8 +43,8 @@
    through them, and the 1 px line and top highlight move to an outline and a background layer so
    they still run along the whole tile. Some tiles wrap their TileFrame in one full-width element
    (a drop target, a button). */
-[data-glintbar-fill] > div > .g-tile,
-[data-glintbar-fill] > div > .w-full > .g-tile {
+[data-sparkdock-fill] > div > .g-tile,
+[data-sparkdock-fill] > div > .w-full > .g-tile {
   border-color: transparent !important;
   border-inline-width: calc(1px + var(--g-fill-inset, 0px));
   outline: 1px solid var(--g-tile-line);
@@ -78,7 +78,7 @@ html[data-keynav] .g-tile-key:focus {
 }
 
 /* Keyboard navigation (Win+Alt+T): the focused app in the Apps tile. */
-html[data-keynav] [data-glintbar-tile] [role="button"]:focus {
+html[data-keynav] [data-sparkdock-tile] [role="button"]:focus {
   outline: 2px solid var(--g-accent);
   outline-offset: -2px;
   border-radius: 28%;
@@ -89,7 +89,7 @@ html[data-keynav] [data-glintbar-tile] [role="button"]:focus {
   opacity: 0;
   transition: opacity 140ms ease;
 }
-[data-glintbar-bar]:hover .g-end-grip,
+[data-sparkdock-bar]:hover .g-end-grip,
 .g-end-grip[data-active="true"] {
   opacity: 1;
 }

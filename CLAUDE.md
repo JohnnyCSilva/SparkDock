@@ -1,6 +1,6 @@
-# GlintBar — engineering guide
+# SparkDock — engineering guide
 
-GlintBar swaps the Windows 10/11 taskbar for a bar of live widget tiles. It is an
+SparkDock swaps the Windows 10/11 taskbar for a bar of live widget tiles. It is an
 independent project: all code, text, artwork and widget descriptions are written for it.
 
 Stack: Tauri 2 (Rust, WebView2) + React 19 + TypeScript (strict) + Vite + Tailwind v4 + zustand.
@@ -26,10 +26,10 @@ Icons: `lucide-react`; brand glyphs: `simple-icons` (import single icons, e.g. `
 
 - All work goes on the `development` branch. Test builds are manual runs of `build.yml` on it
   (`gh workflow run build.yml --ref development`); the installers are the run's
-  `glintbar-installers` artifact.
+  `sparkdock-installers` artifact.
 - `main` only moves when a version is released: fast-forward it to the tested `development`
   commit, then create the release from that commit with the installers of its green build. After
-  the release, update `bucket/glintbar.json` (version, URL, SHA-256 of the setup exe) on
+  the release, update `bucket/sparkdock.json` (version, URL, SHA-256 of the setup exe) on
   `development` and fast-forward `main` again.
 - Nothing is released from any other branch, and no workflow publishes a release by itself.
 
@@ -59,7 +59,7 @@ src/
   appearance/         themes, accent, follow-system, live glass (WebGL refraction)
   automations/        rules engine (pause music before meetings, limit warnings, summaries),
                       alerts above the dock, its Settings page
-  smoke/              CI smoke harness, loaded only with GLINTBAR_SMOKE=1 or ?smoke=1 (QA-owned)
+  smoke/              CI smoke harness, loaded only with SPARKDOCK_SMOKE=1 or ?smoke=1 (QA-owned)
   widgets/<domain>/<widget>/index.tsx   one folder per widget (auto-discovered)
   widgets/<domain>/mock.ts              browser sample data for that domain (auto-loaded)
   widgets/<domain>/background.ts        start-up work for a domain (always loaded)
@@ -142,8 +142,8 @@ within the Height slider's limits; Rust works it out per monitor and reports it 
 `src/dock/fit.ts`);
 popovers register their height (`useOverlaySize`) and the window grows away from the edge via
 `shell.set_overlay`. The strip is reserved with SHAppBarMessage (maximised windows stop at it); the
-Windows taskbar is hidden while GlintBar runs and restored on exit, logoff, main-thread panic, and on
-the next start if a crash left `%APPDATA%\GlintBar\taskbar-hidden.json` behind. Text inputs flip the
+Windows taskbar is hidden while SparkDock runs and restored on exit, logoff, main-thread panic, and on
+the next start if a crash left `%APPDATA%\SparkDock\taskbar-hidden.json` behind. Text inputs flip the
 window to focusable (`shell.set_focusable`). Re-layout on display/DPI/work-area change and Explorer
 restart. Also implemented: auto-hide (with "show on desktop"), hiding under full-screen apps,
 docks on every display or following the mouse (extra windows share the "dock" layout), closing

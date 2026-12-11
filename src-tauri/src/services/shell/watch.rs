@@ -188,7 +188,7 @@ fn pid_of(hwnd: HWND) -> u32 {
     pid
 }
 
-/// A window of GlintBar's own process, or one owned by a GlintBar window: the dropdowns, menus
+/// A window of SparkDock's own process, or one owned by a SparkDock window: the dropdowns, menus
 /// and file dialogs of a dock page belong to WebView2's processes but are owned by the dock
 /// window. None of them is ever a full-screen app, and none of them may hide or cover a dock.
 pub(super) fn is_ours(hwnd: HWND) -> bool {

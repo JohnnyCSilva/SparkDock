@@ -129,7 +129,7 @@ pub struct GlassDiag {
     /// The capture tier is possible: Windows 10 2004+, not blocked by a test environment, and
     /// SetWindowDisplayAffinity has not failed.
     pub can_exclude: bool,
-    /// GLINTBAR_SMOKE / GLINTBAR_NO_CAPTURE_EXCLUDE forbid the exclusion (and no smoke override is open).
+    /// SPARKDOCK_SMOKE / SPARKDOCK_NO_CAPTURE_EXCLUDE forbid the exclusion (and no smoke override is open).
     pub blocked_by_env: bool,
     /// Windows build number (0 unknown).
     pub os_build: u32,
@@ -160,7 +160,7 @@ pub struct GlassStatus {
     /// "starting" | "capture" | "wallpaper" | "plain" | "paused"
     pub tier: String,
     /// "hidden", "fullscreen", "battery-saver", "locked", "no-exclusion", "test-mode" (smoke /
-    /// GLINTBAR_NO_CAPTURE_EXCLUDE), "no-wallpaper", ...
+    /// SPARKDOCK_NO_CAPTURE_EXCLUDE), "no-wallpaper", ...
     pub reason: Option<String>,
     /// Nothing behind the dock changed for a while: only probing.
     pub resting: bool,
@@ -355,7 +355,7 @@ pub fn register(reg: &mut Registrar) {
         "glass",
         |app: AppHandle, generation: u64| {
             NEWEST.store(generation, Ordering::SeqCst);
-            let spawned = std::thread::Builder::new().name("glintbar-glass".into()).spawn(move || {
+            let spawned = std::thread::Builder::new().name("sparkdock-glass".into()).spawn(move || {
                 let for_panic = app.clone();
                 let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || run(app, generation)));
                 if result.is_err() {

@@ -49,7 +49,7 @@ export function SettingsPanel() {
           <div className="mb-2 flex items-center gap-2.5 rounded-[10px] px-1.5 pt-1.5 pb-2.5">
             <img src={iconUrl} alt="" className="h-9 w-9" draggable={false} />
             <div className="min-w-0">
-              <div className="text-[14px] font-semibold text-fg">GlintBar</div>
+              <div className="text-[14px] font-semibold text-fg">SparkDock</div>
               <div className="text-[11px] text-dim tabular-nums">{info.data ? `Version ${info.data.version}` : "Settings"}</div>
             </div>
           </div>

@@ -240,12 +240,12 @@ function CalendarsView({ readOnly }: { readOnly: boolean }) {
         <li><b className="font-medium text-fg">Google:</b> open Settings, pick your calendar, go to Integrate calendar and take the link labelled "Secret address in iCal format".</li>
         <li><b className="font-medium text-fg">Outlook:</b> in Settings → Calendar → Shared calendars, publish a calendar and copy its ICS link.</li>
         <li><b className="font-medium text-fg">iCloud:</b> in Calendar, click the calendar's share icon, turn on Public Calendar and copy the webcal:// link.</li>
-        <li>GlintBar only reads the link, checks it every 15 minutes and keeps it on this PC.</li>
+        <li>SparkDock only reads the link, checks it every 15 minutes and keeps it on this PC.</li>
       </ul>
 
       <AddLocalEvent readOnly={readOnly} />
       {local.length > 0 && (
-        <Section title="Added in GlintBar" className="mt-3 mb-0">
+        <Section title="Added in SparkDock" className="mt-3 mb-0">
           {local.slice(-8).map((e) => (
             <div key={e.id} className="group flex items-center gap-2 border-b border-card-line py-2 text-[12.5px] last:border-0">
               <span className="min-w-0 flex-1 truncate">{e.title}</span>

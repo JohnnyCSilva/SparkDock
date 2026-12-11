@@ -30,24 +30,24 @@ function FlipDigit({ value, width, height, fontSize }: { value: string; width: n
   }, [value]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const style = { width, height, fontSize, borderRadius: Math.max(3, Math.round(width * 0.18)), ["--glintbar-flip-bg" as string]: "var(--g-input)" } as CSSProperties;
+  const style = { width, height, fontSize, borderRadius: Math.max(3, Math.round(width * 0.18)), ["--sparkdock-flip-bg" as string]: "var(--g-input)" } as CSSProperties;
   const half = (cls: string, v: string, extra = "") => (
-    <div className={`glintbar-flip-half ${cls} ${extra}`}>
+    <div className={`sparkdock-flip-half ${cls} ${extra}`}>
       <span>{v}</span>
     </div>
   );
   return (
-    <div className="glintbar-flip font-semibold tabular-nums text-fg" style={style} aria-hidden>
+    <div className="sparkdock-flip font-semibold tabular-nums text-fg" style={style} aria-hidden>
       {/* Static halves: the new top, and the old bottom until the flap lands on it. */}
-      {half("glintbar-flip-top", shown)}
-      {half("glintbar-flip-bottom", prev ?? shown)}
+      {half("sparkdock-flip-top", shown)}
+      {half("sparkdock-flip-bottom", prev ?? shown)}
       {prev !== null && (
         <>
-          {half("glintbar-flip-top", prev, "glintbar-flip-anim-top")}
-          {half("glintbar-flip-bottom", shown, "glintbar-flip-anim-bottom")}
+          {half("sparkdock-flip-top", prev, "sparkdock-flip-anim-top")}
+          {half("sparkdock-flip-bottom", shown, "sparkdock-flip-anim-bottom")}
         </>
       )}
-      <div className="glintbar-flip-hinge" />
+      <div className="sparkdock-flip-hinge" />
     </div>
   );
 }

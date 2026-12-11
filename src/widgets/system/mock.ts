@@ -83,7 +83,7 @@ const APPS: Array<{ name: string; exe: string; cpu: number; mb: number; n: numbe
   { name: "Desktop Window Manager", exe: "dwm.exe", cpu: 2.4, mb: 160, n: 1 },
   { name: "Windows Explorer", exe: "explorer.exe", cpu: 0.6, mb: 190, n: 1 },
   { name: "Antimalware Service Executable", exe: "MsMpEng.exe", cpu: 0.9, mb: 240, n: 1 },
-  { name: "GlintBar", exe: "glintbar.exe", cpu: 0.4, mb: 95, n: 4 },
+  { name: "SparkDock", exe: "sparkdock.exe", cpu: 0.4, mb: 95, n: 4 },
   { name: "Slack", exe: "slack.exe", cpu: 0.5, mb: 530, n: 5 },
 ];
 const appState = APPS.map((a) => ({ ...a }));

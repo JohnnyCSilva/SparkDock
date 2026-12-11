@@ -202,7 +202,7 @@ fn read_toolbar(tb: HWND, overflow: bool, out: &mut Vec<TrayIcon>) -> SvcResult<
 
 pub fn list() -> SvcResult<TrayList> {
     if cfg!(target_pointer_width = "32") {
-        return Ok(TrayList { supported: false, reason: Some("A 32-bit GlintBar cannot read icons from the 64-bit taskbar.".into()), icons: Vec::new() });
+        return Ok(TrayList { supported: false, reason: Some("A 32-bit SparkDock cannot read icons from the 64-bit taskbar.".into()), icons: Vec::new() });
     }
     // Windows 11 22H2 and later draw the tray in XAML; whatever classic toolbar is left there is
     // not the real tray. Never read Explorer's memory on those builds.

@@ -1,4 +1,4 @@
-//! File logging to %APPDATA%\\GlintBar\\logs\\glintbar.log, rotated to glintbar.1.log at 2 MB.
+//! File logging to %APPDATA%\\SparkDock\\logs\\sparkdock.log, rotated to sparkdock.1.log at 2 MB.
 
 use std::fs::{File, OpenOptions};
 use std::io::{self, Write};
@@ -28,7 +28,7 @@ impl Inner {
 
     fn rotate(&mut self) {
         self.file = None;
-        let old = self.path.with_file_name("glintbar.1.log");
+        let old = self.path.with_file_name("sparkdock.1.log");
         let _ = std::fs::remove_file(&old);
         let _ = std::fs::rename(&self.path, &old);
         self.size = 0;
@@ -62,7 +62,7 @@ impl Write for CappedWriter {
 }
 
 pub fn log_file_path() -> PathBuf {
-    paths::logs_dir().join("glintbar.log")
+    paths::logs_dir().join("sparkdock.log")
 }
 
 pub fn init() {

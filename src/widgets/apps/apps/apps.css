@@ -1,9 +1,9 @@
 /* Apps tile: each app presses on its own, so the dock slot holding the tile doesn't shrink. */
-[data-glintbar-tile]:has(.glintbar-apps-root):active {
+[data-sparkdock-tile]:has(.sparkdock-apps-root):active {
   transform: none !important;
 }
 
-@keyframes glintbar-apps-flash {
+@keyframes sparkdock-apps-flash {
   0%,
   100% {
     background-color: var(--g-tile);
@@ -16,18 +16,18 @@
 }
 /* An app asking for attention flashes a few times, then stays highlighted (an endless flash would
    repaint the dock every frame until the user switches to it). */
-.glintbar-apps-flash {
+.sparkdock-apps-flash {
   background-color: color-mix(in srgb, var(--g-accent) 28%, var(--g-tile));
-  animation: glintbar-apps-flash 1.4s ease-in-out 6;
+  animation: sparkdock-apps-flash 1.4s ease-in-out 6;
 }
 @media (prefers-reduced-motion: reduce) {
-  .glintbar-apps-flash {
+  .sparkdock-apps-flash {
     animation: none;
     background-color: color-mix(in srgb, var(--g-accent) 28%, var(--g-tile));
   }
 }
 
-@keyframes glintbar-apps-shot {
+@keyframes sparkdock-apps-shot {
   from {
     opacity: 0.9;
   }
@@ -35,6 +35,6 @@
     opacity: 0;
   }
 }
-.glintbar-apps-shot {
-  animation: glintbar-apps-shot 600ms ease-out forwards;
+.sparkdock-apps-shot {
+  animation: sparkdock-apps-shot 600ms ease-out forwards;
 }

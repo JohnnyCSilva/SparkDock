@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "GlintBar",
+  "productName": "SparkDock",
   "version": "0.1.6",
-  "identifier": "dev.glintbar.dock",
+  "identifier": "dev.sparkdock.dock",
   "build": {
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "GlintBar",
+        "title": "SparkDock",
         "url": "index.html",
         "width": 1280,
         "height": 64,
@@ -43,11 +43,11 @@
       "nsis",
       "msi"
     ],
-    "publisher": "GlintBar",
+    "publisher": "SparkDock",
     "category": "Utility",
     "shortDescription": "A widget dock for Windows",
-    "longDescription": "GlintBar replaces the Windows taskbar with a dock of live widgets.",
-    "copyright": "Copyright (c) 2026 The GlintBar Authors",
+    "longDescription": "SparkDock: a fast, customizable widget dock for Windows 10 and 11.",
+    "copyright": "Copyright (c) 2026 The SparkDock Authors",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

@@ -36,10 +36,10 @@ export function WhatsAppCard({ isSample }: CardProps) {
       <div className="flex flex-col items-center gap-2 px-2 py-4 text-center">
         <ShieldCheck size={26} className="text-faint" />
         <div className="text-[13px] font-medium">
-          {s.access === "denied" ? "GlintBar cannot see notifications" : s.access === "unavailable" ? "This PC cannot share notifications" : "GlintBar needs notification access"}
+          {s.access === "denied" ? "SparkDock cannot see notifications" : s.access === "unavailable" ? "This PC cannot share notifications" : "SparkDock needs notification access"}
         </div>
         <div className="max-w-[280px] text-[12px] leading-snug text-dim">
-          {s.message ?? "Only WhatsApp's notifications are counted. GlintBar ignores other apps and sends nothing off this PC."}
+          {s.message ?? "Only WhatsApp's notifications are counted. SparkDock ignores other apps and sends nothing off this PC."}
         </div>
         {s.access === "unspecified" && (
           <Button variant="primary" icon={BellRing} disabled={asking} onClick={() => void ask()}>

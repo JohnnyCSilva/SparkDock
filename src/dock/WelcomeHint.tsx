@@ -31,7 +31,7 @@ export function WelcomeHint() {
           <MousePointerClick size={18} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="text-[14px] font-semibold text-fg">Welcome to GlintBar</div>
+          <div className="text-[14px] font-semibold text-fg">Welcome to SparkDock</div>
           <p className="mt-1 text-[12.5px] leading-snug text-dim">
             Click any widget for its details. Right-click the dock and choose <span className="text-fg">Widgets…</span> to add more, or <span className="text-fg">Settings</span> to
             change size, position and style. Drag a widget to move it.

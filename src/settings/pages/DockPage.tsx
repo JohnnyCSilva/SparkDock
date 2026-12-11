@@ -151,8 +151,8 @@ export function DockPage() {
         </Row>
       </Group>
 
-      <Group title="Windows taskbar" footer="No Windows files are modified. When GlintBar quits, your taskbar returns to its previous state.">
-        <Row label="Taskbar" info="Hidden: GlintBar hides the taskbar for as long as it runs. Auto-hide: GlintBar turns on the taskbar's built-in auto-hide. Leave it alone: no change to the taskbar.">
+      <Group title="Windows taskbar" footer="No Windows files are modified. When SparkDock quits, your taskbar returns to its previous state.">
+        <Row label="Taskbar" info="Hidden: SparkDock hides the taskbar for as long as it runs. Auto-hide: SparkDock turns on the taskbar's built-in auto-hide. Leave it alone: no change to the taskbar.">
           <Segmented
             value={taskbar}
             options={[

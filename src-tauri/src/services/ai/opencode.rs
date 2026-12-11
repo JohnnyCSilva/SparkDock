@@ -334,7 +334,7 @@ pub fn usage() -> SvcResult<OpenCodeUsage> {
                 return Ok(OpenCodeUsage {
                     status: "unavailable".to_string(),
                     message: Some(
-                        "GlintBar can't read the history format used by this OpenCode version yet.".to_string(),
+                        "SparkDock can't read the history format used by this OpenCode version yet.".to_string(),
                     ),
                     fetched_at: now,
                     ..OpenCodeUsage::default()

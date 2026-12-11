@@ -1,6 +1,6 @@
 # Third-party notices
 
-GlintBar is built on open-source software and public data services. Their licences are listed
+SparkDock is built on open-source software and public data services. Their licences are listed
 here; the full licence texts ship with each package (node_modules, the Cargo registry).
 
 ## Libraries in the app
@@ -29,7 +29,7 @@ Code adapted from other projects, with their licences.
 
 ### dock (MIT) — Win32 call patterns in src-tauri/src/services/apps
 
-The apps service was written for GlintBar, but a few Win32 call patterns were adapted from an
+The apps service was written for SparkDock, but a few Win32 call patterns were adapted from an
 MIT-licensed Tauri dock project: reading the taskbar's pin order from the Taskband
 "Favorites" blob, turning a shell icon bitmap (premultiplied BGRA) into straight RGBA, the
 Alt-key tap before SetForegroundWindow, the hidden shell-hook window for HSHELL_FLASH, and the

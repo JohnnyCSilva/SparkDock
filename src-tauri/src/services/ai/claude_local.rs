@@ -4,7 +4,7 @@
 //! appended since the last one (a partial last line waits for the next refresh). One reply is
 //! written as several lines - its thinking, its text, each tool call - all with the same message
 //! id; it is counted once. Totals are kept in 5-minute buckets for the last 8 days and saved to
-//! %APPDATA%\\GlintBar\\ai\\claude-history.json (offsets, buckets and hashed message ids only).
+//! %APPDATA%\\SparkDock\\ai\\claude-history.json (offsets, buckets and hashed message ids only).
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Read, Seek, SeekFrom};
@@ -548,7 +548,7 @@ mod tests {
 
     #[test]
     fn reads_only_new_bytes_and_waits_for_partial_lines() {
-        let dir = std::env::temp_dir().join(format!("glintbar-ai-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sparkdock-ai-test-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("s.jsonl");
         let now = util::now_ms();

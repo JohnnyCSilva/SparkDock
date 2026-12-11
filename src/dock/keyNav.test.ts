@@ -7,15 +7,15 @@ import { renderHook } from "@testing-library/react";
 
 function dock() {
   document.body.innerHTML = `
-    <div class="g-tile-key" data-glintbar-tile="apps.apps#1" tabindex="0">
+    <div class="g-tile-key" data-sparkdock-tile="apps.apps#1" tabindex="0">
       <div role="button" aria-label="Start"></div>
       <div role="button" aria-label="Files" data-app-key="a"></div>
       <div role="button" aria-label="Mail" data-app-key="b"></div>
     </div>
-    <div class="g-tile-key" data-glintbar-tile="system.cpu#1" tabindex="-1"></div>`;
+    <div class="g-tile-key" data-sparkdock-tile="system.cpu#1" tabindex="-1"></div>`;
 }
 const key = (k: string) => document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
-const focused = () => (document.activeElement as HTMLElement).getAttribute("aria-label") ?? (document.activeElement as HTMLElement).dataset.glintbarTile;
+const focused = () => (document.activeElement as HTMLElement).getAttribute("aria-label") ?? (document.activeElement as HTMLElement).dataset.sparkdockTile;
 
 describe("keyboard navigation", () => {
   afterEach(() => stopKeyboardNav());

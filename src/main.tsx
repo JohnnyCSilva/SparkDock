@@ -15,10 +15,10 @@ import { detectSmoke } from "./smoke/detect";
 
 async function boot() {
   if (!isTauri) {
-    document.body.classList.add("glintbar-preview");
+    document.body.classList.add("sparkdock-preview");
     await loadMocks();
   }
-  // CI smoke harness (GLINTBAR_SMOKE=1, or ?smoke=1 in the browser): its code loads only then.
+  // CI smoke harness (SPARKDOCK_SMOKE=1, or ?smoke=1 in the browser): its code loads only then.
   const smoke = await detectSmoke();
   const harness = smoke ? await import("./smoke") : null;
   harness?.installCapture();

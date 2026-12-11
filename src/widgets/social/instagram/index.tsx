@@ -18,5 +18,5 @@ export default socialWidget({
   sample: sampleInstagram,
   Connect: makeConnect(instagramAccount),
   disconnect: () => disconnectAccount(instagramAccount),
-  note: "While the dock runs, GlintBar renews Instagram-login tokens every week. Facebook-login tokens expire after 60 days, so make and extend a fresh one when that happens.",
+  note: "While the dock runs, SparkDock renews Instagram-login tokens every week. Facebook-login tokens expire after 60 days, so make and extend a fresh one when that happens.",
 });

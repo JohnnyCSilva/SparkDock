@@ -64,11 +64,11 @@ export function signInMessage(a: Pick<OAuthAccount, "name" | "vendor" | "port">,
     if (e.code === "timeout") return `No answer from the ${a.name} sign-in within 3 minutes, or its browser tab was closed. Press Sign in again to retry.`;
     if (m.startsWith("access_denied")) return "You cancelled the sign-in in the browser.";
     if (m.startsWith("bad_client")) return `${a.vendor} refused this client ID and secret. Paste both once more.`;
-    if (m.startsWith("signed_out")) return `GlintBar was signed out by ${a.vendor} - please sign in again.`;
+    if (m.startsWith("signed_out")) return `SparkDock was signed out by ${a.vendor} - please sign in again.`;
     if (e.code === "io" && m.includes("local port")) return `Another program is using local port ${a.port ?? ""}: quit that program, or retry in a minute.`.replace("port :", "port:");
     if (e.code === "missing_secret") return "Save your OAuth client before signing in.";
-    if (e.code === "offline") return "GlintBar is offline or cannot reach the sign-in server.";
-    if (e.code === "unknown_method" || e.code === "unsupported") return "Sign-in only works in the GlintBar desktop app, not in the browser preview.";
+    if (e.code === "offline") return "SparkDock is offline or cannot reach the sign-in server.";
+    if (e.code === "unknown_method" || e.code === "unsupported") return "Sign-in only works in the SparkDock desktop app, not in the browser preview.";
     return m.replace(/^[a-z_]+: /, "");
   }
   if (e instanceof Error) return e.message;
@@ -118,7 +118,7 @@ async function refresh(a: OAuthAccount): Promise<void> {
         // Signed out meanwhile? Then don't resurrect the state.
         if (getStored<OAuthState | null>(stateKey(a), null)) setStored<OAuthState>(stateKey(a), { ...st, expiresAt: info.expiresAt });
       } catch (e) {
-        if (e instanceof BackendError && (e.code === "denied" || e.code === "missing_secret")) throw new PlainError(`GlintBar was signed out by ${a.vendor} - please sign in again.`);
+        if (e instanceof BackendError && (e.code === "denied" || e.code === "missing_secret")) throw new PlainError(`SparkDock was signed out by ${a.vendor} - please sign in again.`);
         throw e;
       }
     })().finally(() => refreshing.delete(a.ns));
@@ -142,7 +142,7 @@ export async function oauthJson<T>(a: OAuthAccount, url: string, req: HttpReques
     }
     if (e instanceof HttpError && e.kind === "forbidden") {
       const detail = vendorDetail(e.detail);
-      throw new PlainError(map403?.(detail) ?? (detail ? `${a.vendor}: ${detail}` : `GlintBar has no permission to read this from ${a.name}.`));
+      throw new PlainError(map403?.(detail) ?? (detail ? `${a.vendor}: ${detail}` : `SparkDock has no permission to read this from ${a.name}.`));
     }
     throw e;
   }
@@ -240,7 +240,7 @@ export function makeOAuthConnect(a: OAuthAccount): ComponentType<CardProps> {
         ) : (
           <div className="flex flex-col gap-3">
             <p className="text-[12px] leading-snug text-dim">
-              GlintBar has your OAuth client. The button opens a browser tab where you sign in. If {a.vendor} warns that the app isn't verified, that app is the one you made: pick Advanced and continue to it.
+              SparkDock has your OAuth client. The button opens a browser tab where you sign in. If {a.vendor} warns that the app isn't verified, that app is the one you made: pick Advanced and continue to it.
             </p>
             {error && <ErrorState message={error} />}
             <div className="flex items-center justify-between gap-2">
@@ -259,7 +259,7 @@ export function makeOAuthConnect(a: OAuthAccount): ComponentType<CardProps> {
             </div>
           </div>
         )}
-        <p className="mt-3 text-[11px] leading-snug text-faint">GlintBar requests read-only access, and your tokens are kept in Windows Credential Manager on this PC.</p>
+        <p className="mt-3 text-[11px] leading-snug text-faint">SparkDock requests read-only access, and your tokens are kept in Windows Credential Manager on this PC.</p>
       </CardFrame>
     );
   };

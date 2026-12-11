@@ -1,4 +1,4 @@
-//! JSON key-value store persisted to %APPDATA%\\GlintBar\\store.json.
+//! JSON key-value store persisted to %APPDATA%\\SparkDock\\store.json.
 //! Writes are throttled (at most one every 500 ms) and atomic (temp file + rename);
 //! a final flush runs on exit. Every change emits `svc://store/changed` {key, value}.
 //!

@@ -1,7 +1,7 @@
 /**
  * Pomodoro: focus rounds and breaks. Persisted as timestamps ("productivity.pomodoro"). When a
  * phase ends it is recorded in the history and (optionally) the next one starts at that same
- * moment, so a restart replays what happened while GlintBar was closed.
+ * moment, so a restart replays what happened while SparkDock was closed.
  */
 import { Coffee, Target } from "lucide-react";
 import { notify } from "../../../automations/alerts";

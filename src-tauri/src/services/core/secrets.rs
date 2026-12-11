@@ -1,4 +1,4 @@
-//! Secrets in Windows Credential Manager (target "<key>.dev.glintbar.dock").
+//! Secrets in Windows Credential Manager (target "<key>.dev.sparkdock.dock").
 //! Values are never logged. Prefer not reading secrets into the UI at all: the http service
 //! replaces `{{secret:<key>}}` in url, headers and body on the Rust side.
 
@@ -8,7 +8,7 @@ use tauri::AppHandle;
 use crate::error::{SvcError, SvcResult};
 use crate::registry::Registrar;
 
-const SERVICE: &str = "dev.glintbar.dock";
+const SERVICE: &str = "dev.sparkdock.dock";
 
 fn check_key(key: &str) -> SvcResult<()> {
     let ok = !key.is_empty()

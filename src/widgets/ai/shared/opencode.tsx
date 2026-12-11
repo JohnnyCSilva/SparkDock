@@ -14,7 +14,7 @@ export const openCodeConnect = (widgetId: string) =>
   makeLocalConnect(
     widgetId,
     "opencode",
-    ["Set up OpenCode and launch it once with the opencode command.", "Use Check again. GlintBar looks at the data OpenCode stores on this PC and sends nothing online."],
+    ["Set up OpenCode and launch it once with the opencode command.", "Use Check again. SparkDock looks at the data OpenCode stores on this PC and sends nothing online."],
     "nobody - it stays on this PC",
   );
 

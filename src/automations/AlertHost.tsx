@@ -36,7 +36,7 @@ function Stack({ alerts }: { alerts: Alert[] }) {
   return (
     <div
       ref={ref}
-      data-glintbar-panel="alerts"
+      data-sparkdock-panel="alerts"
       className={cx("pointer-events-auto fixed right-3 z-40 flex w-[320px] max-w-[calc(100vw-24px)] gap-2", edge === "bottom" ? "flex-col-reverse" : "flex-col")}
       style={{ [edge === "bottom" ? "bottom" : "top"]: thickness + POPOVER_GAP }}
       role="status"
@@ -104,7 +104,7 @@ export function mountAlertHost(): void {
   mounted = true;
   const start = () => {
     const el = document.createElement("div");
-    el.id = "glintbar-alerts";
+    el.id = "sparkdock-alerts";
     document.body.appendChild(el);
     createRoot(el).render(<AlertHost />);
   };

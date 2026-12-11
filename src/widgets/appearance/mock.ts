@@ -16,7 +16,7 @@ mockService("appearance", {
   glass_state: () => ({ tier: "capture", reason: null, resting: true }),
   system_theme: systemTheme,
   wallpaper_info: () => ({ path: "C:\\Windows\\Web\\Wallpaper\\Windows\\img0.jpg", placement: "fill", background: "#000000" }),
-  export_settings: () => ({ path: "C:\\Users\\you\\Downloads\\GlintBar settings.json", folder: "C:\\Users\\you\\Downloads" }),
+  export_settings: () => ({ path: "C:\\Users\\you\\Downloads\\SparkDock settings.json", folder: "C:\\Users\\you\\Downloads" }),
 });
 
 mockTopic("appearance", "system", { every: 3000, sample: systemTheme });

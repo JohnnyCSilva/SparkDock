@@ -28,7 +28,7 @@ pub fn set(on: bool) -> SvcResult<()> {
     }
     let (tx, rx) = mpsc::channel::<()>();
     std::thread::Builder::new()
-        .name("glintbar-keep-awake".into())
+        .name("sparkdock-keep-awake".into())
         .spawn(move || {
             unsafe {
                 SetThreadExecutionState(EXECUTION_STATE(ES_CONTINUOUS.0 | ES_SYSTEM_REQUIRED.0 | ES_DISPLAY_REQUIRED.0));

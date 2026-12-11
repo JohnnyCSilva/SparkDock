@@ -1,8 +1,8 @@
-//! The Windows taskbar while GlintBar runs: hidden, auto-hide, or left alone - and always back.
+//! The Windows taskbar while SparkDock runs: hidden, auto-hide, or left alone - and always back.
 //!
 //! Hidden = auto-hide on (ABM_SETSTATE) + SW_HIDE on the bar of every screen that has a dock
 //! (Shell_TrayWnd and the Shell_SecondaryTrayWnd windows). The taskbar's original state is
-//! saved to %APPDATA%\\GlintBar\\taskbar-hidden.json before the first change; if GlintBar dies without
+//! saved to %APPDATA%\\SparkDock\\taskbar-hidden.json before the first change; if SparkDock dies without
 //! cleanup (crash, taskkill, installer), the next start finds the file and restores first.
 
 use std::path::PathBuf;
@@ -107,7 +107,7 @@ pub fn is_hidden_bar(hwnd: isize) -> bool {
 /// Applies `mode`. `dock_monitors` are the device names of the monitors that have a dock: in
 /// Hidden mode only their bars are hidden. Idempotent; safe to call again after Explorer restarts.
 pub fn apply(mode: TaskbarMode, dock_monitors: &[String]) {
-    // After quit/logoff/panic cleanup only GlintBar's restore may touch the taskbar: a late
+    // After quit/logoff/panic cleanup only SparkDock's restore may touch the taskbar: a late
     // re-layout, resume or "the taskbar showed itself" watchdog must not hide it again.
     if crate::lifecycle::is_cleaning_up() {
         return;

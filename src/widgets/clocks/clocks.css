@@ -1,19 +1,19 @@
 /* Clocks slice: split-flap digits. The flaps animate once per change, nothing runs while idle. */
-.glintbar-flip {
+.sparkdock-flip {
   position: relative;
   perspective: 300px;
   flex-shrink: 0;
 }
-.glintbar-flip-half {
+.sparkdock-flip-half {
   position: absolute;
   left: 0;
   right: 0;
   height: 50%;
   overflow: hidden;
-  background: var(--glintbar-flip-bg);
+  background: var(--sparkdock-flip-bg);
   backface-visibility: hidden;
 }
-.glintbar-flip-half > span {
+.sparkdock-flip-half > span {
   position: absolute;
   left: 0;
   right: 0;
@@ -22,27 +22,27 @@
   place-items: center;
   line-height: 1;
 }
-.glintbar-flip-top {
+.sparkdock-flip-top {
   top: 0;
   border-radius: inherit;
   border-bottom-left-radius: 0;
   border-bottom-right-radius: 0;
   transform-origin: 50% 100%;
 }
-.glintbar-flip-top > span {
+.sparkdock-flip-top > span {
   top: 0;
 }
-.glintbar-flip-bottom {
+.sparkdock-flip-bottom {
   bottom: 0;
   border-radius: inherit;
   border-top-left-radius: 0;
   border-top-right-radius: 0;
   transform-origin: 50% 0%;
 }
-.glintbar-flip-bottom > span {
+.sparkdock-flip-bottom > span {
   bottom: 0;
 }
-.glintbar-flip-hinge {
+.sparkdock-flip-hinge {
   position: absolute;
   left: 0;
   right: 0;
@@ -52,7 +52,7 @@
   background: rgba(0, 0, 0, 0.35);
   z-index: 3;
 }
-@keyframes glintbar-flip-down {
+@keyframes sparkdock-flip-down {
   from {
     transform: rotateX(0deg);
   }
@@ -60,7 +60,7 @@
     transform: rotateX(-90deg);
   }
 }
-@keyframes glintbar-flip-up {
+@keyframes sparkdock-flip-up {
   from {
     transform: rotateX(90deg);
   }
@@ -68,12 +68,12 @@
     transform: rotateX(0deg);
   }
 }
-.glintbar-flip-anim-top {
+.sparkdock-flip-anim-top {
   z-index: 2;
-  animation: glintbar-flip-down 230ms ease-in forwards;
+  animation: sparkdock-flip-down 230ms ease-in forwards;
 }
-.glintbar-flip-anim-bottom {
+.sparkdock-flip-anim-bottom {
   z-index: 2;
   transform: rotateX(90deg);
-  animation: glintbar-flip-up 230ms ease-out 230ms forwards;
+  animation: sparkdock-flip-up 230ms ease-out 230ms forwards;
 }

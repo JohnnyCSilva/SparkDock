@@ -134,7 +134,7 @@ if (typeof window !== "undefined") {
   // Popovers slide in: measure again once their animation has settled.
   document.addEventListener("animationend", refreshHits, true);
   document.addEventListener("transitionend", (e) => {
-    if ((e.target as HTMLElement | null)?.closest?.("[data-glintbar-panel], [data-glintbar-bar]")) refreshHits();
+    if ((e.target as HTMLElement | null)?.closest?.("[data-sparkdock-panel], [data-sparkdock-bar]")) refreshHits();
   }, true);
   useDock.subscribe(refreshHits);
   useFit.subscribe(refreshHits);

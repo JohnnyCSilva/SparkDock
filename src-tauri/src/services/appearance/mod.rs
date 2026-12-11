@@ -8,7 +8,7 @@
 //! - `glass_state`              the current tier, for Settings
 //! - `system_theme`             {appsLight, systemLight, accent, transparency}
 //! - `wallpaper_info`           {path, placement, background}
-//! - `export_settings {json}`   writes Downloads\GlintBar settings <date>.json, returns {path, folder}
+//! - `export_settings {json}`   writes Downloads\SparkDock settings <date>.json, returns {path, folder}
 //!
 //! Topics: `appearance/glass` (subscribing starts the capture loop; payload = status),
 //! `appearance/system` (light/dark + accent, polled every 3 s while subscribed).

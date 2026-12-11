@@ -41,7 +41,7 @@ export function CpuCard(_: CardProps) {
         <Stat label="Base speed" value={info.data?.baseMhz ? `${(info.data.baseMhz / 1000).toFixed(2)} GHz` : "–"} />
         <Stat label="Up time" value={info.data ? duration(info.data.uptimeSecs) : "–"} />
       </div>
-      {info.error && <ErrorState className="mt-3" message="GlintBar could not get the processor details." onRetry={info.refresh} />}
+      {info.error && <ErrorState className="mt-3" message="SparkDock could not get the processor details." onRetry={info.refresh} />}
     </CardFrame>
   );
 }

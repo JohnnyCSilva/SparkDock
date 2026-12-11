@@ -195,7 +195,7 @@ struct KnownDirs {
     app_data: Option<String>,
     local_app_data: Option<String>,
     temp: String,
-    glintbar_data: String,
+    sparkdock_data: String,
 }
 
 fn env_path(name: &str) -> Option<String> {
@@ -216,7 +216,7 @@ pub fn register(reg: &mut Registrar) {
             app_data: env_path("APPDATA"),
             local_app_data: env_path("LOCALAPPDATA"),
             temp: std::env::temp_dir().to_string_lossy().into_owned(),
-            glintbar_data: paths::data_dir().to_string_lossy().into_owned(),
+            sparkdock_data: paths::data_dir().to_string_lossy().into_owned(),
         })
     });
 }
@@ -227,8 +227,8 @@ mod tests {
 
     #[test]
     fn expands_env_vars() {
-        std::env::set_var("GLINTBAR_TEST_DIR", "C:\\x");
-        assert_eq!(expand("%GLINTBAR_TEST_DIR%\\a"), "C:\\x\\a");
+        std::env::set_var("SPARKDOCK_TEST_DIR", "C:\\x");
+        assert_eq!(expand("%SPARKDOCK_TEST_DIR%\\a"), "C:\\x\\a");
         assert_eq!(expand("%NOPE_NOT_SET_42%\\a"), "%NOPE_NOT_SET_42%\\a");
         assert_eq!(expand("100%"), "100%");
     }

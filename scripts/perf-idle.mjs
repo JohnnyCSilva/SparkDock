@@ -22,7 +22,7 @@ const seconds = Number(process.argv[3]) || 10;
 const settle = Number(process.env.SETTLE_MS) || 6000;
 const bin = process.env.CHROMIUM || "chromium";
 const port = 9300 + Math.floor(Math.random() * 500);
-const profile = mkdtempSync(join(process.env.PERF_TMP || tmpdir(), "glintbar-perf-"));
+const profile = mkdtempSync(join(process.env.PERF_TMP || tmpdir(), "sparkdock-perf-"));
 
 const chrome = spawn(bin, [
   "--headless", "--no-sandbox", "--hide-scrollbars", "--mute-audio", "--no-first-run",
@@ -83,7 +83,7 @@ try {
   await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 5, y: 5 });
   await sleep(500);
   const probe = await send("Runtime.evaluate", {
-    expression: "JSON.stringify({tiles: document.querySelectorAll('[data-glintbar-tile]').length, root: (document.getElementById('root')?.innerHTML || '').slice(0, 200), bodyLen: document.body.innerHTML.length, scripts: [...document.scripts].map(s => s.src).join(' '), visibility: document.visibilityState, size: innerWidth + 'x' + innerHeight})",
+    expression: "JSON.stringify({tiles: document.querySelectorAll('[data-sparkdock-tile]').length, root: (document.getElementById('root')?.innerHTML || '').slice(0, 200), bodyLen: document.body.innerHTML.length, scripts: [...document.scripts].map(s => s.src).join(' '), visibility: document.visibilityState, size: innerWidth + 'x' + innerHeight})",
     returnByValue: true,
   });
   const page = JSON.parse(probe.result.value);
@@ -91,8 +91,8 @@ try {
   const anim = await send("Runtime.evaluate", {
     expression: `JSON.stringify(document.getAnimations().filter(a => a.playState === "running").map(a => {
       const t = a.effect && a.effect.target; const el = t && (t.closest ? t : null);
-      const tile = el && el.closest && el.closest("[data-glintbar-tile]");
-      return (a.animationName || a.transitionProperty || a.constructor.name) + " on " + (t ? (t.tagName + "." + String(t.className && t.className.baseVal !== undefined ? t.className.baseVal : t.className).slice(0, 60)) : "?") + (tile ? " in " + tile.dataset.glintbarTile : "") + " iter " + (a.effect && a.effect.getTiming().iterations);
+      const tile = el && el.closest && el.closest("[data-sparkdock-tile]");
+      return (a.animationName || a.transitionProperty || a.constructor.name) + " on " + (t ? (t.tagName + "." + String(t.className && t.className.baseVal !== undefined ? t.className.baseVal : t.className).slice(0, 60)) : "?") + (tile ? " in " + tile.dataset.sparkdockTile : "") + " iter " + (a.effect && a.effect.getTiming().iterations);
     }).slice(0, 30))`,
     returnByValue: true,
   });

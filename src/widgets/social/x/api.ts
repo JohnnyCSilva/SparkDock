@@ -3,7 +3,7 @@ import { oauthJson, type OAuthAccount } from "../../online/shared/oauth";
 import type { SocialData } from "../shared/social";
 
 /**
- * X needs an OAuth 2.0 app; GlintBar ships none, so the user registers their own (free) and
+ * X needs an OAuth 2.0 app; SparkDock ships none, so the user registers their own (free) and
  * pastes its Client ID. Redirect: http://127.0.0.1:53127/callback.
  */
 export const xAccount: OAuthAccount = {

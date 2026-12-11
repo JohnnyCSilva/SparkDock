@@ -131,7 +131,7 @@ async fn create(app: &tauri::AppHandle, label: &str, mon: &monitors::MonitorInfo
     let width = (mon.monitor.width() as f64 / scale).max(200.0);
     let joined = tauri::async_runtime::spawn_blocking(move || -> Result<(), String> {
         let built = WebviewWindowBuilder::new(&app2, label2.clone(), WebviewUrl::App("index.html".into()))
-            .title("GlintBar")
+            .title("SparkDock")
             .decorations(false)
             .transparent(true)
             .shadow(false)

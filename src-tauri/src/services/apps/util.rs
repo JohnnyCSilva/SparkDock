@@ -155,7 +155,7 @@ pub fn data_url(mime: &str, bytes: &[u8]) -> String {
     format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes))
 }
 
-/// %APPDATA%\\GlintBar\\<name>, created on first use.
+/// %APPDATA%\\SparkDock\\<name>, created on first use.
 pub fn cache_dir(name: &str) -> PathBuf {
     let dir = crate::paths::data_dir().join(name);
     let _ = std::fs::create_dir_all(&dir);

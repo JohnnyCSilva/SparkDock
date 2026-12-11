@@ -59,7 +59,7 @@ export function StocksConnect({ symbols, max, onSymbols }: { symbols: string[]; 
             {busy ? "Checking…" : "Connect"}
           </Button>
         </div>
-        <p className="text-[11px] leading-snug text-faint">GlintBar keeps the key in Windows Credential Manager on this PC. It goes only to Finnhub, and only to fetch prices.</p>
+        <p className="text-[11px] leading-snug text-faint">SparkDock keeps the key in Windows Credential Manager on this PC. It goes only to Finnhub, and only to fetch prices.</p>
       </form>
     </CardFrame>
   );

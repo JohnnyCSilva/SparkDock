@@ -19,11 +19,11 @@ let active = false;
 
 /** The Apps tile's buttons (Start, then every app) in screen order. */
 function appTargets(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('[data-glintbar-tile^="apps.apps#"] [role="button"][aria-label]'));
+  return Array.from(document.querySelectorAll<HTMLElement>('[data-sparkdock-tile^="apps.apps#"] [role="button"][aria-label]'));
 }
 
 function tiles(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>(".g-tile-key[data-glintbar-tile]"));
+  return Array.from(document.querySelectorAll<HTMLElement>(".g-tile-key[data-sparkdock-tile]"));
 }
 
 function focusEl(el: HTMLElement | undefined): void {
@@ -79,7 +79,7 @@ function onKeyDown(e: KeyboardEvent): void {
     if (!next) {
       // Past the last app: on to the tile after the Apps tile.
       const list = tiles();
-      const own = el!.closest<HTMLElement>("[data-glintbar-tile]");
+      const own = el!.closest<HTMLElement>("[data-sparkdock-tile]");
       next = own ? list[list.indexOf(own) + 1] : undefined;
     }
   } else if (e.key === "ArrowLeft") next = apps[i - 1];

@@ -1,7 +1,7 @@
 /**
  * To-dos, persisted as "productivity.todos". Reminders are wall-clock timestamps scheduled with
  * the automations scheduler, so they fire with the card closed and after a restart (a reminder
- * that came due while GlintBar was closed shows once on start).
+ * that came due while SparkDock was closed shows once on start).
  */
 import { BellRing } from "lucide-react";
 import { notify } from "../../../automations/alerts";

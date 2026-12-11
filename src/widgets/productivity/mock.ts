@@ -77,7 +77,7 @@ function summarize(date: string, segs: Segment[], withSegments: boolean): DaySum
   });
   const apps = [...per.entries()].map(([key, secs]) => ({ key, name: NAMES.get(key) ?? key, secs })).sort((a, b) => b.secs - a.secs);
   const chrome = per.get("chrome.exe") ?? 0;
-  const sitesOn = Boolean((JSON.parse(localStorage.getItem("glintbar.store") ?? "{}")["productivity.screentime"] ?? {}).sites);
+  const sitesOn = Boolean((JSON.parse(localStorage.getItem("sparkdock.store") ?? "{}")["productivity.screentime"] ?? {}).sites);
   return {
     date,
     totalSecs: hours.reduce((a, b) => a + b, 0),

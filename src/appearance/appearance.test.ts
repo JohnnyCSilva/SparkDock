@@ -36,7 +36,7 @@ describe("themes", () => {
 
 describe("settings files", () => {
   it("accepts an export and rejects anything else", () => {
-    const ok = JSON.stringify({ app: "glintbar", kind: "settings", version: "0.1.0", exportedAt: "", keys: { settings: { theme: "black" } } });
+    const ok = JSON.stringify({ app: "sparkdock", kind: "settings", version: "0.1.0", exportedAt: "", keys: { settings: { theme: "black" } } });
     expect(parseSettingsFile(ok).keys.settings).toEqual({ theme: "black" });
     expect(() => parseSettingsFile("{}")).toThrow();
     expect(() => parseSettingsFile("not json")).toThrow();

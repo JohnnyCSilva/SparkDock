@@ -89,13 +89,13 @@ export class GlassEngine {
   // ---- bar tracking ---------------------------------------------------------------------------
 
   private findBar(): void {
-    const found = document.querySelector<HTMLElement>("[data-glintbar-bar]");
+    const found = document.querySelector<HTMLElement>("[data-sparkdock-bar]");
     if (found) {
       this.attach(found);
       return;
     }
     const mo = new MutationObserver(() => {
-      const el = document.querySelector<HTMLElement>("[data-glintbar-bar]");
+      const el = document.querySelector<HTMLElement>("[data-sparkdock-bar]");
       if (el) {
         mo.disconnect();
         this.attach(el);
@@ -169,7 +169,7 @@ export class GlassEngine {
     const cs = getComputedStyle(bar);
     const radius = parseFloat(cs.borderTopLeftRadius) || 0;
     const tileRadius = parseFloat(cs.getPropertyValue("--g-radius-tile")) || 12;
-    const els = bar.querySelectorAll<HTMLElement>("[data-glintbar-tile]");
+    const els = bar.querySelectorAll<HTMLElement>("[data-sparkdock-tile]");
     const tiles: Rect[] = [];
     let clipEl: HTMLElement | null = null;
     for (const el of els) {

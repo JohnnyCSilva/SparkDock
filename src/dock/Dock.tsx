@@ -22,10 +22,10 @@ function useDismissal() {
     const onDown = (e: PointerEvent) => {
       const t = e.target as HTMLElement | null;
       const s = useDockUi.getState();
-      const inMenu = Boolean(t?.closest('[data-glintbar-panel="menu"]'));
+      const inMenu = Boolean(t?.closest('[data-sparkdock-panel="menu"]'));
       if (s.menu && !inMenu) ui.closeMenu();
       // The Apps tile's magnified icons are drawn in a layer of their own: pressing one is pressing the tile.
-      if (inMenu || t?.closest("[data-glintbar-panel]") || t?.closest("[data-glintbar-tile], [data-glintbar-magnify]")) return;
+      if (inMenu || t?.closest("[data-sparkdock-panel]") || t?.closest("[data-sparkdock-tile], [data-sparkdock-magnify]")) return;
       ui.closeAll();
     };
     const onBlur = () => {
@@ -62,14 +62,14 @@ function onContextMenu(e: ReactMouseEvent) {
   const t = e.target as HTMLElement;
   if (t.closest("input, textarea, [contenteditable=true]")) return;
   e.preventDefault();
-  if (t.closest('[data-glintbar-panel="menu"]')) return;
-  const panel = t.closest<HTMLElement>("[data-glintbar-panel]");
+  if (t.closest('[data-sparkdock-panel="menu"]')) return;
+  const panel = t.closest<HTMLElement>("[data-sparkdock-panel]");
   if (panel) {
-    ui.openMenu(e.clientX, panel.dataset.glintbarInstance, { y: e.clientY, inside: true });
+    ui.openMenu(e.clientX, panel.dataset.sparkdockInstance, { y: e.clientY, inside: true });
     return;
   }
-  const tile = t.closest<HTMLElement>("[data-glintbar-tile]");
-  ui.openMenu(e.clientX, tile?.dataset.glintbarTile);
+  const tile = t.closest<HTMLElement>("[data-sparkdock-tile]");
+  ui.openMenu(e.clientX, tile?.dataset.sparkdockTile);
 }
 
 /** Sends the dock geometry to Rust; its own component so slider drags don't re-render the dock. */

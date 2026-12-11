@@ -40,13 +40,13 @@ async function openCard(widgetId: string) {
     dockActions.add(widgetId);
     await sleep(400);
   }
-  const el = document.querySelector<HTMLElement>('[data-glintbar-tile^="' + CSS.escape(widgetId) + '#"]');
+  const el = document.querySelector<HTMLElement>('[data-sparkdock-tile^="' + CSS.escape(widgetId) + '#"]');
   if (!el) throw new Error("no tile for " + widgetId);
   el.scrollIntoView({ inline: "nearest", block: "nearest" });
   const r = el.getBoundingClientRect();
-  ui.openCard(el.dataset.glintbarTile!, { left: r.left, width: r.width });
+  ui.openCard(el.dataset.sparkdockTile!, { left: r.left, width: r.width });
   const def = getWidget(widgetId);
-  return { instanceId: el.dataset.glintbarTile, hasCard: Boolean(def?.Card || (def && needsConnection(def))) };
+  return { instanceId: el.dataset.sparkdockTile, hasCard: Boolean(def?.Card || (def && needsConnection(def))) };
 }
 
 async function setDock(ids: string[]) {

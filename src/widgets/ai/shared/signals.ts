@@ -2,7 +2,7 @@
  * Publishes AI limit resets and "limit nearly out" signals for the calendar and automations.
  *
  * - store key "ai.signals": { updatedAt, items: AiSignal[] } - every known window, any slice can read it
- * - window events "glintbar:ai-limits" (all items) and "glintbar:ai-limit-nearly-out" (one AiSignal, once
+ * - window events "sparkdock:ai-limits" (all items) and "sparkdock:ai-limit-nearly-out" (one AiSignal, once
  *   per window when it crosses NEARLY_OUT_PCT)
  * - the productivity calendar, when that module is present: reset times as "limit-reset" items and
  *   plan renewals as "renewal" items (loaded lazily, never a hard dependency)
@@ -126,8 +126,8 @@ export function publishReading(r: ToolReading, now = Date.now()): void {
   for (const s of mine ?? []) {
     const prev = before.get(s.id);
     const sameWindow = prev && prev.resetsAt === s.resetsAt;
-    if (s.nearlyOut && !(sameWindow && prev?.nearlyOut)) emit("glintbar:ai-limit-nearly-out", s);
+    if (s.nearlyOut && !(sameWindow && prev?.nearlyOut)) emit("sparkdock:ai-limit-nearly-out", s);
   }
-  emit("glintbar:ai-limits", items);
+  emit("sparkdock:ai-limits", items);
   void pushCalendar(r.tool, calendarItemsFor(r, now));
 }

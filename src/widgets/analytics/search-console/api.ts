@@ -14,7 +14,7 @@ export const scAccount: OAuthAccount = {
   scopes: ["https://www.googleapis.com/auth/webmasters.readonly"],
   extra: { access_type: "offline", prompt: "consent" },
   guide: {
-    steps: [...googleGuide("Google Search Console API", "GlintBar Search Console"), "Enter both values below, press Save, then Sign in with Google. A client you already made for Gmail can be reused after you turn this API on."],
+    steps: [...googleGuide("Google Search Console API", "SparkDock Search Console"), "Enter both values below, press Save, then Sign in with Google. A client you already made for Gmail can be reused after you turn this API on."],
     url: "https://console.cloud.google.com/apis/library/searchconsole.googleapis.com",
     linkLabel: "Open Google Cloud",
   },
@@ -54,7 +54,7 @@ export interface ScSummary {
 export function map403(detail: string): string {
   const d = detail.toLowerCase();
   if (d.includes("has not been used") || d.includes("is disabled") || d.includes("not enabled")) return "Google Search Console API is switched off for your Google Cloud project. Turn it on, then retry after a minute.";
-  if (d.includes("permission") || d.includes("not authorized") || d.includes("does not have")) return "The site is not shared with the Google account you signed in with, so GlintBar can't read it in Search Console.";
+  if (d.includes("permission") || d.includes("not authorized") || d.includes("does not have")) return "The site is not shared with the Google account you signed in with, so SparkDock can't read it in Search Console.";
   return `Google: ${detail || "access denied"}`;
 }
 

@@ -60,15 +60,15 @@ export async function applyDevParams(): Promise<void> {
   if (menu) {
     setTimeout(() => {
       if (menu === "card") {
-        const panel = document.querySelector<HTMLElement>('[data-glintbar-panel="card"]');
+        const panel = document.querySelector<HTMLElement>('[data-sparkdock-panel="card"]');
         if (!panel) return;
         const r = panel.getBoundingClientRect();
-        ui.openMenu(r.left + 40, panel.dataset.glintbarInstance, { y: r.top + 40, inside: true });
+        ui.openMenu(r.left + 40, panel.dataset.sparkdockInstance, { y: r.top + 40, inside: true });
         return;
       }
-      const tile = document.querySelector<HTMLElement>("[data-glintbar-tile]");
+      const tile = document.querySelector<HTMLElement>("[data-sparkdock-tile]");
       const r = tile?.getBoundingClientRect();
-      ui.openMenu(r ? r.left + 10 : window.innerWidth / 2, tile?.dataset.glintbarTile);
+      ui.openMenu(r ? r.left + 10 : window.innerWidth / 2, tile?.dataset.sparkdockTile);
     }, menu === "card" ? 700 : 300);
   }
   const panel = p.get("panel");
@@ -77,10 +77,10 @@ export async function applyDevParams(): Promise<void> {
   if (card && isKnownWidget(card) && !useDock.getState().instances.some((i) => i.widgetId === card)) dockActions.add(card);
   if (card) {
     setTimeout(() => {
-      const el = document.querySelector<HTMLElement>(`[data-glintbar-tile^="${card}#"]`);
+      const el = document.querySelector<HTMLElement>(`[data-sparkdock-tile^="${card}#"]`);
       if (!el) return;
       const r = el.getBoundingClientRect();
-      ui.openCard(el.dataset.glintbarTile!, { left: r.left, width: r.width });
+      ui.openCard(el.dataset.sparkdockTile!, { left: r.left, width: r.width });
     }, 300);
   }
 }
