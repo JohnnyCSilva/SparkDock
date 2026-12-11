@@ -61,6 +61,8 @@ mod thermal;
 #[cfg(windows)]
 mod toggles;
 #[cfg(windows)]
+mod wifi;
+#[cfg(windows)]
 mod tray;
 #[cfg(windows)]
 mod trayhost;
@@ -127,6 +129,9 @@ fn register_windows(reg: &mut Registrar) {
     reg.add_blocking("system", "quick_settings_open", |_app: AppHandle, _: NoArgs| shell_actions::open_quick_settings());
     reg.add_blocking("system", "show_desktop", |_app: AppHandle, _: NoArgs| desktop::show_desktop());
     reg.add_blocking("system", "power_status", |_app: AppHandle, _: NoArgs| power::status());
+    reg.add_blocking("system", "wifi_networks", |_app: AppHandle, _: NoArgs| wifi::networks());
+    reg.add_blocking("system", "wifi_connect", |_app: AppHandle, a: wifi::ConnectArgs| wifi::connect(a));
+    reg.add_blocking("system", "wifi_disconnect", |_app: AppHandle, _: NoArgs| wifi::disconnect());
     reg.add_blocking("system", "power_action", |_app: AppHandle, a: power::ActionArgs| power::act(a));
     reg.add_blocking("system", "keyboard_state", |_app: AppHandle, _: NoArgs| Ok(shell_actions::keyboard_open()));
     reg.add_blocking("system", "keyboard_toggle", |_app: AppHandle, _: NoArgs| shell_actions::toggle_keyboard());

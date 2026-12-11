@@ -1,9 +1,9 @@
-import { Bell, BellRing, Power, SlidersHorizontal, Sun, Moon, type LucideIcon } from "lucide-react";
+import { Bell, BellRing, Pencil, Power, SlidersHorizontal, Sun, Moon, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode, type WheelEvent } from "react";
 import { call, useService, useTopic } from "../../../core/backend";
 import { defineWidget, type CardProps, type TileProps } from "../../../core/widget";
 import { ui, useDockUi } from "../../../dock/ui";
-import { clamp, cx, Ring, TileFrame } from "../../../ui";
+import { clamp, cx, TileFrame } from "../../../ui";
 import { useAudio } from "../../media/shared";
 import { setVolume, useOptimistic, volumeIcon } from "../../media/volume";
 import { SAMPLE_LIST, type NotificationList } from "../notifications/types";
@@ -80,24 +80,40 @@ function ControlsTile({ instanceId, config, size, isSample }: TileProps<Controls
   };
   const pad = Math.round(size * PAD);
 
+  const pencil = Math.max(18, Math.round(size * 0.34));
   return (
     <div
-      className="h-full"
+      className="relative h-full"
       style={{ width: controlsWidth(buttons.length, size) }}
-      onClickCapture={() => {
-        // While the Widgets panel is open, a click on the tile opens the button choice.
-        if (editing && !isSample) usePanel.setState({ panel: "customize" });
-      }}
       onClick={(e) => {
         // Clicks between the buttons open nothing: each button has its own panel.
         if (live) e.stopPropagation();
       }}
     >
-      <TileFrame padded={false} style={{ paddingInline: pad, gap: Math.round(size * GAP) }} title={live ? undefined : "Controls · click to choose the buttons"}>
+      <TileFrame padded={false} style={{ paddingInline: pad, gap: Math.round(size * GAP) }}>
         {buttons.map((id) => (
           <ControlButton key={id} id={id} ctx={ctx} toggles={toggles} />
         ))}
       </TileFrame>
+      {/* While the Widgets panel is open: a pencil opens the button choice (this tile adapts). */}
+      {editing && !isSample && (
+        <button
+          type="button"
+          title="Choose the buttons"
+          aria-label="Choose the buttons"
+          className="g-press absolute top-0.5 right-0.5 z-10 grid place-items-center rounded-full bg-accent text-on-accent shadow-md ring-2 ring-[var(--g-bar)] hover:brightness-110"
+          style={{ width: pencil, height: pencil }}
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={(e) => {
+            e.stopPropagation();
+            usePanel.setState({ panel: "customize" });
+            const r = (e.currentTarget.parentElement ?? e.currentTarget).getBoundingClientRect();
+            ui.openCard(instanceId, { left: r.left, width: r.width });
+          }}
+        >
+          <Pencil size={Math.round(pencil * 0.52)} strokeWidth={2.4} />
+        </button>
+      )}
     </div>
   );
 }
@@ -202,9 +218,8 @@ function VolumeButton({ ctx }: { ctx: Ctx }) {
   };
   return (
     <Btn ctx={ctx} label={out ? `Volume ${muted ? "muted" : `${vol}%`}. Scroll to adjust.` : "Volume"} onClick={(e) => ctx.open("volume", e)} onWheel={onWheel}>
-      <Ring value={muted || !out ? 0 : vol} size={Math.round(ctx.btn * 0.82)} color={muted ? "var(--g-bad)" : "var(--g-accent)"}>
-        <Icon size={Math.round(ctx.icon * 0.8)} strokeWidth={2} className={muted ? "text-bad" : "text-fg"} />
-      </Ring>
+      <SquareLevel size={ctx.btn} value={muted || !out ? 0 : vol} color={muted ? "var(--g-bad)" : "var(--g-accent)"} />
+      <Icon size={ctx.icon} strokeWidth={1.9} className={cx("relative", muted && "text-bad")} />
     </Btn>
   );
 }
@@ -259,7 +274,11 @@ function ToggleButton({ id, ctx, toggles }: { id: ToggleId; ctx: Ctx; toggles: R
   const v = viewOf(id, toggles.state, toggles.override);
   const known = Boolean(toggles.state);
   return (
-    <Btn ctx={ctx} label={known ? `${v.label}: ${v.sub}` : v.label} icon={v.icon} active={!v.action && v.on} onClick={() => void toggles.flip(id)}>
+    <Btn ctx={ctx} label={known ? `${v.label}: ${v.sub}` : v.label} icon={v.icon}
+      active={!v.action && v.on}
+      // Wi-Fi and Bluetooth open their list (with the on/off switch); the rest flip.
+      onClick={(e) => (id === "wifi" || id === "bluetooth" ? ctx.open(id, e) : void toggles.flip(id))}
+    >
       {v.warn && <Dot ctx={ctx} className="bg-warn" />}
       {toggles.busy === id && <span className="absolute inset-0 animate-pulse rounded-[22%] bg-accent/10" />}
     </Btn>
@@ -343,3 +362,19 @@ export default defineWidget<ControlsConfig>({
   },
   defaultConfig: { buttons: DEFAULT_BUTTONS },
 });
+
+/** The button's own rounded square as a level: the border fills clockwise to `value` %. */
+function SquareLevel({ size, value, color }: { size: number; value: number; color: string }) {
+  const stroke = Math.max(2, Math.round(size * 0.07));
+  const inner = size - stroke;
+  const radius = Math.max(0, size * 0.22 - stroke / 2);
+  const rect = { x: stroke / 2, y: stroke / 2, width: inner, height: inner, rx: radius, ry: radius, fill: "none", strokeWidth: stroke, pathLength: 100 };
+  return (
+    <svg className="pointer-events-none absolute inset-0" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+      <rect {...rect} stroke="var(--g-track)" />
+      {value > 0 && (
+        <rect {...rect} stroke={color} strokeLinecap="round" strokeDasharray={`${Math.min(100, value)} 100`} style={{ transition: "stroke-dasharray 150ms ease-out" }} />
+      )}
+    </svg>
+  );
+}

@@ -35,6 +35,7 @@ export const PT_PATTERNS: ReadonlyArray<Pattern> = [
   [/^([A-Za-z -]+): (On|Off)$/, (t, what, state) => `${t(what)}: ${t(state)}`],
   [/^Volume (\d+)%\. Scroll to adjust\.$/, "Volume $1%. Desloca a roda para ajustar."],
   [/^(\d+) of (\d+) buttons$/, "$1 de $2 botões"],
+  [/^(\d+) connected$/, (_t, n) => `${n} ${n === "1" ? "ligado" : "ligados"}`],
   [/^Up to (\d+) buttons\. Turn one off to add another\.$/, "Até $1 botões. Desliga um para pôr outro."],
   [/^Put (.+) on the tile$/, (t, name) => `Pôr ${t(name)} no mosaico`],
   [/^Remove (.+) from the tile$/, (t, name) => `Tirar ${t(name)} do mosaico`],

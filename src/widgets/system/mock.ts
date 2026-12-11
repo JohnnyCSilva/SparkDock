@@ -337,6 +337,18 @@ mockService("system", {
   quick_settings_open: () => console.info("[mock] Win+A"),
   show_desktop: () => console.info("[mock] Win+D"),
   power_status: () => ({ updatesPending: true, canSleep: true, canHibernate: false }),
+  wifi_networks: () => ({
+    adapter: true,
+    denied: false,
+    networks: [
+      { ssid: "Home 5G", signal: 92, secured: true, connected: true, known: true },
+      { ssid: "Home 2.4G", signal: 70, secured: true, connected: false, known: true },
+      { ssid: "Cafe Lisboa", signal: 48, secured: false, connected: false, known: false },
+      { ssid: "NOS-7F21", signal: 31, secured: true, connected: false, known: false },
+    ],
+  }),
+  wifi_connect: (a: unknown) => console.info("[mock] wifi connect", a),
+  wifi_disconnect: () => console.info("[mock] wifi disconnect"),
   power_action: (a: unknown) => console.info("[mock] power", a),
   keyboard_state: () => oskOpen,
   keyboard_toggle: () => (oskOpen = !oskOpen),

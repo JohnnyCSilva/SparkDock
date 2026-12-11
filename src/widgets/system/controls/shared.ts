@@ -13,7 +13,22 @@ export type ActionButton = "keyboard" | "theme" | "showDesktop" | "screenshot" |
 /** Everything the tile can hold: panels, Windows switches (as in Quick Toggles) and actions. */
 export type ControlId = PanelButton | ToggleId | ActionButton;
 
-export type Panel = PanelButton | "customize";
+/** Wi-Fi and Bluetooth open their own list (the other switches just flip). */
+export type Panel = PanelButton | "wifi" | "bluetooth" | "customize";
+
+export interface WifiNetwork {
+  ssid: string;
+  signal: number;
+  secured: boolean;
+  connected: boolean;
+  known: boolean;
+}
+
+export interface WifiList {
+  adapter: boolean;
+  denied: boolean;
+  networks: WifiNetwork[];
+}
 
 export interface ControlsConfig extends WidgetConfig {
   buttons: ControlId[];
@@ -65,13 +80,15 @@ export interface PowerStatus {
 export const usePanel = create<{ panel: Panel }>()(() => ({ panel: "volume" }));
 
 /** Each panel keeps the width of the widget it comes from. */
-export const PANEL_WIDTH: Record<Panel, number> = { volume: 330, tray: 236, notifications: 360, power: 236, customize: 320 };
+export const PANEL_WIDTH: Record<Panel, number> = { volume: 330, tray: 236, notifications: 360, power: 236, wifi: 320, bluetooth: 320, customize: 320 };
 
 export const PANELS: Record<Panel, React.ComponentType<CardProps>> = {
   volume: lazyPart(() => import("../../media/output/OutputCard").then((m) => m.OutputCard)),
   tray: lazyPart(() => import("../tray").then((m) => m.TrayCard)),
   notifications: lazyPart(() => import("../notifications/NotificationsCard").then((m) => m.NotificationsCard)),
   power: lazyPart(() => import("./PowerMenu").then((m) => m.PowerMenu)),
+  wifi: lazyPart(() => import("./WifiPanel").then((m) => m.WifiPanel)),
+  bluetooth: lazyPart(() => import("./BluetoothPanel").then((m) => m.BluetoothPanel)),
   customize: lazyPart(() => import("./Customize").then((m) => m.Customize as React.ComponentType<CardProps>)),
 };
 
