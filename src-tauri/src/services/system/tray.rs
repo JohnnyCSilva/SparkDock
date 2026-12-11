@@ -51,6 +51,8 @@ pub struct TrayIcon {
     pub icon: Option<String>,
     /// In the overflow ("hidden icons") area rather than next to the clock.
     pub overflow: bool,
+    /// Notify-icon version (4 = the modern callback format). 0 on the classic tray.
+    pub version: u32,
 }
 
 #[derive(Serialize, Clone, Debug)]
@@ -69,6 +71,8 @@ pub struct ClickArgs {
     pub callback: u32,
     /// "left", "right" or "double"
     pub button: String,
+    #[serde(default)]
+    pub version: u32,
 }
 
 /// hicon value -> data URL (icons rarely change; the handle changes when they do).
@@ -191,6 +195,7 @@ fn read_toolbar(tb: HWND, overflow: bool, out: &mut Vec<TrayIcon>) -> SvcResult<
             tooltip,
             icon: icon_for(data.hicon),
             overflow,
+            version: 0,
         });
     }
     unsafe {
@@ -208,11 +213,13 @@ pub fn list() -> SvcResult<TrayList> {
     // not the real tray. Never read Explorer's memory on those builds.
     let build = super::util::windows_build();
     if build >= 22621 {
-        return Ok(TrayList {
-            supported: false,
-            reason: Some("Tray icons can't be listed on this Windows version because it draws them itself.".into()),
-            icons: Vec::new(),
-        });
+        // SparkDock's own tray host collects the icons (see trayhost.rs).
+        super::trayhost::ensure_started();
+        let icons = super::trayhost::icons()
+            .into_iter()
+            .map(|i| TrayIcon { key: i.key, hwnd: i.hwnd, uid: i.uid, callback: i.callback, tooltip: i.tooltip, icon: i.icon, overflow: false, version: i.version })
+            .collect();
+        return Ok(TrayList { supported: true, reason: None, icons });
     }
     let bars = toolbars();
     let mut icons = Vec::new();
@@ -230,6 +237,9 @@ pub fn list() -> SvcResult<TrayList> {
 }
 
 pub fn click(args: ClickArgs) -> SvcResult<()> {
+    if super::util::windows_build() >= 22621 {
+        return super::trayhost::click(args.hwnd, args.uid, args.callback, args.version, &args.button);
+    }
     // Tray callbacks are private messages (WM_USER and up). Refusing system messages keeps this
     // from being used to post WM_CLOSE / WM_QUIT etc. to arbitrary windows.
     if args.callback < 0x0400 {

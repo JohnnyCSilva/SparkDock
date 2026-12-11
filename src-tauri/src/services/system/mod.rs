@@ -57,6 +57,8 @@ mod toggles;
 #[cfg(windows)]
 mod tray;
 #[cfg(windows)]
+mod trayhost;
+#[cfg(windows)]
 mod util;
 #[cfg(windows)]
 mod wmi;
@@ -120,4 +122,5 @@ fn register_windows(reg: &mut Registrar) {
     reg.add_blocking("system", "keyboard_toggle", |_app: AppHandle, _: NoArgs| shell_actions::toggle_keyboard());
 
     reg.on_cleanup(awake::cleanup);
+    reg.on_cleanup(trayhost::stop);
 }

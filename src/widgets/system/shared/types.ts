@@ -152,6 +152,8 @@ export interface TrayIcon {
   tooltip: string;
   icon: string | null;
   overflow: boolean;
+  /** Notify-icon version (4 = modern callbacks); 0 on the classic tray. */
+  version?: number;
 }
 
 export interface TrayList {

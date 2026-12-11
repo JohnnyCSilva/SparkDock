@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 use windows::core::{w, PCWSTR};
 use windows::Win32::Foundation::{HWND, LPARAM};
 use windows::Win32::UI::Shell::{SHAppBarMessage, ABM_GETSTATE, ABM_SETSTATE, ABS_ALWAYSONTOP, ABS_AUTOHIDE, APPBARDATA};
-use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, FindWindowW, ShowWindowAsync, SW_HIDE, SW_SHOWNA};
+use windows::Win32::UI::WindowsAndMessaging::{FindWindowExW, GetWindowThreadProcessId, ShowWindowAsync, SW_HIDE, SW_SHOWNA};
 
 use super::model::TaskbarMode;
 use super::monitors;
@@ -56,9 +56,21 @@ fn write_flag(previous_state: u32) {
 fn taskbars() -> Vec<HWND> {
     let mut out = Vec::new();
     unsafe {
-        if let Ok(h) = FindWindowW(w!("Shell_TrayWnd"), PCWSTR::null()) {
-            if !h.is_invalid() {
-                out.push(h);
+        // Explorer's taskbar, skipping SparkDock's own tray host (same class name).
+        let me = std::process::id();
+        let mut prev: Option<HWND> = None;
+        for _ in 0..8 {
+            match FindWindowExW(None, prev, w!("Shell_TrayWnd"), PCWSTR::null()) {
+                Ok(h) if !h.is_invalid() => {
+                    let mut pid: u32 = 0;
+                    GetWindowThreadProcessId(h, Some(&mut pid as *mut u32));
+                    if pid != me {
+                        out.push(h);
+                        break;
+                    }
+                    prev = Some(h);
+                }
+                _ => break,
             }
         }
         let mut after: Option<HWND> = None;

@@ -30,7 +30,7 @@ function TrayTile({ size, isSample }: TileProps) {
 
 function IconButton({ icon, onError }: { icon: TrayIcon; onError: (m: string) => void }) {
   const send = (button: "left" | "right" | "double") =>
-    call("system", "tray_click", { hwnd: icon.hwnd, uid: icon.uid, callback: icon.callback, button }).catch((e) => onError(describeError(e)));
+    call("system", "tray_click", { hwnd: icon.hwnd, uid: icon.uid, callback: icon.callback, version: icon.version ?? 0, button }).catch((e) => onError(describeError(e)));
   const clickTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(clickTimer.current), []);
   const onClick = (e: MouseEvent) => {
@@ -135,7 +135,7 @@ export default defineWidget({
   id: "system.tray",
   name: "Tray",
   category: "System",
-  description: "Your notification-area icons in a grid. On Windows 11 22H2 and later it opens Windows' own hidden-icons flyout instead.",
+  description: "Your notification-area icons in SparkDock's own grid: click to open an app, right-click for its menu, double-click like the taskbar.",
   keywords: ["notification area", "system tray", "icons", "hidden icons", "overflow"],
   icon: ChevronUp,
   size: "s",
