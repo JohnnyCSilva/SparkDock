@@ -1,4 +1,4 @@
-import { AppWindow, Bell, ChevronUp, Keyboard, Lock, Power, Scissors, SunMoon, Volume2, type LucideIcon } from "lucide-react";
+import { AppWindow, Bell, Keyboard, LayoutGrid, Lock, Power, Scissors, SunMoon, Volume2, type LucideIcon } from "lucide-react";
 import { create } from "zustand";
 import { ui, useDockUi } from "../../../dock/ui";
 import type { CardProps, WidgetConfig } from "../../../core/widget";
@@ -42,7 +42,7 @@ export const MAX_BUTTONS = 10;
 
 const FIXED: Record<PanelButton | ActionButton, { label: string; icon: LucideIcon }> = {
   volume: { label: "Volume", icon: Volume2 },
-  tray: { label: "Tray icons", icon: ChevronUp },
+  tray: { label: "Tray icons", icon: LayoutGrid },
   notifications: { label: "Notifications", icon: Bell },
   power: { label: "Power", icon: Power },
   keyboard: { label: "Keyboard", icon: Keyboard },

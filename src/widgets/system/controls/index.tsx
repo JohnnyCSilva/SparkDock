@@ -166,7 +166,9 @@ function Btn({
       title={label}
       aria-label={label}
       aria-pressed={active}
-      className={cx("g-press relative grid shrink-0 place-items-center rounded-[22%]", active ? "bg-accent/18 text-accent hover:bg-accent/25" : "text-fg hover:bg-hover")}
+      // On/off buttons: no coloured fill. On = full icon with a small accent bar under it (like a
+      // running app); off = a dimmed icon. Other buttons (active undefined) are plain.
+      className={cx("g-press relative grid shrink-0 place-items-center rounded-[22%] hover:bg-hover", active === false ? "text-dim hover:text-fg" : "text-fg")}
       style={{ width: ctx.btn, height: ctx.btn }}
       onPointerDown={(e) => {
         if (ctx.live) e.stopPropagation();
@@ -179,6 +181,9 @@ function Btn({
       onWheel={ctx.live ? onWheel : undefined}
     >
       {Icon && <Icon size={ctx.icon} strokeWidth={1.9} />}
+      {active && (
+        <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-accent" style={{ bottom: Math.max(1, Math.round(ctx.btn * 0.06)), width: Math.round(ctx.btn * 0.26), height: Math.max(2, Math.round(ctx.btn * 0.07)) }} />
+      )}
       {children}
     </button>
   );
@@ -275,7 +280,7 @@ function ToggleButton({ id, ctx, toggles }: { id: ToggleId; ctx: Ctx; toggles: R
   const known = Boolean(toggles.state);
   return (
     <Btn ctx={ctx} label={known ? `${v.label}: ${v.sub}` : v.label} icon={v.icon}
-      active={!v.action && v.on}
+      active={v.action ? undefined : v.on}
       // Wi-Fi and Bluetooth open their list (with the on/off switch); the rest flip.
       onClick={(e) => (id === "wifi" || id === "bluetooth" ? ctx.open(id, e) : void toggles.flip(id))}
     >
