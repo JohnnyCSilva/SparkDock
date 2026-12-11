@@ -3,6 +3,8 @@ import { Segmented, Toggle } from "../../ui/controls";
 import { editDockMeasures, heightLabel, rebaseToScreen, useFit } from "../../dock/fit";
 import { dockAlign, updateDockPrefs, useDockPrefs, type DockAlign, type TaskbarMode } from "../keys";
 import { Group, RangeRow, Row } from "../parts";
+import { useStored } from "../../core/store";
+import { HIDE_POPUPS_KEY, TOASTS_KEY } from "../../widgets/system/notifications/toasts";
 
 export function DockPage() {
   const d = useDock();
@@ -154,6 +156,8 @@ export function DockPage() {
         </Row>
       </Group>
 
+      <NotificationPopups />
+
       <Group title="Windows taskbar" footer="No Windows files are modified. When SparkDock quits, your taskbar returns to its previous state.">
         <Row label="Taskbar" info="Hidden: SparkDock hides the taskbar for as long as it runs. Auto-hide: SparkDock turns on the taskbar's built-in auto-hide. Leave it alone: no change to the taskbar.">
           <Segmented
@@ -171,5 +175,25 @@ export function DockPage() {
         </Row>
       </Group>
     </>
+  );
+}
+
+/** New app notifications as cards above the dock, and Windows' own pop-ups for those apps. */
+function NotificationPopups() {
+  const [toasts, setToasts] = useStored<boolean>(TOASTS_KEY, true);
+  const [hidePopups, setHidePopups] = useStored<boolean>(HIDE_POPUPS_KEY, false);
+  return (
+    <Group title="Notifications">
+      <Row label="Show above the dock" info="New notifications from apps pop up as a card over the dock for a few seconds. Hover it for Reply/Open and Clear.">
+        <Toggle label="Show above the dock" checked={toasts} onChange={setToasts} />
+      </Row>
+      <Row
+        label="Hide Windows pop-ups"
+        info="Needs Show above the dock. Apps' notifications still reach the notification centre, without Windows' own pop-up; system alerts keep theirs. Put back when SparkDock closes."
+        disabled={!toasts}
+      >
+        <Toggle label="Hide Windows pop-ups" checked={toasts && hidePopups} onChange={setHidePopups} />
+      </Row>
+    </Group>
   );
 }

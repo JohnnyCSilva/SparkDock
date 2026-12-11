@@ -1,12 +1,10 @@
 import { useEffect, useState } from "react";
 import { BellOff, BellRing, CheckCheck, PanelRightOpen, Settings, ShieldCheck, X } from "lucide-react";
 import { call, useTopic } from "../../../core/backend";
-import { useStored } from "../../../core/store";
 import { relativeTime } from "../../../core/format";
 import { describeError } from "../../../core/http";
 import type { CardProps } from "../../../core/widget";
-import { Button, CardFrame, EmptyState, ErrorState, IconButton, Section, SettingRow, Skeleton, Spinner, Toggle } from "../../../ui";
-import { HIDE_POPUPS_KEY, TOASTS_KEY } from "./toasts";
+import { Button, CardFrame, EmptyState, ErrorState, IconButton, Skeleton, Spinner } from "../../../ui";
 import { groupByApp, openNotification, SAMPLE_LIST, type NotificationGroup, type NotificationList } from "./types";
 
 const openWindowsPanel = () => call("system", "notifications_toggle").catch(() => {});
@@ -150,23 +148,6 @@ export function NotificationsCard({ isSample }: CardProps) {
     >
       {body}
       {error && data && <ErrorState className="mt-2" message={error} />}
-      {!isSample && <ToastSettings />}
     </CardFrame>
-  );
-}
-
-/** Show new notifications above the dock, and mute the Windows pop-ups of those apps. */
-function ToastSettings() {
-  const [toasts, setToasts] = useStored<boolean>(TOASTS_KEY, true);
-  const [hidePopups, setHidePopups] = useStored<boolean>(HIDE_POPUPS_KEY, false);
-  return (
-    <Section title="Pop-ups" className="mt-3 mb-0">
-      <SettingRow label="Show above the dock" description="New notifications pop up as a card over the dock, with Open and Clear.">
-        <Toggle checked={toasts} onChange={setToasts} label="Show above the dock" />
-      </SettingRow>
-      <SettingRow label="Hide Windows pop-ups" description="Apps only: their notifications still reach the notification centre, without Windows' own pop-up. System alerts keep theirs. Put back when SparkDock closes.">
-        <Toggle checked={toasts && hidePopups} disabled={!toasts} onChange={setHidePopups} label="Hide Windows pop-ups" />
-      </SettingRow>
-    </Section>
   );
 }
