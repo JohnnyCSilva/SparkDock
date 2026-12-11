@@ -1446,7 +1446,7 @@ Invoke-Step 'service self-test' {
 $cardGroups = @(
     @('apps.recycle', 'system.cpu', 'media.nowplaying', 'weather.now'),
     @('clocks.clock', 'productivity.calendar', 'productivity.todos', 'system.quick-toggles'),
-    @('ai.claude', 'system.ram', 'system.network', 'stocks.crypto')
+    @('productivity.notes', 'system.ram', 'system.network', 'stocks.crypto')
 )
 $gi = 0
 foreach ($group in $cardGroups) {

@@ -6,7 +6,7 @@
  * Runs on a 30-second clock plus exact timers for things due in the next few minutes. Each
  * firing is remembered ("automations.fired") so a restart never repeats an alert.
  */
-import { BellRing, CalendarClock, Gauge, GitPullRequest, Hourglass, Music2, RefreshCcw } from "lucide-react";
+import { BellRing, CalendarClock, GitPullRequest, Hourglass, Music2, RefreshCcw } from "lucide-react";
 import { call } from "../core/backend";
 import { duration } from "../core/format";
 import { getStored, setStored } from "../core/store";
@@ -19,7 +19,7 @@ import { todoActions } from "../widgets/productivity/todos/store";
 import { notify } from "./alerts";
 import { scheduleAt } from "./scheduler";
 import { parseHm, useAutomations, type AutomationSettings } from "./settings";
-import { currentAiLimits, currentReviewRequests, onSignals } from "./signals";
+import { currentReviewRequests, onSignals } from "./signals";
 
 const FIRED_KEY = "automations.fired";
 const KEEP_FIRED_MS = 21 * 86_400_000;
@@ -75,7 +75,6 @@ export interface RuleDef {
 export const RULES: RuleDef[] = [
   { id: "pauseMusic", title: "Pause music for meetings", description: (s) => `Stops playback ${s.meetingLeadMin} min before a meeting on your calendar begins.` },
   { id: "eventHeadsUp", title: "Event reminders", description: (s) => `Alerts you ${s.eventLeadMin} min ahead of every event with a start time. Video calls get a Join button.` },
-  { id: "aiLimit", title: "AI limit warning", description: (s) => `Alerts you once an AI plan reaches ${s.aiThreshold}% of a limit and says when it resets.` },
   { id: "renewal", title: "Renewal reminder", description: (s) => `Alerts you ${s.renewalLeadDays} day${s.renewalLeadDays === 1 ? "" : "s"} ahead of a renewal on your calendar, so you can cancel in time.` },
   { id: "screenSummary", title: "Daily screen-time summary", description: (s) => `Each day at ${s.summaryTime}, your PC time and most-used apps. On Mondays it adds last week's total.` },
   { id: "reviewTodo", title: "Add pull request reviews to To-dos", description: () => "Pull requests that ask for your review go on your To-dos list." },
@@ -136,23 +135,6 @@ function renewalRule(s: AutomationSettings, items: CalendarItem[], now: number) 
         body: [r.detail, "Cancel before then if you no longer use it."].filter(Boolean).join(" · "),
         sticky: true,
         actions: r.url ? [{ label: "Manage plan", primary: true, run: () => void call("shell", "open", { target: r.url }).catch(() => {}) }] : undefined,
-      }),
-    );
-  }
-}
-
-function aiRule(s: AutomationSettings, now: number) {
-  for (const l of currentAiLimits()) {
-    if (l.usedPct < s.aiThreshold) continue;
-    if (l.resetsAt && l.resetsAt <= now) continue;
-    // One warning per limit window (keyed by its reset time, rounded to the hour).
-    const windowKey = l.resetsAt ? Math.round(l.resetsAt / 3600_000) : new Date(now).toDateString();
-    once(`ai:${l.source}:${l.id}:${windowKey}`, () =>
-      notify({
-        kind: "automation",
-        icon: Gauge,
-        title: `${l.label} is ${Math.round(l.usedPct)}% used`,
-        body: l.resetsAt ? `It resets ${untilText(l.resetsAt, now)}.` : "Go easy on it until the limit resets.",
       }),
     );
   }
@@ -226,7 +208,6 @@ export function runRules(now = Date.now()): void {
   if (s.rules.pauseMusic) guard(() => meetingRule(s, items, now));
   if (s.rules.eventHeadsUp) guard(() => headsUpRule(s, items, now));
   if (s.rules.renewal) guard(() => renewalRule(s, items, now));
-  if (s.rules.aiLimit) guard(() => aiRule(s, now));
   if (s.rules.reviewTodo) guard(() => reviewRule());
   if (s.rules.screenSummary) void summaryRule(s, now);
 }
@@ -239,11 +220,7 @@ export function startEngine(): void {
   // Give the store a moment to load before the first pass.
   setTimeout(() => runRules(), 5000);
   setInterval(() => runRules(), 30_000);
-  onSignals(() => {
-    const s = useAutomations.getState();
-    if (s.rules.aiLimit) aiRule(s, Date.now());
-    reviewRule();
-  });
+  onSignals(() => reviewRule());
 }
 
 /** A sample alert for the Settings page. */

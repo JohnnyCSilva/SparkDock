@@ -11,7 +11,6 @@ export type WidgetSize = "s" | "m" | "l" | "xl";
 export const SIZE_UNITS: Record<WidgetSize, number> = { s: 1, m: 2, l: 3, xl: 4 };
 
 export const CATEGORIES = [
-  "AI",
   "Productivity",
   "Finance",
   "System",

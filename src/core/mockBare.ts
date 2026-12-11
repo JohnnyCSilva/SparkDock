@@ -22,9 +22,6 @@ const toggles = {
   dnd: true, energySaver: null, ethernet: { connected: true, name: "Ethernet 4" }, hotspot: null, keepAwake: false,
   microphone: null, online: true, wifi: null,
 };
-const notInstalled = (tool: string, message: string) => ({
-  asOf: null, billing: null, details: [], fetchedAt: T, limits: [], message, plan: null, source: "none", status: "not_installed", tool,
-});
 
 mockService("system", {
   battery_info: () => ({ ...battery, at: Date.now() }),
@@ -68,22 +65,6 @@ mockService("productivity", {
   }),
   screentime_days: ({ days = 7 }: { days?: number } = {}) =>
     Array.from({ length: days }, (_, i) => ({ apps: [], date: new Date(Date.now() - (days - 1 - i) * 86400000).toISOString().slice(0, 10), totalSecs: 0 })),
-});
-
-mockService("ai", {
-  claude_local: () => ({ found: false, lastActivity: null, models: [], pending: false, scannedAt: T, series: [], week: { cacheRead: 0, cacheWrite: 0, input: 0, output: 0, total: 0 } }),
-  claude_usage: () => notInstalled("claude", "Claude Code wasn't found on this PC. Install it, log in through claude, then use Check again."),
-  codex_usage: () => notInstalled("chatgpt", "The Codex CLI wasn't found on this PC. Add it with npm install -g @openai/codex, then type codex login and use your ChatGPT account."),
-  cursor_usage: () => notInstalled("cursor", "Cursor wasn't found on this PC, or it hasn't been started yet. Start Cursor, log in, then click Check again."),
-  gemini_usage: () => notInstalled("gemini", "The Gemini CLI wasn't found on this PC. Install it, start gemini and pick Login with Google."),
-  grok_usage: () => ({
-    ...notInstalled("grok", "SuperGrok credits can't be read yet because xAI offers other apps no way to see them. Until that changes, the tile shows sample figures."),
-    status: "unavailable",
-  }),
-  opencode_usage: () => ({
-    fetchedAt: T, lastActivity: null, message: "OpenCode hasn't left any history on this PC yet. Start opencode once, then click Check again.", models: [], series: [], session: null,
-    status: "not_installed", week: { cost: 0, messages: 0, tokens: { cacheRead: 0, cacheWrite: 0, input: 0, output: 0, reasoning: 0 } },
-  }),
 });
 
 // A fresh install has no free-space history yet (the apps mock seeds one for the preview).

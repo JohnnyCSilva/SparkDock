@@ -25,7 +25,6 @@ import {
   Music,
   Plus,
   Search,
-  Sparkles,
   TrendingUp,
   Users,
   Wallet,
@@ -46,7 +45,6 @@ import { useLazyVisible } from "./lazy";
 type AnyWidget = WidgetDef<any>;
 
 export const CATEGORY_ICONS: Record<Category, LucideIcon> = {
-  AI: Sparkles,
   Productivity: ListTodo,
   Finance: Wallet,
   System: Cpu,

@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { BellRing, Moon, Play, Volume2, Zap } from "lucide-react";
 import { Section } from "../ui/CardFrame";
 import { Button, Segmented, SettingRow, Slider, Toggle } from "../ui/controls";
@@ -6,7 +5,6 @@ import { cx } from "../ui/cx";
 import { useAlerts } from "./alerts";
 import { RULES, testAlert } from "./engine";
 import { inQuietHours, setRule, updateAutomations, useAutomations, type AlertKind, type AutomationSettings } from "./settings";
-import { currentAiLimits, onSignals } from "./signals";
 import { playSound, SOUNDS } from "./sounds";
 
 const KIND_LABELS: Array<{ kind: AlertKind; label: string }> = [
@@ -34,8 +32,6 @@ function RuleExtra({ id, s }: { id: (typeof RULES)[number]["id"]; s: AutomationS
     return <Segmented value={String(s.meetingLeadMin)} options={["0", "1", "2", "5"].map((v) => ({ value: v, label: v === "0" ? "At start" : `${v} min` }))} onChange={(v) => updateAutomations({ meetingLeadMin: Number(v) })} />;
   if (id === "eventHeadsUp")
     return <Segmented value={String(s.eventLeadMin)} options={["5", "10", "15", "30"].map((v) => ({ value: v, label: `${v} min` }))} onChange={(v) => updateAutomations({ eventLeadMin: Number(v) })} />;
-  if (id === "aiLimit")
-    return <Segmented value={String(s.aiThreshold)} options={["75", "85", "95"].map((v) => ({ value: v, label: `${v}%` }))} onChange={(v) => updateAutomations({ aiThreshold: Number(v) })} />;
   if (id === "renewal")
     return <Segmented value={String(s.renewalLeadDays)} options={["1", "3", "7"].map((v) => ({ value: v, label: `${v} day${v === "1" ? "" : "s"}` }))} onChange={(v) => updateAutomations({ renewalLeadDays: Number(v) })} />;
   if (id === "screenSummary") return <TimeInput label="Summary time" value={s.summaryTime} onChange={(summaryTime) => updateAutomations({ summaryTime })} />;
@@ -46,8 +42,6 @@ function RuleExtra({ id, s }: { id: (typeof RULES)[number]["id"]; s: AutomationS
 export function AutomationsSettings() {
   const s = useAutomations();
   const held = useAlerts((x) => x.held.length);
-  const [aiSources, setAiSources] = useState(() => currentAiLimits().length);
-  useEffect(() => onSignals(() => setAiSources(currentAiLimits().length)), []);
   const quietNow = inQuietHours(s.quiet);
 
   return (
@@ -65,7 +59,6 @@ export function AutomationsSettings() {
                   {r.title}
                 </div>
                 <div className="mt-0.5 text-[11.5px] leading-snug text-dim">{r.description(s)}</div>
-                {r.id === "aiLimit" && s.rules.aiLimit && aiSources === 0 && <div className="mt-0.5 text-[11px] text-faint">This rule needs an AI usage widget on the dock.</div>}
               </div>
               <Toggle checked={s.rules[r.id]} onChange={(v) => setRule(r.id, v)} label={r.title} />
             </div>

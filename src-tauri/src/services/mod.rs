@@ -3,7 +3,6 @@
 
 use crate::registry::Registrar;
 
-pub mod ai;
 pub mod appearance;
 pub mod apps;
 pub mod core;
@@ -20,7 +19,6 @@ pub fn register_all(reg: &mut Registrar) {
     system::register(reg);
     media::register(reg);
     productivity::register(reg);
-    ai::register(reg);
     online::register(reg);
     appearance::register(reg);
 }

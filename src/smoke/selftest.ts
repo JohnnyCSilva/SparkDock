@@ -20,13 +20,6 @@ const SMOKE_KEY = "smoke.selftest";
 
 /** Read-only methods and the arguments they get. */
 export const SAFE: Record<string, ArgsSpec> = {
-  "ai.claude_local": {},
-  "ai.claude_usage": {}, // reads Claude Code's sign-in file; only calls the vendor when one exists (none on CI)
-  "ai.codex_usage": {},
-  "ai.cursor_usage": {},
-  "ai.gemini_usage": {},
-  "ai.grok_usage": {},
-  "ai.opencode_usage": {},
   "app.autostart_get": {},
   "app.info": {},
   "app.log": { level: "info", message: "smoke self-test" },
