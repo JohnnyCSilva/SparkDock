@@ -12,7 +12,7 @@ const AUTO_HIDE_MS = 9000;
 /** Only one host renders, even if the shell also mounts one. */
 let owners = 0;
 
-/** The toast stack at the right end of the dock. Mounted automatically (see `mountAlertHost`). */
+/** The toast stack centred above the dock. Mounted automatically (see `mountAlertHost`). */
 export function AlertHost() {
   const [owner, setOwner] = useState(false);
   useEffect(() => {
@@ -37,7 +37,7 @@ function Stack({ alerts }: { alerts: Alert[] }) {
     <div
       ref={ref}
       data-sparkdock-panel="alerts"
-      className={cx("pointer-events-auto fixed right-3 z-40 flex w-[320px] max-w-[calc(100vw-24px)] gap-2", edge === "bottom" ? "flex-col-reverse" : "flex-col")}
+      className={cx("pointer-events-auto fixed left-1/2 z-40 flex w-[320px] -translate-x-1/2 max-w-[calc(100vw-24px)] gap-2", edge === "bottom" ? "flex-col-reverse" : "flex-col")}
       style={{ [edge === "bottom" ? "bottom" : "top"]: thickness + POPOVER_GAP }}
       role="status"
       aria-live="polite"
