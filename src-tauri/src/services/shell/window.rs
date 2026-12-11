@@ -4,7 +4,9 @@
 //!
 //! Every dock window ("main", plus "dock-..." windows in Displays = All) is the dock strip plus
 //! an overlay area that grows away from the edge for cards and menus. The overlay is sticky: it
-//! grows once and stays, so opening a card never resizes the window (no flicker). A window
+//! grows once and stays while cards are in use, so opening a card never resizes the window (no
+//! flicker). Once nothing has been open for SHRINK_AFTER the window goes back to just the strip,
+//! which frees the large transparent surface WebView2 keeps for it (most of the GPU memory). A window
 //! region limits drawing and clicks to what the UI reports as visible (the bar, open cards), so
 //! the transparent rest of the window never eats clicks.
 //!
@@ -77,8 +79,10 @@ struct Dock {
     popover_open: bool,
     /// Toasts are showing: drawn even while the dock is auto-hidden or under a full-screen app.
     toast: bool,
-    /// CSS px the window keeps above the strip (only grows, see module docs).
+    /// CSS px the window keeps above the strip (grows, shrinks back when idle: see module docs).
     sticky: f64,
+    /// When the overlay last became empty (nothing open, no toast); None while something shows.
+    overlay_empty_since: Option<Instant>,
     hits: Vec<HitRect>,
     hit_full: bool,
     /// None = never applied; Some(None) = whole window; Some(Some(list)) = these rects.
@@ -122,6 +126,7 @@ impl Dock {
             popover_open: false,
             toast: false,
             sticky: 0.0,
+            overlay_empty_since: None,
             hits: Vec::new(),
             hit_full: false,
             applied_region: None,
@@ -506,6 +511,7 @@ pub(super) fn schedule_diagnostics(reason: &'static str, delay: Duration) {
 /// Main thread. Subclasses a dock window and adds it to the state.
 pub(super) fn attach(window: &WebviewWindow) {
     let label = window.label().to_string();
+    super::memory::set_low(window, true);
     let handle = match window.hwnd() {
         Ok(h) => h,
         Err(e) => {
@@ -614,7 +620,7 @@ pub fn set_geometry(geo: DockGeometry) {
 /// `popover`: something interactive is open (None = anything that takes room). `toast`: toasts show.
 pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool) {
     let h = if height.is_finite() { height.clamp(0.0, 4000.0) } else { 0.0 };
-    let (grow, popover_changed, toast_changed) = {
+    let (grow, popover_changed, toast_changed, became_empty) = {
         let mut s = state();
         let d = match s.docks.iter_mut().find(|d| d.label == label) {
             Some(d) => d,
@@ -626,6 +632,13 @@ pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool)
         let toast_changed = d.toast != toast;
         d.toast = toast;
         d.overlay = h;
+        let empty_now = h <= 0.5 && !toast;
+        let became_empty = empty_now && d.overlay_empty_since.is_none();
+        if !empty_now {
+            d.overlay_empty_since = None;
+        } else if became_empty {
+            d.overlay_empty_since = Some(Instant::now());
+        }
         let mut grow = false;
         if h > d.sticky + 0.5 {
             d.sticky = h;
@@ -635,13 +648,17 @@ pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool)
             d.sticky = h;
             grow = true;
         }
-        (grow, was_open != open, toast_changed)
+        (grow, was_open != open, toast_changed, became_empty)
     };
     if grow {
         let l = label.to_string();
         on_main(move || apply_window_rect(&l, false));
     }
     if popover_changed {
+        let open_now = state().docks.iter().any(|d| d.label == label && d.popover_open);
+        if let Some(w) = APP.get().and_then(|app| app.get_webview_window(label)) {
+            super::memory::set_low(&w, !open_now);
+        }
         update_visibility(label);
         let any = state().docks.iter().any(|d| d.popover_open);
         on_main(move || watch::set_popover_watch(any));
@@ -650,6 +667,46 @@ pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool)
         let l = label.to_string();
         on_main(move || apply_toast(&l));
     }
+    if became_empty {
+        schedule_shrink(label);
+    }
+}
+
+/// How long the overlay must stay empty before the window gives its overlay area back.
+const SHRINK_AFTER: Duration = Duration::from_secs(20);
+
+/// After SHRINK_AFTER with nothing open, shrink the window back to the strip. The next card grows
+/// it again once (one resize), and in between WebView2 frees the big transparent surface.
+fn schedule_shrink(label: &str) {
+    let waiting = {
+        let s = state();
+        s.docks.iter().any(|d| d.label == label && d.sticky > 0.5 && d.overlay_empty_since.is_some())
+    };
+    if !waiting {
+        return;
+    }
+    let l = label.to_string();
+    std::thread::spawn(move || {
+        std::thread::sleep(SHRINK_AFTER + Duration::from_millis(200));
+        let shrink = {
+            let mut s = state();
+            match s.docks.iter_mut().find(|d| d.label == l) {
+                Some(d) if d.sticky > 0.5 && d.overlay <= 0.5 && !d.toast && !d.popover_open => {
+                    match d.overlay_empty_since {
+                        Some(t) if t.elapsed() >= SHRINK_AFTER => {
+                            d.sticky = 0.0;
+                            true
+                        }
+                        _ => false,
+                    }
+                }
+                _ => false,
+            }
+        };
+        if shrink {
+            on_main(move || apply_window_rect(&l, false));
+        }
+    });
 }
 
 /// Toasts show whatever the dock does: while it is auto-hidden the region adds them to the edge

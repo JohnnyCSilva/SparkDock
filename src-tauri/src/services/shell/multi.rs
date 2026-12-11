@@ -146,6 +146,7 @@ async fn create(app: &tauri::AppHandle, label: &str, mon: &monitors::MonitorInfo
             .visible(false)
             .position(x, y)
             .inner_size(width, 64.0)
+            .additional_browser_args(super::memory::BROWSER_ARGS)
             .build()
             .map_err(|e| e.to_string())?;
         let for_main = built.clone();

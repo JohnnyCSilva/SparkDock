@@ -22,7 +22,6 @@
   background: currentColor;
   transform-origin: 50% 100%;
   transform: scaleY(0.28);
-  will-change: transform;
   animation: sparkdock-eq 900ms ease-in-out infinite;
 }
 .sparkdock-eq > span:nth-child(2) {

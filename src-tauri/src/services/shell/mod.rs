@@ -40,6 +40,7 @@ mod hotkeys;
 pub mod model;
 #[cfg(windows)]
 mod maximized;
+mod memory;
 #[cfg(windows)]
 mod monitors;
 #[cfg(windows)]

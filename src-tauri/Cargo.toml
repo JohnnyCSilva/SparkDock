@@ -103,6 +103,8 @@ windows = { version = "0.62", features = [
     "Win32_UI_WindowsAndMessaging",
 ] }
 windows-core = "0.62"
+# WebView2 COM interfaces (the same version Tauri uses) for the memory target level.
+webview2-com = "0.39"
 # Same version the windows crate uses (IIterable for WinRT property lists).
 windows-collections = "0.3"
 
