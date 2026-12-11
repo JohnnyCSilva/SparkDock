@@ -79,6 +79,12 @@ struct OverlayArgs {
     label: String,
     #[serde(default)]
     height: f64,
+    /// A card, menu or panel is open (absent: anything that takes room counts).
+    #[serde(default)]
+    popover: Option<bool>,
+    /// SparkDock toasts are showing.
+    #[serde(default)]
+    toast: bool,
 }
 
 #[derive(Deserialize)]
@@ -144,7 +150,7 @@ pub fn register(reg: &mut Registrar) {
         });
         reg.add("shell", "set_overlay", |_app: AppHandle, a: OverlayArgs| async move {
             check_label(&a.label)?;
-            window::set_overlay(&a.label, a.height);
+            window::set_overlay(&a.label, a.height, a.popover, a.toast);
             Ok::<_, SvcError>(())
         });
         reg.add("shell", "set_hit_rects", |_app: AppHandle, a: HitArgs| async move {

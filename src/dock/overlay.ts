@@ -19,21 +19,39 @@ export const POPOVER_GAP = 8;
 
 const useOverlay = create<{ heights: Record<string, number> }>()(() => ({ heights: {} }));
 
-let sent = 0;
+/** Toasts take room but neither keep an auto-hidden dock up nor hide under a full-screen app. */
+const TOAST_IDS = new Set(["alerts"]);
+
+interface OverlayState {
+  height: number;
+  /** A card, menu or panel is open. */
+  popover: boolean;
+  /** Toasts are showing. */
+  toast: boolean;
+}
+
+let sent: OverlayState = { height: 0, popover: false, toast: false };
 let shrinkTimer: ReturnType<typeof setTimeout> | undefined;
 
-function send(height: number) {
-  sent = height;
-  call("shell", "set_overlay", { label: WINDOW_LABEL, height }).catch(() => {});
+function send(state: OverlayState) {
+  sent = state;
+  call("shell", "set_overlay", { label: WINDOW_LABEL, ...state }).catch(() => {});
 }
 
 useOverlay.subscribe((s) => {
-  const want = Math.max(0, ...Object.values(s.heights));
+  const ids = Object.keys(s.heights);
+  const want: OverlayState = {
+    height: Math.max(0, ...Object.values(s.heights)),
+    popover: ids.some((id) => !TOAST_IDS.has(id)),
+    toast: ids.some((id) => TOAST_IDS.has(id)),
+  };
   // A popover opened or closed: a text field that went away with it gives the keyboard back.
   scheduleFocusCheck();
   clearTimeout(shrinkTimer);
-  if (want === sent) return;
-  if (want > sent) send(want);
+  if (want.height === sent.height && want.popover === sent.popover && want.toast === sent.toast) return;
+  // Growing or opening goes at once; shrinking and closing wait for the close animation.
+  const opens = want.height > sent.height || (want.popover && !sent.popover) || (want.toast && !sent.toast);
+  if (opens) send(want);
   else shrinkTimer = setTimeout(() => send(want), 180);
 });
 

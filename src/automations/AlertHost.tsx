@@ -4,6 +4,7 @@ import { Bell, X } from "lucide-react";
 import { useStripThickness } from "../dock/fit";
 import { useDock } from "../dock/layout";
 import { POPOVER_GAP, useOverlaySize } from "../dock/overlay";
+import { useDockUi } from "../dock/ui";
 import { cx } from "../ui/cx";
 import { dismissAlert, useAlerts, type Alert } from "./alerts";
 
@@ -34,13 +35,15 @@ function Stack({ alerts }: { alerts: Alert[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const edge = useDock((s) => s.edge);
   const thickness = useStripThickness();
+  // Auto-hidden or under a full-screen app: the toasts sit at the screen edge on their own.
+  const hidden = useDockUi((s) => s.hidden);
   useOverlaySize("alerts", ref);
   return (
     <div
       ref={ref}
       data-sparkdock-panel="alerts"
       className={cx("pointer-events-auto fixed left-1/2 z-40 flex w-[380px] -translate-x-1/2 max-w-[calc(100vw-24px)] gap-2", edge === "bottom" ? "flex-col-reverse" : "flex-col")}
-      style={{ [edge === "bottom" ? "bottom" : "top"]: thickness + POPOVER_GAP }}
+      style={{ [edge === "bottom" ? "bottom" : "top"]: hidden ? POPOVER_GAP * 2 : thickness + POPOVER_GAP }}
       role="status"
       aria-live="polite"
     >

@@ -18,6 +18,8 @@ export interface HitRect {
   width: number;
   near: number;
   far: number;
+  /** A toast: Rust keeps it on screen while the dock is hidden. */
+  toast?: boolean;
 }
 
 interface Entry {
@@ -29,6 +31,9 @@ interface Entry {
   /** Extra px away from the screen edge (room for content drawn above the element, e.g. magnified apps). */
   grow: number;
 }
+
+/** The toast stack's hit (useOverlaySize("alerts")). */
+const TOAST_HIT = "overlay:alerts";
 
 const entries = new Map<string, Entry>();
 const observers = new Map<string, ResizeObserver>();
@@ -65,12 +70,13 @@ function compute(): HitRect[] {
   const thickness = currentBarMetrics().thickness;
   const vh = window.innerHeight;
   const out: HitRect[] = [];
-  for (const e of entries.values()) {
+  for (const [id, e] of entries) {
     if (!e.el.isConnected) continue;
     const r = e.el.getBoundingClientRect();
     if (r.width <= 0 || r.height <= 0) continue;
     const box = e.grow > 0 ? grownRect(r, e.grow, d.edge) : r;
-    out.push(toHitRect(box, e.kind, e.pad, d.edge, vh, thickness));
+    const hit = toHitRect(box, e.kind, e.pad, d.edge, vh, thickness);
+    out.push(id === TOAST_HIT ? { ...hit, toast: true } : hit);
   }
   return out;
 }

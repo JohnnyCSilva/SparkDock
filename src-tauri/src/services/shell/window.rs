@@ -73,6 +73,10 @@ struct Dock {
     window: Rect,
     /// CSS px the UI currently needs above the strip (0 = nothing open).
     overlay: f64,
+    /// A card, menu or panel is open (keeps an auto-hidden dock up). Toasts alone do not.
+    popover_open: bool,
+    /// Toasts are showing: drawn even while the dock is auto-hidden or under a full-screen app.
+    toast: bool,
     /// CSS px the window keeps above the strip (only grows, see module docs).
     sticky: f64,
     hits: Vec<HitRect>,
@@ -113,6 +117,8 @@ impl Dock {
             appbar: false,
             window: Rect::default(),
             overlay: 0.0,
+            popover_open: false,
+            toast: false,
             sticky: 0.0,
             hits: Vec::new(),
             hit_full: false,
@@ -602,15 +608,20 @@ pub fn set_geometry(geo: DockGeometry) {
     }
 }
 
-pub fn set_overlay(label: &str, height: f64) {
+/// `popover`: something interactive is open (None = anything that takes room). `toast`: toasts show.
+pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool) {
     let h = if height.is_finite() { height.clamp(0.0, 4000.0) } else { 0.0 };
-    let (grow, popover_changed) = {
+    let (grow, popover_changed, toast_changed) = {
         let mut s = state();
         let d = match s.docks.iter_mut().find(|d| d.label == label) {
             Some(d) => d,
             None => return,
         };
-        let was_open = d.overlay > 0.5;
+        let was_open = d.popover_open;
+        let open = popover.unwrap_or(h > 0.5) && h > 0.5;
+        d.popover_open = open;
+        let toast_changed = d.toast != toast;
+        d.toast = toast;
         d.overlay = h;
         let mut grow = false;
         if h > d.sticky + 0.5 {
@@ -621,7 +632,7 @@ pub fn set_overlay(label: &str, height: f64) {
             d.sticky = h;
             grow = true;
         }
-        (grow, was_open != (h > 0.5))
+        (grow, was_open != open, toast_changed)
     };
     if grow {
         let l = label.to_string();
@@ -629,8 +640,43 @@ pub fn set_overlay(label: &str, height: f64) {
     }
     if popover_changed {
         update_visibility(label);
-        let any = state().docks.iter().any(|d| d.overlay > 0.5);
+        let any = state().docks.iter().any(|d| d.popover_open);
         on_main(move || watch::set_popover_watch(any));
+    }
+    if toast_changed {
+        let l = label.to_string();
+        on_main(move || apply_toast(&l));
+    }
+}
+
+/// Toasts show whatever the dock does: while it is auto-hidden the region adds them to the edge
+/// sliver; under a full-screen app the window, hidden on purpose, is shown with only the toasts
+/// in its region, and hidden again once they are gone. Main thread.
+fn apply_toast(label: &str) {
+    let (raw, vis, toast) = {
+        let s = state();
+        match s.docks.iter().find(|d| d.label == label && !d.closing) {
+            Some(d) => (d.hwnd, d.visibility, d.toast),
+            None => return,
+        }
+    };
+    // Region first, so a full-screen dock never flashes its bar.
+    apply_region(label);
+    if raw == 0 || vis != Visibility::Suppressed {
+        return;
+    }
+    let h = hwnd_of(raw);
+    if toast {
+        tracing::info!(%label, "toast over a full-screen app: showing just the toast");
+        sync_toolkit_visible(label, raw);
+        unsafe {
+            let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
+        }
+        set_topmost(h);
+    } else {
+        unsafe {
+            let _ = ShowWindow(h, SW_HIDE);
+        }
     }
 }
 
@@ -998,9 +1044,20 @@ fn apply_region(label: &str) {
         let wanted: Option<Vec<Rect>> = if dragging || d.hit_full {
             None
         } else {
+            // Toasts stay on screen (and clickable) while the dock itself is hidden.
+            let toasts = || -> Vec<Rect> {
+                if !d.toast {
+                    return Vec::new();
+                }
+                d.hits.iter().filter(|hit| hit.toast).filter_map(|hit| hit_to_window(hit, s.geo.edge, d.scale, w, h)).collect()
+            };
             match d.visibility {
-                Visibility::Suppressed => Some(Vec::new()),
-                Visibility::Autohidden => Some(vec![sliver(s.geo.edge, w, h, SLIVER_PX)]),
+                Visibility::Suppressed => Some(toasts()),
+                Visibility::Autohidden => {
+                    let mut list = vec![sliver(s.geo.edge, w, h, SLIVER_PX)];
+                    list.extend(toasts());
+                    Some(list)
+                }
                 Visibility::Shown => {
                     let mut list: Vec<Rect> =
                         d.hits.iter().filter_map(|hit| hit_to_window(hit, s.geo.edge, d.scale, w, h)).collect();
@@ -1114,10 +1171,10 @@ fn sync_toolkit_visible(label: &str, raw: isize) {
 /// its screen, otherwise shown and topmost) and logs when the toolkit had changed that.
 /// Main thread.
 pub(super) fn after_focus_change(label: &str) {
-    let (raw, vis, shown, monitor) = {
+    let (raw, vis, shown, monitor, toast) = {
         let s = state();
         match s.docks.iter().find(|d| d.label == label && !d.closing) {
-            Some(d) => (d.hwnd, d.visibility, d.shown, d.monitor_id.clone()),
+            Some(d) => (d.hwnd, d.visibility, d.shown, d.monitor_id.clone(), d.toast),
             None => return,
         }
     };
@@ -1127,7 +1184,7 @@ pub(super) fn after_focus_change(label: &str) {
     let h = hwnd_of(raw);
     let visible = unsafe { IsWindowVisible(h) }.as_bool();
     if vis == Visibility::Suppressed {
-        if visible {
+        if visible && !toast {
             tracing::info!(%label, %monitor, reason = "focus change while a full-screen app covers its screen", "hiding the dock window again");
             unsafe {
                 let _ = ShowWindow(h, SW_HIDE);
@@ -1300,7 +1357,7 @@ fn inputs_for(s: &State, d: &Dock) -> VisibilityInputs {
         auto_hide: s.geo.auto_hide,
         dragging: s.drag.as_deref() == Some(d.label.as_str()),
         hover: d.hover,
-        popover: d.overlay > 0.5,
+        popover: d.popover_open,
         start_open: s.start_open && (s.start_monitor.is_empty() || s.start_monitor == d.monitor_id),
         desktop_in_front: s.desktop_in_front,
         show_on_desktop: s.geo.show_on_desktop,
@@ -1403,8 +1460,13 @@ fn apply_visibility(label: &str, vis: Visibility) {
             let over = state().docks.iter().find(|d| d.label == label).map(|d| d.fullscreen_hwnd).unwrap_or(0);
             tracing::info!(%label, %monitor, over = %watch::describe_window(over), "full-screen app in front: hiding the dock");
             emit("visibility", event.clone());
-            unsafe {
-                let _ = ShowWindow(h, SW_HIDE);
+            // A toast on screen stays: the region shrinks to it; apply_toast hides the window after.
+            apply_region(label);
+            let toast = state().docks.iter().find(|d| d.label == label).map(|d| d.toast).unwrap_or(false);
+            if !toast {
+                unsafe {
+                    let _ = ShowWindow(h, SW_HIDE);
+                }
             }
         }
     }

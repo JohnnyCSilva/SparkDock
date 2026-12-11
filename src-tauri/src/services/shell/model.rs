@@ -250,6 +250,8 @@ pub struct HitRect {
     pub width: f64,
     pub near: f64,
     pub far: f64,
+    /// A toast (SparkDock notification): stays visible and clickable while the dock is hidden.
+    pub toast: bool,
 }
 
 /// Maps a UI rectangle into window-relative physical pixels (clipped to the window).
@@ -501,10 +503,10 @@ mod tests {
 
     #[test]
     fn hit_rects_map_from_the_edge() {
-        let h = HitRect { left: 10.0, width: 100.0, near: 0.0, far: 50.0 };
+        let h = HitRect { left: 10.0, width: 100.0, near: 0.0, far: 50.0, ..Default::default() };
         assert_eq!(hit_to_window(&h, Edge::Bottom, 2.0, 1000, 400), Some(Rect::new(20, 300, 220, 400)));
         assert_eq!(hit_to_window(&h, Edge::Top, 1.0, 1000, 400), Some(Rect::new(10, 0, 110, 50)));
-        let bad = HitRect { left: 0.0, width: 0.0, near: 0.0, far: 10.0 };
+        let bad = HitRect { left: 0.0, width: 0.0, near: 0.0, far: 10.0, ..Default::default() };
         assert_eq!(hit_to_window(&bad, Edge::Top, 1.0, 100, 100), None);
     }
 
