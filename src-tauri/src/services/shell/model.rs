@@ -64,6 +64,8 @@ pub struct DockGeometry {
     pub auto_hide: bool,
     /// With auto-hide: stay up while the desktop is in front.
     pub show_on_desktop: bool,
+    /// With auto-hide: stay up unless a maximised window is in front on this dock's screen.
+    pub only_when_maximized: bool,
     pub displays: Displays,
     /// Device name of the chosen monitor ("" = the primary one).
     pub monitor: String,
@@ -87,6 +89,7 @@ impl Default for DockGeometry {
             taskbar: None,
             auto_hide: false,
             show_on_desktop: false,
+            only_when_maximized: false,
             displays: Displays::Main,
             monitor: String::new(),
             screen_fit: ScreenFit::Proportional,
@@ -301,6 +304,9 @@ pub struct VisibilityInputs {
     pub start_open: bool,
     pub desktop_in_front: bool,
     pub show_on_desktop: bool,
+    /// With auto-hide: hide only while a maximised window is in front on this screen.
+    pub only_when_maximized: bool,
+    pub maximized_in_front: bool,
     pub held: bool,
 }
 
@@ -314,7 +320,8 @@ pub fn desired_visibility(i: &VisibilityInputs) -> Visibility {
         || i.popover
         || i.start_open
         || i.held
-        || (i.show_on_desktop && i.desktop_in_front);
+        || (i.show_on_desktop && i.desktop_in_front)
+        || (i.only_when_maximized && !i.maximized_in_front);
     if keep_up {
         Visibility::Shown
     } else {
@@ -526,6 +533,10 @@ mod tests {
         assert_eq!(desired_visibility(&i), Visibility::Suppressed);
         let j = VisibilityInputs { auto_hide: true, show_on_desktop: true, desktop_in_front: true, ..Default::default() };
         assert_eq!(desired_visibility(&j), Visibility::Shown);
+        let mut k = VisibilityInputs { auto_hide: true, only_when_maximized: true, ..Default::default() };
+        assert_eq!(desired_visibility(&k), Visibility::Shown);
+        k.maximized_in_front = true;
+        assert_eq!(desired_visibility(&k), Visibility::Autohidden);
     }
 
     #[test]

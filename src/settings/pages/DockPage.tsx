@@ -129,6 +129,9 @@ export function DockPage() {
         <Row label="Show on desktop" info="Needs auto-hide. The dock stays visible while you look at the bare desktop with no window on top." disabled={!d.autoHide}>
           <Toggle label="Show on desktop" checked={p.showOnDesktop} onChange={(v) => updateDockPrefs({ showOnDesktop: v })} />
         </Row>
+        <Row label="Only for maximized windows" info="Needs auto-hide. The dock stays up and hides only while the window in front is maximized; restore or switch away from it and the dock comes back." disabled={!d.autoHide}>
+          <Toggle label="Only for maximized windows" checked={p.onlyWhenMaximized} onChange={(v) => updateDockPrefs({ onlyWhenMaximized: v })} />
+        </Row>
         <Row label="Magnification" info="App icons get bigger under the pointer as you move along the dock.">
           <Toggle label="Magnification" checked={p.magnification} onChange={(v) => updateDockPrefs({ magnification: v })} />
         </Row>

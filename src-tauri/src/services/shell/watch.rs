@@ -1,3 +1,6 @@
+    // "Only when maximised": the screen whose front window is an ordinary maximised window.
+    let maximized_monitor =
+        if desktop || info.is_shell() || start_open || !is_maximized(front) { String::new() } else { monitors::id_for_window(front) };
 //! Watches the rest of the desktop, event-driven (WinEvent hooks, no polling):
 //! - the foreground window: full-screen apps (each dock hides only for its own screen), the
 //!   Start menu (brings an auto-hidden dock up with it), the desktop ("show on desktop");
@@ -290,6 +293,19 @@ fn covers_its_monitor(hwnd: HWND) -> Option<String> {
     }
 }
 
+/// A visible, maximised (not minimised, not cloaked) top-level window.
+fn is_maximized(hwnd: HWND) -> bool {
+    unsafe {
+        if hwnd.is_invalid() || !IsWindow(Some(hwnd)).as_bool() || !IsWindowVisible(hwnd).as_bool() || IsIconic(hwnd).as_bool() {
+            return false;
+        }
+        if !IsZoomed(hwnd).as_bool() {
+            return false;
+        }
+    }
+    !is_cloaked(hwnd)
+}
+
 fn check_now() {
     CHECK_PENDING.store(false, Ordering::SeqCst);
     let front = unsafe { GetForegroundWindow() };
@@ -333,7 +349,7 @@ fn check_now() {
     if let Ok(mut list) = WATCHED.lock() {
         *list = watched;
     }
-    window::set_watch_result(start_open, start_monitor, desktop, result);
+    window::set_watch_result(start_open, start_monitor, desktop, maximized_monitor, result);
 }
 
 // ---- clicks outside / Esc while a card or menu is open -------------------------------------------

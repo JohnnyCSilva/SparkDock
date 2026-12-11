@@ -69,6 +69,8 @@ export interface AppearancePrefs {
 export interface DockPrefs {
   /** With auto-hide: stay up while the desktop is showing (no window in front). */
   showOnDesktop: boolean;
+  /** With auto-hide: stay up unless a maximised window is in front on the dock's screen. */
+  onlyWhenMaximized: boolean;
   displays: Displays;
   /** Widgets move only while the Widgets picker is open, and the dock can't be dragged. */
   lockDock: boolean;
@@ -113,6 +115,7 @@ export const DEFAULT_APPEARANCE: AppearancePrefs = {
 
 export const DEFAULT_DOCK_PREFS: DockPrefs = {
   showOnDesktop: false,
+  onlyWhenMaximized: false,
   displays: "main",
   lockDock: false,
   taskbarMode: "hidden",

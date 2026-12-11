@@ -154,6 +154,8 @@ struct State {
     /// Device name of the screen the Start menu opened on ("" = unknown).
     start_monitor: String,
     desktop_in_front: bool,
+    /// Device name of the screen whose front window is maximised ("" = none).
+    maximized_monitor: String,
     /// Label of the dock being dragged.
     drag: Option<String>,
 }
@@ -574,7 +576,8 @@ pub fn set_geometry(geo: DockGeometry) {
             return;
         }
         let displays_changed = s.geo.displays != geo.displays || s.geo.monitor != geo.monitor;
-        let auto_changed = s.geo.auto_hide != geo.auto_hide || s.geo.show_on_desktop != geo.show_on_desktop;
+        let auto_changed = s.geo.auto_hide != geo.auto_hide || s.geo.show_on_desktop != geo.show_on_desktop
+            || s.geo.only_when_maximized != geo.only_when_maximized;
         if s.geo.monitor != geo.monitor {
             s.follow_monitor = geo.monitor.clone();
         }
@@ -1301,6 +1304,8 @@ fn inputs_for(s: &State, d: &Dock) -> VisibilityInputs {
         start_open: s.start_open && (s.start_monitor.is_empty() || s.start_monitor == d.monitor_id),
         desktop_in_front: s.desktop_in_front,
         show_on_desktop: s.geo.show_on_desktop,
+        only_when_maximized: s.geo.only_when_maximized,
+        maximized_in_front: !s.maximized_monitor.is_empty() && s.maximized_monitor == d.monitor_id,
         held: d.held_until.map(|t| t > Instant::now()).unwrap_or(false),
     }
 }
@@ -1419,13 +1424,21 @@ pub(super) fn dock_screens() -> Vec<(String, String, isize)> {
 }
 
 /// What the foreground watcher found.
-pub(super) fn set_watch_result(start_open: bool, start_monitor: String, desktop: bool, fullscreen: Vec<(String, isize)>) {
+pub(super) fn set_watch_result(
+    start_open: bool,
+    start_monitor: String,
+    desktop: bool,
+    maximized_monitor: String,
+    fullscreen: Vec<(String, isize)>,
+) {
     let changed: Vec<String> = {
         let mut s = state();
-        let global = s.start_open != start_open || s.start_monitor != start_monitor || s.desktop_in_front != desktop;
+        let global = s.start_open != start_open || s.start_monitor != start_monitor || s.desktop_in_front != desktop
+            || s.maximized_monitor != maximized_monitor;
         s.start_open = start_open;
         s.start_monitor = start_monitor;
         s.desktop_in_front = desktop;
+        s.maximized_monitor = maximized_monitor;
         let mut out = Vec::new();
         for d in s.docks.iter_mut() {
             let fs = fullscreen.iter().find(|(l, _)| *l == d.label).map(|(_, h)| *h).unwrap_or(0);

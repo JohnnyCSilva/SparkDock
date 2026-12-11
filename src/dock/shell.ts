@@ -64,6 +64,7 @@ export function geometryFor(d: DockState, p: DockPrefs) {
     taskbar: taskbarChoice(d.hideTaskbar, p.taskbarMode),
     autoHide: d.autoHide,
     showOnDesktop: p.showOnDesktop,
+    onlyWhenMaximized: p.onlyWhenMaximized === true,
     displays: p.displays,
     monitor: d.monitor,
     screenFit: "proportional",
