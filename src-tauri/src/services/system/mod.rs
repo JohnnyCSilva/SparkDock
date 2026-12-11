@@ -15,6 +15,8 @@ mod audio;
 #[cfg(windows)]
 mod awake;
 #[cfg(windows)]
+mod banners;
+#[cfg(windows)]
 mod battery;
 #[cfg(windows)]
 mod bluetooth;
@@ -115,6 +117,7 @@ fn register_windows(reg: &mut Registrar) {
     reg.add_blocking("system", "notifications_list", |_app: AppHandle, _: NoArgs| notifications::list());
     reg.add_blocking("system", "notifications_remove", |_app: AppHandle, a: notifications::RemoveArgs| notifications::remove(a));
     reg.add_blocking("system", "notifications_clear", |_app: AppHandle, a: notifications::ClearArgs| notifications::clear(a));
+    reg.add_blocking("system", "notifications_banners_set", |_app: AppHandle, a: banners::SetArgs| banners::set(a));
     reg.add_blocking("system", "notifications_request_access", |_app: AppHandle, _: NoArgs| notifications::request_access());
     reg.add_blocking("system", "quick_settings_open", |_app: AppHandle, _: NoArgs| shell_actions::open_quick_settings());
     reg.add_blocking("system", "show_desktop", |_app: AppHandle, _: NoArgs| desktop::show_desktop());
@@ -123,4 +126,6 @@ fn register_windows(reg: &mut Registrar) {
 
     reg.on_cleanup(awake::cleanup);
     reg.on_cleanup(trayhost::stop);
+    reg.on_cleanup(banners::cleanup);
+    reg.on_setup(|_app: &AppHandle| banners::recover());
 }

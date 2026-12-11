@@ -221,6 +221,7 @@ pub fn list() -> SvcResult<NotificationList> {
         items.push(item);
     }
     items.sort_by(|a, b| b.at.cmp(&a.at));
+    super::banners::note(items.iter().map(|i| i.aumid.as_str()));
     Ok(NotificationList { access: "allowed".to_string(), message: None, items, icons })
 }
 

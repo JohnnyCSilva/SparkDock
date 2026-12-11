@@ -320,6 +320,7 @@ mockService("system", {
   notifications_toggle: () => console.info("[mock] Win+N"),
   notifications_list: () => mockNotifications,
   notifications_request_access: () => mockNotifications,
+  notifications_banners_set: ({ hide }: { hide: boolean }) => hide,
   notifications_remove: ({ id }: { id: number }) => {
     mockNotifications = { ...mockNotifications, items: mockNotifications.items.filter((n) => n.id !== id) };
     return mockNotifications;

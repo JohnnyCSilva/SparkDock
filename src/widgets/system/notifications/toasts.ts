@@ -18,6 +18,21 @@ export function setToastsEnabled(on: boolean): void {
   setStored(TOASTS_KEY, on);
 }
 
+/** Hide the Windows pop-up of app notifications (not system ones) while toasts are on. */
+export const HIDE_POPUPS_KEY = "system.hideWindowPopups";
+
+let bannersHidden: boolean | null = null;
+
+/** Windows hides app banners only while SparkDock shows its own toasts instead. */
+function applyBanners() {
+  const hide = toastsEnabled() && getStored<boolean>(HIDE_POPUPS_KEY, false);
+  if (hide === bannersHidden) return;
+  bannersHidden = hide;
+  call("system", "notifications_banners_set", { hide }).catch(() => {
+    bannersHidden = null;
+  });
+}
+
 /** At most this many toasts for one batch (a burst after waking the PC). */
 const MAX_PER_BATCH = 3;
 
@@ -67,5 +82,10 @@ export function startNotificationToasts(): void {
   if (started || typeof window === "undefined") return;
   started = true;
   apply();
-  subscribeKey(TOASTS_KEY, apply);
+  applyBanners();
+  subscribeKey(TOASTS_KEY, () => {
+    apply();
+    applyBanners();
+  });
+  subscribeKey(HIDE_POPUPS_KEY, applyBanners);
 }
