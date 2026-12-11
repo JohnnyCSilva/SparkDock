@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.1.7
+
+- GlintBar is now SparkDock. Settings and saved keys move over by themselves on the first start.
+- Language: SparkDock speaks Portuguese (Portugal) or English. Pick it in Settings > General; the
+  first start follows Windows.
+- Notifications: SparkDock has its own notification centre (the Notifications widget), grouped by
+  app, with only apps' notifications (Windows Security, Settings and other system senders are left
+  out). Apps on the dock show a badge with their count.
+- Notification pop-ups above the dock: the sender's photo or app logo, at most two at a time, three
+  seconds each, Reply/Open and Clear on hover. WhatsApp's Reply opens that chat. They also show while
+  the dock is auto-hidden or under a full-screen app, and close by themselves once the app takes its
+  notification back or you switch to it.
+- Settings > Dock > Notifications: show pop-ups above the dock, and hide Windows' own pop-ups for
+  each app while SparkDock runs (put back when it closes).
+- New widget, Controls: the buttons you choose in one tile that grows with each of them. Volume
+  (scroll to change it, the border shows the level), tray icons, notifications, Power (lock, sleep,
+  sign out, restart, shut down, and Update and restart / shut down when updates are waiting),
+  Wi-Fi and Bluetooth with their own lists, the Quick Toggles switches, keyboard, light/dark mode,
+  show desktop, screenshot and lock. Choose them with the pencil while the Widgets panel is open,
+  or from the Power menu.
+- Tray: on Windows 11 SparkDock collects the tray icons itself and shows them in a grid.
+- Auto-hide: a new option to hide only while a maximised window is in front, and maximised windows
+  now grow to the full screen as soon as the dock stops reserving its strip.
+- Graphite theme: dark squircle tiles with a soft sheen.
+- Removed: the AI widgets and the AI limit automation.
+
 ## 0.1.6
 
 - The dock's height is now a share of the screen's height, shown as a percentage next to the
