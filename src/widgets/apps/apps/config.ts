@@ -13,11 +13,14 @@ export interface AppsConfig extends WidgetConfig {
   showStart: boolean;
   /** Also show apps that are open but not pinned. */
   showRunning: boolean;
+  /** Count each open app's notifications in its badge (undefined in older saves = on). */
+  notificationBadges?: boolean;
 }
 
 export const DEFAULT_APPS_CONFIG: AppsConfig = {
   showStart: true,
   showRunning: true,
+  notificationBadges: true,
 };
 
 /**

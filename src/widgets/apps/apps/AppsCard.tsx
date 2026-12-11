@@ -93,6 +93,9 @@ export function AppsCard({ config: own, setConfig, isSample }: CardProps<AppsCon
         <SettingRow label="Running apps without a pin">
           <Toggle checked={config.showRunning} onChange={(showRunning) => setConfig({ showRunning })} label="Running apps without a pin" />
         </SettingRow>
+        <SettingRow label="Notification badges" description="Open apps show how many notifications they have. Needs notification access (see the Notifications widget).">
+          <Toggle checked={config.notificationBadges !== false} onChange={(notificationBadges) => setConfig({ notificationBadges })} label="Notification badges" />
+        </SettingRow>
       </Section>
       <Section title={`Pinned (${pins.length})`}>
         <div className="py-1">

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { registerHit } from "../../../dock/hitRegion";
 import { setOverlayHeight } from "../../../dock/overlay";
 import { createPortal } from "react-dom";
-import { call } from "../../../core/backend";
+import { call, useTopic } from "../../../core/backend";
 import type { TileProps } from "../../../core/widget";
 import { useBarMetrics } from "../../../dock/fit";
 import { useDock } from "../../../dock/layout";
@@ -18,7 +18,9 @@ import {
   hasPin,
   movePin,
   removePin,
+  withNotificationBadges,
   type DockApp,
+  type NotificationRef,
 } from "../shared/grouping";
 import { anchorOf, closePopup, openPopup, usePopup, type PopupKind } from "../shared/popups";
 import { SAMPLE_PINS } from "../shared/sample";
@@ -82,9 +84,13 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   }, [isSample, config.pins, setConfig]);
 
   const seen = useRef(new Map<string, number>());
+  // Notification counts for open apps (the same live list the Notifications widget reads).
+  const noteBadges = !isSample && config.notificationBadges !== false;
+  const notes = useTopic<{ access: string; items: NotificationRef[] }>("system", "notifications", { enabled: noteBadges });
+  const noteItems = noteBadges && notes?.access === "allowed" ? notes.items : undefined;
   const apps = useMemo(
-    () => buildDockApps(pins, windows ?? [], { showRunning: config.showRunning, seen: seen.current }),
-    [pins, windows, config.showRunning],
+    () => withNotificationBadges(buildDockApps(pins, windows ?? [], { showRunning: config.showRunning, seen: seen.current }), noteItems ?? []),
+    [pins, windows, config.showRunning, noteItems],
   );
   const pinnedCount = pins.length;
   const runningCount = apps.length - pinnedCount;

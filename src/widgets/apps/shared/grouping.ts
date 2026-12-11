@@ -112,6 +112,34 @@ export function buildDockApps(pins: Pin[], windows: WindowInfo[], opts: { showRu
   return out;
 }
 
+/** The parts of a notification the badges need (see widgets/system/notifications). */
+export interface NotificationRef {
+  aumid: string;
+  appName: string;
+}
+
+/**
+ * Raises the badge of every open app to its number of notifications. An app matches on its
+ * windows' app id, else (when the notification has none) on the app name. Closed apps keep
+ * their badge as it was.
+ */
+export function withNotificationBadges(apps: DockApp[], notes: NotificationRef[]): DockApp[] {
+  if (notes.length === 0) return apps;
+  return apps.map((app) => {
+    if (app.windows.length === 0) return app;
+    const ids = new Set<string>();
+    const names = new Set<string>([app.name.toLowerCase()]);
+    for (const w of app.windows) {
+      if (w.aumid) ids.add(w.aumid.toLowerCase());
+      if (w.appName) names.add(w.appName.toLowerCase());
+    }
+    if (app.pin?.aumid) ids.add(app.pin.aumid.toLowerCase());
+    const count = notes.filter((n) => (n.aumid ? ids.has(n.aumid.toLowerCase()) : false) || names.has(n.appName.toLowerCase())).length;
+    if (count === 0) return app;
+    return { ...app, badge: Math.max(app.badge ?? 0, count) };
+  });
+}
+
 /** A pin for an app that is only running (Pin to dock). */
 export function entryFromWindow(w: WindowInfo): AppEntry {
   return {

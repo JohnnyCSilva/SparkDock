@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AppEntry, Pin, WindowInfo } from "../types";
-import { buildDockApps, clickAction, entryMatches, groupPins, movePin, parseBadge, removePin } from "./grouping";
+import { buildDockApps, clickAction, entryMatches, groupPins, movePin, parseBadge, removePin, withNotificationBadges } from "./grouping";
 
 const entry = (id: string, extra: Partial<AppEntry> = {}): AppEntry => ({ id, name: id, kind: "app", target: id, icon: id, ...extra });
 const win = (hwnd: number, extra: Partial<WindowInfo> = {}): WindowInfo => ({
@@ -40,6 +40,24 @@ describe("apps grouping", () => {
     expect(parseBadge("[5] Chat")).toBe(5);
     expect(parseBadge("* Slack - Team")).toBe(0);
     expect(parseBadge("Notes (draft)")).toBe(null);
+  });
+
+  it("counts notifications on open apps only", () => {
+    const pins: Pin[] = [entry("wa", { aumid: "WhatsApp!App" }), entry("mail", { aumid: "Outlook!App" })];
+    const wins = [win(1, { aumid: "whatsapp!app", title: "(1) WhatsApp" }), win(2, { exe: "spotify.exe", appName: "Spotify" })];
+    const apps = buildDockApps(pins, wins, { showRunning: true });
+    const notes = [
+      { aumid: "WhatsApp!App", appName: "WhatsApp" },
+      { aumid: "WhatsApp!App", appName: "WhatsApp" },
+      { aumid: "Outlook!App", appName: "Outlook" },
+      { aumid: "", appName: "Spotify" },
+    ];
+    const out = withNotificationBadges(apps, notes);
+    expect(out.find((a) => a.key === "wa")?.badge).toBe(2);
+    // Outlook has notifications but no window open: no badge.
+    expect(out.find((a) => a.key === "mail")?.badge).toBe(null);
+    expect(out.find((a) => a.name === "Spotify")?.badge).toBe(1);
+    expect(withNotificationBadges(apps, [])).toBe(apps);
   });
 
   it("clicks like the taskbar", () => {
