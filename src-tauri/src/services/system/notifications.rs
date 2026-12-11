@@ -241,13 +241,19 @@ pub fn open(a: RemoveArgs) -> SvcResult<NotificationList> {
     let n = l.GetNotification(a.id).map_err(|_| SvcError::NotFound("that notification is gone".into()))?;
     let info = n.AppInfo().map_err(|_| SvcError::Unsupported("unknown app".into()))?;
     let aumid = info.AppUserModelId().map(|h| h.to_string()).unwrap_or_default();
-    let installed = info
-        .Package()
-        .and_then(|p| p.InstalledPath())
-        .map(|h| h.to_string())
-        .map_err(|_| SvcError::Unsupported("not a packaged app".into()))?;
-    let launch = super::toastxml::launch_of(a.id, &aumid);
-    super::com::COM.run(std::time::Duration::from_secs(10), move || super::toastxml::activate(&aumid, &installed, &launch))?;
+    let extra = super::toastxml::extra_of(a.id, &aumid);
+    if extra.protocol && !extra.launch.is_empty() {
+        // e.g. Snipping Tool: "ms-screensketch:edit?filePath=..." opens that capture.
+        crate::services::core::launch::open_target(&extra.launch)?;
+    } else {
+        let installed = info
+            .Package()
+            .and_then(|p| p.InstalledPath())
+            .map(|h| h.to_string())
+            .map_err(|_| SvcError::Unsupported("not a packaged app".into()))?;
+        let launch = extra.launch;
+        super::com::COM.run(std::time::Duration::from_secs(10), move || super::toastxml::activate(&aumid, &installed, &launch))?;
+    }
     let _ = l.RemoveNotification(a.id);
     list()
 }

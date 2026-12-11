@@ -31,6 +31,10 @@ export interface AlertInput {
   source?: string;
   /** With `source`: the sender's picture (e.g. a WhatsApp contact), as a URL. */
   image?: string;
+  /** With `source`: the app's logo, as a URL. */
+  logo?: string;
+  /** With `source`: clicking the card runs this (opens the notification). */
+  open?: () => void;
 }
 
 export interface Alert extends AlertInput {
@@ -46,6 +50,8 @@ interface AlertState {
 export const useAlerts = create<AlertState>()(() => ({ shown: [], held: [] }));
 
 const MAX_SHOWN = 3;
+/** App notifications on screen at once; a third pushes out the oldest. */
+const MAX_APP_SHOWN = 2;
 let seq = 0;
 
 function sound(kind: AlertKind, silent?: boolean) {
@@ -61,6 +67,13 @@ function show(list: Alert[]) {
     for (const a of list) {
       shown = a.key ? shown.filter((x) => x.key !== a.key) : shown;
       shown = [...shown, a];
+      if (a.source) {
+        const apps = shown.filter((x) => x.source);
+        if (apps.length > MAX_APP_SHOWN) {
+          const drop = new Set(apps.slice(0, apps.length - MAX_APP_SHOWN).map((x) => x.id));
+          shown = shown.filter((x) => !drop.has(x.id));
+        }
+      }
     }
     return { shown: shown.slice(-MAX_SHOWN) };
   });

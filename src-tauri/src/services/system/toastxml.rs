@@ -29,6 +29,28 @@ pub struct ToastExtra {
     pub image: Option<String>,
     /// The toast's `launch` arguments ("" when it has none).
     pub launch: String,
+    /// `activationType="protocol"`: `launch` is a URI to open (Snipping Tool's `ms-screensketch:`).
+    pub protocol: bool,
+}
+
+/// "%C3%A3" -> "ã" (UTF-8 percent-encoding, as in `file:///C%3A%5CUsers%5C...`).
+fn percent_decode(s: &str) -> String {
+    let bytes = s.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' && i + 2 < bytes.len() {
+            let hex = |b: u8| (b as char).to_digit(16);
+            if let (Some(hi), Some(lo)) = (hex(bytes[i + 1]), hex(bytes[i + 2])) {
+                out.push((hi * 16 + lo) as u8);
+                i += 3;
+                continue;
+            }
+        }
+        out.push(bytes[i]);
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 const MAX_IMAGE_BYTES: u64 = 512 * 1024;
@@ -124,7 +146,7 @@ fn image_path(src: &str, aumid: &str) -> Option<PathBuf> {
         return package_dir("TempState", &src[src.len() - rest.len()..]);
     }
     if lower.starts_with("file:///") {
-        let path = src[8..].replace("%20", " ");
+        let path = percent_decode(&src[8..]);
         return Some(PathBuf::from(path.replace('/', "\\")));
     }
     if src.len() > 2 && src.as_bytes()[1] == b':' {
@@ -150,15 +172,14 @@ fn data_url(path: &PathBuf) -> Option<String> {
 }
 
 fn parse(xml: &str, aumid: &str) -> ToastExtra {
-    let launch = tags(xml, "toast").first().and_then(|t| attr(t, "launch")).unwrap_or_default();
+    let toast = tags(xml, "toast").first().copied().unwrap_or("");
+    let launch = attr(toast, "launch").unwrap_or_default();
+    let protocol = attr(toast, "activationType").is_some_and(|t| t.eq_ignore_ascii_case("protocol"));
+    // Only the sender's picture (appLogoOverride); hero pictures are big screenshots.
     let images = tags(xml, "image");
-    // The sender's picture first (appLogoOverride), else a hero/inline picture.
-    let pick = images
-        .iter()
-        .find(|t| attr(t, "placement").is_some_and(|p| p.eq_ignore_ascii_case("appLogoOverride")))
-        .or_else(|| images.first());
+    let pick = images.iter().find(|t| attr(t, "placement").is_some_and(|p| p.eq_ignore_ascii_case("appLogoOverride")));
     let image = pick.and_then(|t| attr(t, "src")).and_then(|src| image_path(&src, aumid)).and_then(|p| data_url(&p));
-    ToastExtra { image, launch }
+    ToastExtra { image, launch, protocol }
 }
 
 /// Extras for these toasts (`(id, aumid)`), read from the database once per toast.
@@ -223,9 +244,9 @@ pub fn activate(aumid: &str, installed: &str, launch: &str) -> SvcResult<()> {
     Ok(())
 }
 
-/// The launch arguments of one toast ("" when unknown).
-pub fn launch_of(id: u32, aumid: &str) -> String {
-    extras(&[(id, aumid.to_string())]).remove(&id).map(|e| e.launch).unwrap_or_default()
+/// What one toast's XML holds (empty when it isn't in the database).
+pub fn extra_of(id: u32, aumid: &str) -> ToastExtra {
+    extras(&[(id, aumid.to_string())]).remove(&id).unwrap_or_default()
 }
 
 #[cfg(test)]
@@ -241,6 +262,12 @@ mod tests {
         assert_eq!(attr(img[0], "src").as_deref(), Some("ms-appdata:///local/ContactPictures/a.png"));
         let p = image_path("ms-appdata:///local/ContactPictures/a.png", "Pkg_abc!App").unwrap();
         assert!(p.ends_with(r"Packages\Pkg_abc\LocalState\ContactPictures\a.png"));
+    }
+
+    #[test]
+    fn decodes_file_urls() {
+        let p = image_path("file:///C%3A%5CUsers%5CJo%C3%A3o%20Silva%5Ca.png", "").unwrap();
+        assert_eq!(p, PathBuf::from(r"C:\Users\João Silva\a.png"));
     }
 
     #[test]

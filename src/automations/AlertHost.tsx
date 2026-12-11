@@ -8,6 +8,8 @@ import { cx } from "../ui/cx";
 import { dismissAlert, useAlerts, type Alert } from "./alerts";
 
 const AUTO_HIDE_MS = 9000;
+/** App notifications go quickly (hovering keeps them). */
+const APP_HIDE_MS = 3000;
 
 /** Only one host renders, even if the shell also mounts one. */
 let owners = 0;
@@ -37,7 +39,7 @@ function Stack({ alerts }: { alerts: Alert[] }) {
     <div
       ref={ref}
       data-sparkdock-panel="alerts"
-      className={cx("pointer-events-auto fixed left-1/2 z-40 flex w-[320px] -translate-x-1/2 max-w-[calc(100vw-24px)] gap-2", edge === "bottom" ? "flex-col-reverse" : "flex-col")}
+      className={cx("pointer-events-auto fixed left-1/2 z-40 flex w-[380px] -translate-x-1/2 max-w-[calc(100vw-24px)] gap-2", edge === "bottom" ? "flex-col-reverse" : "flex-col")}
       style={{ [edge === "bottom" ? "bottom" : "top"]: thickness + POPOVER_GAP }}
       role="status"
       aria-live="polite"
@@ -53,9 +55,9 @@ function Toast({ alert, edge }: { alert: Alert; edge: "top" | "bottom" }) {
   const [hover, setHover] = useState(false);
   useEffect(() => {
     if (alert.sticky || hover) return;
-    const t = setTimeout(() => dismissAlert(alert.id), AUTO_HIDE_MS);
+    const t = setTimeout(() => dismissAlert(alert.id), alert.source ? APP_HIDE_MS : AUTO_HIDE_MS);
     return () => clearTimeout(t);
-  }, [alert.id, alert.sticky, hover]);
+  }, [alert.id, alert.sticky, alert.source, hover]);
   if (alert.source) return <NotificationToast alert={alert} edge={edge} onHover={setHover} />;
   const Icon = alert.icon ?? Bell;
   return (
@@ -113,44 +115,86 @@ export function mountAlertHost(): void {
   else document.addEventListener("DOMContentLoaded", start, { once: true });
 }
 
-/** An app's notification: one rounded card, the app's name, title, text and its buttons. */
+/** "now", "2m", "1h": how long ago the notification came in. */
+function since(at: number, now: number): string {
+  const s = Math.max(0, (now - at) / 1000);
+  if (s < 60) return "now";
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  return `${Math.floor(s / 3600)}h`;
+}
+
+/**
+ * An app's notification, iOS style: a big rounded card with the sender's photo (or the app's
+ * logo), name and text. Clicking it opens the notification; its buttons slide in on hover.
+ */
 function NotificationToast({ alert, edge, onHover }: { alert: Alert; edge: "top" | "bottom"; onHover: (h: boolean) => void }) {
+  const [hover, setHover] = useState(false);
+  const hasActions = Boolean(alert.actions && alert.actions.length > 0);
+  const enter = (h: boolean) => {
+    setHover(h);
+    onHover(h);
+  };
   return (
     <div
-      className={cx("g-panel rounded-[22px] px-4 py-3 text-fg", edge === "bottom" ? "g-pop-up" : "g-pop-down")}
-      onPointerEnter={() => onHover(true)}
-      onPointerLeave={() => onHover(false)}
+      className={cx("g-panel cursor-default rounded-[28px] p-3.5 text-fg", edge === "bottom" ? "g-pop-up" : "g-pop-down")}
+      onPointerEnter={() => enter(true)}
+      onPointerLeave={() => enter(false)}
     >
-      <div className="flex items-center gap-2">
-        <div className="min-w-0 flex-1 truncate text-[11px] font-medium uppercase tracking-wide text-faint">{alert.source}</div>
-        <button type="button" aria-label="Hide" className="g-press -mr-1.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-dim hover:bg-hover hover:text-fg" onClick={() => dismissAlert(alert.id)}>
-          <X size={13} />
-        </button>
-      </div>
-      <div className="mt-0.5 flex items-start gap-3">
-        {alert.image && <img src={alert.image} alt="" draggable={false} className="mt-0.5 h-10 w-10 shrink-0 rounded-full object-cover" />}
+      <div
+        role={alert.open ? "button" : undefined}
+        tabIndex={alert.open ? 0 : undefined}
+        className="flex items-center gap-3"
+        onClick={() => {
+          if (!alert.open) return;
+          dismissAlert(alert.id);
+          alert.open();
+        }}
+      >
+        <Avatar image={alert.image} logo={alert.logo} name={alert.source ?? ""} />
         <div className="min-w-0 flex-1">
-          <div className="text-[13.5px] leading-snug font-semibold">{alert.title}</div>
-          {alert.body && <div className="mt-0.5 line-clamp-3 text-[12.5px] leading-snug whitespace-pre-line text-dim">{alert.body}</div>}
+          <div className="flex items-baseline gap-2">
+            <div className="min-w-0 flex-1 truncate text-[15px] leading-tight font-semibold">{alert.title}</div>
+            <div className="shrink-0 text-[12px] text-faint">{since(alert.at, Date.now())}</div>
+          </div>
+          {alert.body && <div className="mt-0.5 line-clamp-2 text-[14px] leading-snug whitespace-pre-line text-dim">{alert.body}</div>}
         </div>
       </div>
-      {alert.actions && alert.actions.length > 0 && (
-        <div className="mt-2.5 flex gap-1.5">
-          {alert.actions.map((act) => (
-            <button
-              key={act.label}
-              type="button"
-              className={cx("g-press h-7 flex-1 rounded-full px-3 text-[12px] font-medium", act.primary ? "bg-accent text-on-accent hover:brightness-110" : "bg-input text-fg hover:bg-hover")}
-              onClick={() => {
-                dismissAlert(alert.id);
-                act.run();
-              }}
-            >
-              {act.label}
-            </button>
-          ))}
+      {hasActions && (
+        <div className={cx("grid transition-[grid-template-rows,opacity] duration-200 ease-out", hover ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
+          <div className="overflow-hidden">
+            <div className="flex gap-2 pt-3">
+              {alert.actions!.map((act) => (
+                <button
+                  key={act.label}
+                  type="button"
+                  tabIndex={hover ? 0 : -1}
+                  className={cx("g-press h-9 flex-1 rounded-full px-3 text-[13px] font-semibold", act.primary ? "bg-accent text-on-accent hover:brightness-110" : "bg-input text-fg hover:bg-hover")}
+                  onClick={() => {
+                    dismissAlert(alert.id);
+                    act.run();
+                  }}
+                >
+                  {act.label}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       )}
     </div>
   );
+}
+
+/** The sender's photo with the app's logo in the corner, or the app's logo on its own. */
+function Avatar({ image, logo, name }: { image?: string; logo?: string; name: string }) {
+  if (image) {
+    return (
+      <div className="relative h-12 w-12 shrink-0">
+        <img src={image} alt="" draggable={false} className="h-12 w-12 rounded-full object-cover" />
+        {logo && <img src={logo} alt="" draggable={false} className="absolute -right-1 -bottom-1 h-5 w-5 rounded-md object-contain drop-shadow" />}
+      </div>
+    );
+  }
+  if (logo) return <img src={logo} alt="" draggable={false} className="h-12 w-12 shrink-0 rounded-[14px] object-contain" />;
+  return <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-accent/15 text-[18px] font-semibold text-accent">{name.slice(0, 1).toUpperCase()}</div>;
 }

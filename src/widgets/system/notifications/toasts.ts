@@ -6,7 +6,7 @@
 import { call, on } from "../../../core/backend";
 import { getStored, setStored, subscribeKey } from "../../../core/store";
 import { notify } from "../../../automations";
-import { isWhatsApp, openNotification, type NotificationList } from "./types";
+import { appKey, isWhatsApp, openNotification, type NotificationList } from "./types";
 
 export const TOASTS_KEY = "system.notificationToasts";
 
@@ -34,7 +34,7 @@ function applyBanners() {
 }
 
 /** At most this many toasts for one batch (a burst after waking the PC). */
-const MAX_PER_BATCH = 3;
+const MAX_PER_BATCH = 2;
 
 let stop: (() => void) | null = null;
 
@@ -58,6 +58,8 @@ function listen(): () => void {
         title: n.title || n.appName,
         body: n.body || undefined,
         image: n.image ?? undefined,
+        logo: list.icons[appKey(n)],
+        open: () => void openNotification(n),
         key: `notification:${n.id}`,
         actions: [
           // WhatsApp: Reply opens that chat, ready to type.
