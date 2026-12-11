@@ -1,6 +1,3 @@
-    // "Only when maximised": the screen whose front window is an ordinary maximised window.
-    let maximized_monitor =
-        if desktop || info.is_shell() || start_open || !is_maximized(front) { String::new() } else { monitors::id_for_window(front) };
 //! Watches the rest of the desktop, event-driven (WinEvent hooks, no polling):
 //! - the foreground window: full-screen apps (each dock hides only for its own screen), the
 //!   Start menu (brings an auto-hidden dock up with it), the desktop ("show on desktop");
@@ -325,6 +322,9 @@ fn check_now() {
     let desktop = front.is_invalid() || info.is_desktop();
     let front_full: Option<String> =
         if info.is_desktop() || info.is_shell() || start_open { None } else { covers_its_monitor(front) };
+    // "Only when maximised": the screen whose front window is an ordinary maximised window.
+    let maximized_monitor =
+        if desktop || info.is_shell() || start_open || !is_maximized(front) { String::new() } else { monitors::id_for_window(front) };
 
     let mut result: Vec<(String, isize)> = Vec::new();
     let mut watched: Vec<isize> = Vec::new();

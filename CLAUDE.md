@@ -8,10 +8,10 @@ Icons: `lucide-react`; brand glyphs: `simple-icons` (import single icons, e.g. `
 
 ## Hard rules
 
-- **Never compile Rust locally** (no cargo build/check/test/clippy, no tauri dev/build). Rust is
-  checked on GitHub Actions (`check.yml`, `build.yml`, manual triggers, the lead runs them).
-  `cargo fetch --target x86_64-pc-windows-msvc` is fine (download only).
-- Because nothing compiles locally, **look up every signature** in `~/.cargo/registry/src/*/`
+- **Compile Rust locally after every Rust change**: `cargo check` in `src-tauri` (cargo lives in
+  `~/.cargo/bin`). The owner runs `npm run tauri dev`, so a Rust error stops their running app.
+  GitHub Actions (`check.yml`, `build.yml`) still builds the installers.
+- **Look up every signature** in `~/.cargo/registry/src/*/`
   (`windows-0.62.2`, `tauri-2.12.5`, ...). The `windows` crate must stay on Tauri's version (0.62).
   Its traps: many params are `Option<HWND>`; most functions return `windows::core::Result`;
   `BOOL` lives in `windows::core` (`.as_bool()`); `Option<*mut T>` params need
