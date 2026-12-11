@@ -1,0 +1,284 @@
+//! SparkDock's own notification centre: every toast the Windows notification centre holds, read
+//! through UserNotificationListener (the same permission the WhatsApp tile uses), plus removing
+//! one toast, one app's toasts or all of them. Toast buttons can't be pressed from here (Windows
+//! offers no way); the UI opens or focuses the sending app instead.
+
+use std::collections::HashMap;
+use std::sync::Mutex;
+
+use base64::Engine;
+use serde::{Deserialize, Serialize};
+use windows::Foundation::Size;
+use windows::Storage::Streams::DataReader;
+use windows::UI::Notifications::Management::{UserNotificationListener, UserNotificationListenerAccessStatus};
+use windows::UI::Notifications::{KnownNotificationBindings, NotificationKinds, UserNotification};
+
+use crate::error::{SvcError, SvcResult};
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationItem {
+    pub id: u32,
+    /// "WhatsApp", "Outlook".
+    pub app_name: String,
+    /// The sender's AppUserModelID (matches windows and pins), "" when Windows doesn't say.
+    pub aumid: String,
+    pub title: String,
+    /// The remaining text lines joined with newlines.
+    pub body: String,
+    /// Unix ms.
+    pub at: i64,
+}
+
+#[derive(Serialize, Clone, Debug, Default, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct NotificationList {
+    /// "allowed", "denied", "unspecified" (never asked) or "unavailable".
+    pub access: String,
+    pub message: Option<String>,
+    /// Newest first.
+    pub items: Vec<NotificationItem>,
+    /// aumid (or app name when there is none) -> PNG data URL of the app's logo.
+    pub icons: HashMap<String, String>,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RemoveArgs {
+    pub id: u32,
+}
+
+#[derive(Deserialize, Default)]
+#[serde(rename_all = "camelCase", default)]
+pub struct ClearArgs {
+    /// Only this app's toasts (matched on aumid, or app name when aumid is empty). None = all.
+    pub aumid: Option<String>,
+    pub app_name: Option<String>,
+}
+
+const UNAVAILABLE: &str = "Windows on this PC won't share notifications with SparkDock.";
+const DENIED: &str = "SparkDock isn't allowed to read notifications. Allow it in Settings > Privacy & security > Notifications.";
+const ASK: &str = "Allow access so SparkDock can show your notifications here.";
+const MAX_ITEMS: u32 = 200;
+const ICON_PX: f32 = 32.0;
+const MAX_ICON_BYTES: u64 = 256 * 1024;
+
+/// App key -> logo data URL (None = Windows had no logo). Logos don't change while we run.
+static ICONS: Mutex<Option<HashMap<String, Option<String>>>> = Mutex::new(None);
+
+fn with_access(access: &str, message: &str) -> NotificationList {
+    NotificationList { access: access.to_string(), message: Some(message.to_string()), ..Default::default() }
+}
+
+fn access_name(s: UserNotificationListenerAccessStatus) -> &'static str {
+    if s == UserNotificationListenerAccessStatus::Allowed {
+        "allowed"
+    } else if s == UserNotificationListenerAccessStatus::Denied {
+        "denied"
+    } else {
+        "unspecified"
+    }
+}
+
+/// 100-ns ticks since 1601 -> unix ms.
+fn to_unix_ms(ticks: i64) -> i64 {
+    (ticks - 116_444_736_000_000_000) / 10_000
+}
+
+fn listener() -> Result<UserNotificationListener, NotificationList> {
+    let l = UserNotificationListener::Current().map_err(|_| with_access("unavailable", UNAVAILABLE))?;
+    let access = l.GetAccessStatus().map_err(|_| with_access("unavailable", UNAVAILABLE))?;
+    if access != UserNotificationListenerAccessStatus::Allowed {
+        let name = access_name(access);
+        return Err(with_access(name, if name == "denied" { DENIED } else { ASK }));
+    }
+    Ok(l)
+}
+
+fn texts(n: &UserNotification) -> Vec<String> {
+    let mut out = Vec::new();
+    let Ok(notification) = n.Notification() else { return out };
+    let Ok(visual) = notification.Visual() else { return out };
+    let Ok(template) = KnownNotificationBindings::ToastGeneric() else { return out };
+    let Ok(binding) = visual.GetBinding(&template) else { return out };
+    let Ok(elements) = binding.GetTextElements() else { return out };
+    let size = elements.Size().unwrap_or(0);
+    for i in 0..size.min(8) {
+        if let Ok(el) = elements.GetAt(i) {
+            if let Ok(t) = el.Text() {
+                let s = t.to_string().trim().to_string();
+                if !s.is_empty() {
+                    out.push(s);
+                }
+            }
+        }
+    }
+    out
+}
+
+fn app_key(aumid: &str, name: &str) -> String {
+    if aumid.is_empty() {
+        name.to_lowercase()
+    } else {
+        aumid.to_lowercase()
+    }
+}
+
+fn logo(n: &UserNotification) -> Option<String> {
+    let display = n.AppInfo().ok()?.DisplayInfo().ok()?;
+    let stream = display.GetLogo(Size { Width: ICON_PX, Height: ICON_PX }).ok()?.OpenReadAsync().ok()?.join().ok()?;
+    let size = stream.Size().ok()?;
+    if size == 0 || size > MAX_ICON_BYTES {
+        return None;
+    }
+    let reader = DataReader::CreateDataReader(&stream).ok()?;
+    let loaded = reader.LoadAsync(size as u32).ok()?.join().ok()?;
+    let mut buf = vec![0u8; loaded as usize];
+    reader.ReadBytes(&mut buf).ok()?;
+    let mime = if buf.starts_with(&[0x89, b'P', b'N', b'G']) {
+        "image/png"
+    } else if buf.starts_with(&[0xFF, 0xD8]) {
+        "image/jpeg"
+    } else {
+        return None;
+    };
+    Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&buf)))
+}
+
+fn icon_for(key: &str, n: &UserNotification) -> Option<String> {
+    {
+        let g = ICONS.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some(found) = g.as_ref().and_then(|m| m.get(key)) {
+            return found.clone();
+        }
+    }
+    let url = logo(n);
+    let mut g = ICONS.lock().unwrap_or_else(|p| p.into_inner());
+    let map = g.get_or_insert_with(HashMap::new);
+    if map.len() > 300 {
+        map.clear();
+    }
+    map.insert(key.to_string(), url.clone());
+    url
+}
+
+fn read_all(l: &UserNotificationListener) -> SvcResult<Vec<UserNotification>> {
+    let list = l
+        .GetNotificationsAsync(NotificationKinds::Toast)
+        .and_then(|op| op.join())
+        .map_err(|_| SvcError::Unsupported(UNAVAILABLE.to_string()))?;
+    let size = list.Size().unwrap_or(0).min(MAX_ITEMS);
+    let mut out = Vec::new();
+    for i in 0..size {
+        if let Ok(n) = list.GetAt(i) {
+            out.push(n);
+        }
+    }
+    Ok(out)
+}
+
+fn describe(n: &UserNotification) -> NotificationItem {
+    let info = n.AppInfo().ok();
+    let app_name = info
+        .as_ref()
+        .and_then(|a| a.DisplayInfo().ok())
+        .and_then(|d| d.DisplayName().ok())
+        .map(|h| h.to_string())
+        .unwrap_or_default();
+    let aumid = info.as_ref().and_then(|a| a.AppUserModelId().ok()).map(|h| h.to_string()).unwrap_or_default();
+    let mut lines = texts(n);
+    let title = if lines.is_empty() { String::new() } else { lines.remove(0) };
+    NotificationItem {
+        id: n.Id().unwrap_or(0),
+        app_name: if app_name.is_empty() { "App".to_string() } else { app_name },
+        aumid,
+        title,
+        body: lines.join("\n"),
+        at: n.CreationTime().map(|t| to_unix_ms(t.UniversalTime)).unwrap_or(0),
+    }
+}
+
+pub fn list() -> SvcResult<NotificationList> {
+    let l = match listener() {
+        Ok(l) => l,
+        Err(state) => return Ok(state),
+    };
+    // Unpackaged apps may be refused here even when the status said "allowed": degrade quietly.
+    let all = match read_all(&l) {
+        Ok(v) => v,
+        Err(_) => return Ok(with_access("unavailable", UNAVAILABLE)),
+    };
+    let mut items = Vec::new();
+    let mut icons = HashMap::new();
+    for n in &all {
+        let item = describe(n);
+        let key = app_key(&item.aumid, &item.app_name);
+        if !icons.contains_key(&key) {
+            if let Some(url) = icon_for(&key, n) {
+                icons.insert(key, url);
+            }
+        }
+        items.push(item);
+    }
+    items.sort_by(|a, b| b.at.cmp(&a.at));
+    Ok(NotificationList { access: "allowed".to_string(), message: None, items, icons })
+}
+
+pub fn remove(a: RemoveArgs) -> SvcResult<NotificationList> {
+    let l = listener().map_err(|s| SvcError::Denied(s.message.unwrap_or_default()))?;
+    l.RemoveNotification(a.id).map_err(|e| SvcError::Internal(format!("could not remove the notification: {e}")))?;
+    list()
+}
+
+pub fn clear(a: ClearArgs) -> SvcResult<NotificationList> {
+    let l = listener().map_err(|s| SvcError::Denied(s.message.unwrap_or_default()))?;
+    let aumid = a.aumid.unwrap_or_default().to_lowercase();
+    let name = a.app_name.unwrap_or_default().to_lowercase();
+    if aumid.is_empty() && name.is_empty() {
+        l.ClearNotifications().map_err(|e| SvcError::Internal(format!("could not clear notifications: {e}")))?;
+        return list();
+    }
+    let key = if aumid.is_empty() { name } else { aumid };
+    for n in read_all(&l)? {
+        let item = describe(&n);
+        if app_key(&item.aumid, &item.app_name) == key {
+            let _ = l.RemoveNotification(item.id);
+        }
+    }
+    list()
+}
+
+/// How long the consent prompt may stay unanswered (it may never appear for an unpackaged app).
+const ASK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(45);
+
+pub fn request_access() -> SvcResult<NotificationList> {
+    let l = match UserNotificationListener::Current() {
+        Ok(l) => l,
+        Err(_) => return Ok(with_access("unavailable", UNAVAILABLE)),
+    };
+    let op = match l.RequestAccessAsync() {
+        Ok(op) => op,
+        Err(_) => return Ok(with_access("unavailable", UNAVAILABLE)),
+    };
+    // Poll instead of join(): join() waits forever if the prompt is never answered.
+    let deadline = std::time::Instant::now() + ASK_TIMEOUT;
+    loop {
+        let started = op.Status().map(|s| s.0 == 0).unwrap_or(false);
+        if !started {
+            break;
+        }
+        if std::time::Instant::now() >= deadline {
+            let _ = op.Cancel();
+            return list();
+        }
+        std::thread::sleep(std::time::Duration::from_millis(200));
+    }
+    match op.GetResults() {
+        Ok(s) if s == UserNotificationListenerAccessStatus::Allowed => list(),
+        Ok(s) => {
+            let name = access_name(s);
+            Ok(with_access(name, if name == "denied" { DENIED } else { ASK }))
+        }
+        Err(_) => Ok(with_access("unavailable", UNAVAILABLE)),
+    }
+}

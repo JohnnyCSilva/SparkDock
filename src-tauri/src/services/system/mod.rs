@@ -41,6 +41,8 @@ mod memory;
 #[cfg(windows)]
 mod network;
 #[cfg(windows)]
+mod notifications;
+#[cfg(windows)]
 mod procs;
 #[cfg(windows)]
 mod radios;
@@ -107,6 +109,11 @@ fn register_windows(reg: &mut Registrar) {
     reg.add_blocking("system", "tray_click", |_app: AppHandle, a: tray::ClickArgs| tray::click(a));
     reg.add_blocking("system", "tray_overflow", |_app: AppHandle, _: NoArgs| tray::open_overflow());
     reg.add_blocking("system", "notifications_toggle", |_app: AppHandle, _: NoArgs| shell_actions::toggle_notifications());
+    reg.poller("system", "notifications", Duration::from_secs(3), |_app: AppHandle| async move { run_blocking(notifications::list).await });
+    reg.add_blocking("system", "notifications_list", |_app: AppHandle, _: NoArgs| notifications::list());
+    reg.add_blocking("system", "notifications_remove", |_app: AppHandle, a: notifications::RemoveArgs| notifications::remove(a));
+    reg.add_blocking("system", "notifications_clear", |_app: AppHandle, a: notifications::ClearArgs| notifications::clear(a));
+    reg.add_blocking("system", "notifications_request_access", |_app: AppHandle, _: NoArgs| notifications::request_access());
     reg.add_blocking("system", "quick_settings_open", |_app: AppHandle, _: NoArgs| shell_actions::open_quick_settings());
     reg.add_blocking("system", "show_desktop", |_app: AppHandle, _: NoArgs| desktop::show_desktop());
     reg.add_blocking("system", "keyboard_state", |_app: AppHandle, _: NoArgs| Ok(shell_actions::keyboard_open()));

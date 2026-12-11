@@ -1,6 +1,7 @@
 /** Browser-preview data for the system slice. Loaded only when there is no Tauri backend. */
 import { mockEmit, mockService, mockTopic } from "../../core/mock";
 import type { CpuInfo, CpuSample } from "./cpu/types";
+import { SAMPLE_LIST, type NotificationList } from "./notifications/types";
 import type {
   Adapter,
   AppUsage,
@@ -317,11 +318,24 @@ mockService("system", {
   tray_click: (a: { hwnd: number; button: string }) => console.info("[mock] tray click", a.hwnd, a.button),
   tray_overflow: () => console.info("[mock] open the tray overflow"),
   notifications_toggle: () => console.info("[mock] Win+N"),
+  notifications_list: () => mockNotifications,
+  notifications_request_access: () => mockNotifications,
+  notifications_remove: ({ id }: { id: number }) => {
+    mockNotifications = { ...mockNotifications, items: mockNotifications.items.filter((n) => n.id !== id) };
+    return mockNotifications;
+  },
+  notifications_clear: ({ aumid, appName }: { aumid?: string; appName?: string } = {}) => {
+    const key = (aumid || appName || "").toLowerCase();
+    mockNotifications = { ...mockNotifications, items: key ? mockNotifications.items.filter((n) => (n.aumid || n.appName).toLowerCase() !== key) : [] };
+    return mockNotifications;
+  },
   quick_settings_open: () => console.info("[mock] Win+A"),
   show_desktop: () => console.info("[mock] Win+D"),
   keyboard_state: () => oskOpen,
   keyboard_toggle: () => (oskOpen = !oskOpen),
 });
 
+let mockNotifications: NotificationList = SAMPLE_LIST;
+mockTopic("system", "notifications", { every: 3000, sample: () => mockNotifications });
 mockTopic("system", "battery", { every: 5000, sample: nextBattery });
 mockTopic("system", "language", { every: 1000, sample: languageState });
