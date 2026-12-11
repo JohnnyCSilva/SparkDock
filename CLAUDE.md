@@ -18,20 +18,20 @@ Icons: `lucide-react`; brand glyphs: `simple-icons` (import single icons, e.g. `
   `Some(&mut x as *mut T)` (no coercion inside `Some`); strings: `w!("...")` or `&HSTRING`.
   Add missing feature flags to `src-tauri/Cargo.toml`. Gate Win32 code with `#[cfg(windows)]`.
 - Prefer simple Rust: owned types, explicit error mapping (`SvcError`), no clever generics.
-- No global installs. Commit locally with plain messages, no trailers. Don't push.
+- No global installs. Commit on `main` with plain messages, no trailers. Push only when the owner asks.
 - Keep it light: no heavy UI libraries, no per-frame work when idle, nothing polls when no tile needs it.
 - Light TS checks only: `npx tsc --noEmit`, `npx vitest run <paths>`, `npx vite build`.
 
 ## Branches and releases
 
-- All work goes on the `development` branch. Test builds are manual runs of `build.yml` on it
-  (`gh workflow run build.yml --ref development`); the installers are the run's
-  `sparkdock-installers` artifact.
-- `main` only moves when a version is released: fast-forward it to the tested `development`
-  commit, then create the release from that commit with the installers of its green build. After
-  the release, update `bucket/sparkdock.json` (version, URL, SHA-256 of the setup exe) on
-  `development` and fast-forward `main` again.
+- All work goes directly on the `main` branch; don't create feature or `development` branches.
+  Test builds are manual runs of `build.yml` on it (`gh workflow run build.yml --ref main`); the
+  installers are the run's `sparkdock-installers` artifact.
+- A release is created from a tested `main` commit with the installers of its green build. After
+  the release, update `bucket/sparkdock.json` (version, URL, SHA-256 of the setup exe) on `main`.
 - Nothing is released from any other branch, and no workflow publishes a release by itself.
+- `upstream` is the original GlintBar repo (candiesdoodle/glintbar, MIT). Keep `LICENSE` and the
+  credit in the README; merge upstream changes only when the owner asks.
 
 ## Layout and ownership (vertical slices)
 
