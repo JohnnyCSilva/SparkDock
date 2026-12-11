@@ -23,6 +23,8 @@
 - Tray: on Windows 11 SparkDock collects the tray icons itself and shows them in a grid.
 - Auto-hide: a new option to hide only while a maximised window is in front, and maximised windows
   now grow to the full screen as soon as the dock stops reserving its strip.
+- Much lighter: about 190 MB instead of 475 MB with a dock on two displays. The dock draws
+  without the GPU, frees memory while nothing is open, and gives a card's space back once it closes.
 - Graphite theme: dark squircle tiles with a soft sheen.
 - Removed: the AI widgets and the AI limit automation.
 
