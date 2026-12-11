@@ -336,6 +336,8 @@ mockService("system", {
   },
   quick_settings_open: () => console.info("[mock] Win+A"),
   show_desktop: () => console.info("[mock] Win+D"),
+  power_status: () => ({ updatesPending: true, canSleep: true, canHibernate: false }),
+  power_action: (a: unknown) => console.info("[mock] power", a),
   keyboard_state: () => oskOpen,
   keyboard_toggle: () => (oskOpen = !oskOpen),
 });

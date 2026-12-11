@@ -68,7 +68,7 @@ function IconButton({ icon, onError }: { icon: TrayIcon; onError: (m: string) =>
   );
 }
 
-function TrayCard(_: CardProps) {
+export function TrayCard(_: CardProps) {
   const list = useService<TrayList>("system", "tray_list", undefined, { refreshMs: 3000 });
   const [error, setError] = useState<string | null>(null);
   const data = list.data;

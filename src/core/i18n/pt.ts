@@ -33,6 +33,7 @@ export const PT_PATTERNS: ReadonlyArray<Pattern> = [
   [/^(.+) net revenue for the past 30 days\.$/, "Receitas líquidas no $1 nos últimos 30 dias."],
   [/^(.+) revenue over 14 days, this week against last\.$/, "Receitas no $1 em 14 dias, esta semana contra a anterior."],
   [/^([A-Za-z -]+): (On|Off)$/, (t, what, state) => `${t(what)}: ${t(state)}`],
+  [/^Volume (\d+)%\. Scroll to adjust\.$/, "Volume $1%. Desloca a roda para ajustar."],
   [/^Version (.+)$/, "Versão $1"],
   [/^(\d+)-hour$/, "$1 horas"],
   [/^Memory: (.+) used out of (.+)$/, "Memória: $1 usados de $2"],
