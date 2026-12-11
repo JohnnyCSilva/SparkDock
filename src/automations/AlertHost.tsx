@@ -56,6 +56,7 @@ function Toast({ alert, edge }: { alert: Alert; edge: "top" | "bottom" }) {
     const t = setTimeout(() => dismissAlert(alert.id), AUTO_HIDE_MS);
     return () => clearTimeout(t);
   }, [alert.id, alert.sticky, hover]);
+  if (alert.source) return <NotificationToast alert={alert} edge={edge} onHover={setHover} />;
   const Icon = alert.icon ?? Bell;
   return (
     <div
@@ -110,4 +111,41 @@ export function mountAlertHost(): void {
   };
   if (document.body) start();
   else document.addEventListener("DOMContentLoaded", start, { once: true });
+}
+
+/** An app's notification: one rounded card, the app's name, title, text and its buttons. */
+function NotificationToast({ alert, edge, onHover }: { alert: Alert; edge: "top" | "bottom"; onHover: (h: boolean) => void }) {
+  return (
+    <div
+      className={cx("g-panel rounded-[22px] px-4 py-3 text-fg", edge === "bottom" ? "g-pop-up" : "g-pop-down")}
+      onPointerEnter={() => onHover(true)}
+      onPointerLeave={() => onHover(false)}
+    >
+      <div className="flex items-center gap-2">
+        <div className="min-w-0 flex-1 truncate text-[11px] font-medium uppercase tracking-wide text-faint">{alert.source}</div>
+        <button type="button" aria-label="Hide" className="g-press -mr-1.5 grid h-6 w-6 shrink-0 place-items-center rounded-full text-dim hover:bg-hover hover:text-fg" onClick={() => dismissAlert(alert.id)}>
+          <X size={13} />
+        </button>
+      </div>
+      <div className="mt-0.5 text-[13.5px] leading-snug font-semibold">{alert.title}</div>
+      {alert.body && <div className="mt-0.5 line-clamp-3 text-[12.5px] leading-snug whitespace-pre-line text-dim">{alert.body}</div>}
+      {alert.actions && alert.actions.length > 0 && (
+        <div className="mt-2.5 flex gap-1.5">
+          {alert.actions.map((act) => (
+            <button
+              key={act.label}
+              type="button"
+              className={cx("g-press h-7 flex-1 rounded-full px-3 text-[12px] font-medium", act.primary ? "bg-accent text-on-accent hover:brightness-110" : "bg-input text-fg hover:bg-hover")}
+              onClick={() => {
+                dismissAlert(alert.id);
+                act.run();
+              }}
+            >
+              {act.label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }

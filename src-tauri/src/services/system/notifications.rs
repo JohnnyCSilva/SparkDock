@@ -230,21 +230,37 @@ pub fn remove(a: RemoveArgs) -> SvcResult<NotificationList> {
     list()
 }
 
+/// Removes every toast `pick` selects. Fails only when none of them could be removed.
+fn remove_where(l: &UserNotificationListener, pick: impl Fn(&NotificationItem) -> bool) -> SvcResult<()> {
+    let mut tried = 0;
+    let mut removed = 0;
+    for n in read_all(l)? {
+        let item = describe(&n);
+        if pick(&item) {
+            tried += 1;
+            if l.RemoveNotification(item.id).is_ok() {
+                removed += 1;
+            }
+        }
+    }
+    if tried > 0 && removed == 0 {
+        return Err(SvcError::Denied("Windows didn't let SparkDock remove these notifications.".into()));
+    }
+    Ok(())
+}
+
 pub fn clear(a: ClearArgs) -> SvcResult<NotificationList> {
     let l = listener().map_err(|s| SvcError::Denied(s.message.unwrap_or_default()))?;
     let aumid = a.aumid.unwrap_or_default().to_lowercase();
     let name = a.app_name.unwrap_or_default().to_lowercase();
     if aumid.is_empty() && name.is_empty() {
-        l.ClearNotifications().map_err(|e| SvcError::Internal(format!("could not clear notifications: {e}")))?;
+        // ClearNotifications() answers "element not found" for apps like SparkDock: remove
+        // them one by one instead.
+        remove_where(&l, |_| true)?;
         return list();
     }
     let key = if aumid.is_empty() { name } else { aumid };
-    for n in read_all(&l)? {
-        let item = describe(&n);
-        if app_key(&item.aumid, &item.app_name) == key {
-            let _ = l.RemoveNotification(item.id);
-        }
-    }
+    remove_where(&l, |item| app_key(&item.aumid, &item.app_name) == key)?;
     list()
 }
 

@@ -27,6 +27,8 @@ export interface AlertInput {
   key?: string;
   /** Never plays a sound. */
   silent?: boolean;
+  /** An app's notification: shown as a plain rounded card with the app's name on top. */
+  source?: string;
 }
 
 export interface Alert extends AlertInput {

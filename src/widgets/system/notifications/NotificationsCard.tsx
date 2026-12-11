@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { BellOff, BellRing, CheckCheck, PanelRightOpen, Settings, ShieldCheck, X } from "lucide-react";
-import { call, useTopic } from "../../../core/backend";
+import { call, useService, useTopic } from "../../../core/backend";
+import { useStored } from "../../../core/store";
 import { relativeTime } from "../../../core/format";
 import { describeError } from "../../../core/http";
 import type { CardProps } from "../../../core/widget";
-import { Button, CardFrame, EmptyState, ErrorState, IconButton, Skeleton, Spinner } from "../../../ui";
+import { Button, CardFrame, EmptyState, ErrorState, IconButton, Section, SettingRow, Skeleton, Spinner, Toggle } from "../../../ui";
+import { TOASTS_KEY } from "./toasts";
 import { groupByApp, openApp, SAMPLE_LIST, type NotificationGroup, type NotificationList } from "./types";
 
 const openWindowsPanel = () => call("system", "notifications_toggle").catch(() => {});
@@ -147,6 +149,27 @@ export function NotificationsCard({ isSample }: CardProps) {
     >
       {body}
       {error && data && <ErrorState className="mt-2" message={error} />}
+      {!isSample && <ToastSettings />}
     </CardFrame>
+  );
+}
+
+/** Show new notifications above the dock, and mute the Windows pop-ups (Do not disturb). */
+function ToastSettings() {
+  const [toasts, setToasts] = useStored<boolean>(TOASTS_KEY, true);
+  const dnd = useService<boolean | null>("system", "dnd_state", undefined, { refreshMs: 6000 });
+  const setDnd = (on: boolean) =>
+    call("system", "toggle_set", { id: "dnd", on })
+      .then(() => dnd.refresh())
+      .catch(() => call("shell", "open", { target: "ms-settings:notifications" }).catch(() => {}));
+  return (
+    <Section title="Pop-ups" className="mt-3 mb-0">
+      <SettingRow label="Show above the dock" description="New notifications pop up as a card over the dock, with Open and Clear.">
+        <Toggle checked={toasts} onChange={setToasts} label="Show above the dock" />
+      </SettingRow>
+      <SettingRow label="Hide Windows pop-ups" description="Turns on Do not disturb. Notifications still arrive here; only Windows' own pop-up is muted.">
+        <Toggle checked={dnd.data === true} disabled={dnd.data === null} onChange={(v) => void setDnd(v)} label="Hide Windows pop-ups" />
+      </SettingRow>
+    </Section>
   );
 }
