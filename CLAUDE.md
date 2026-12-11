@@ -164,6 +164,17 @@ changes (exists, shown, topmost, in place, region covers the bar), repairs it an
   real Windows Server returned). Keep screenshots out of the repo.
 - After an IPC change: `node scripts/check-ipc.mjs`.
 
+## Language (English / Português)
+
+- Write UI text in English as usual. `src/core/i18n` translates the page to PT-PT when the user picks
+  Português (Settings > General > Language, store key `settings.language`, default = Windows'
+  language): a MutationObserver swaps text nodes and title/aria-label/placeholder/alt by exact
+  English match. Add the Portuguese for a new text to the area file in `src/core/i18n/pt/`; texts
+  with values inside go in `PT_PATTERNS` (`src/core/i18n/pt.ts`). Missing entries stay in English.
+- User content (notification text, song titles, to-do text) goes under `translate="no"`.
+- Strings that never reach the DOM (Rust, tray menus) are not translated; use `t()` from
+  `src/core/i18n` for one built in TS. Browser preview: `?lang=pt`.
+
 ## Empty states and sample data
 
 - Hardware or data that isn't there (no battery, no audio device, nothing playing, no sensor) gets

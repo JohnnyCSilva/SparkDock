@@ -153,10 +153,10 @@ function NotificationToast({ alert, edge, onHover }: { alert: Alert; edge: "top"
         <Avatar image={alert.image} logo={alert.logo} name={alert.source ?? ""} />
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
-            <div className="min-w-0 flex-1 truncate text-[15px] leading-tight font-semibold">{alert.title}</div>
+            <div translate="no" className="min-w-0 flex-1 truncate text-[15px] leading-tight font-semibold">{alert.title}</div>
             <div className="shrink-0 text-[12px] text-faint">{since(alert.at, Date.now())}</div>
           </div>
-          {alert.body && <div className="mt-0.5 line-clamp-2 text-[14px] leading-snug whitespace-pre-line text-dim">{alert.body}</div>}
+          {alert.body && <div translate="no" className="mt-0.5 line-clamp-2 text-[14px] leading-snug whitespace-pre-line text-dim">{alert.body}</div>}
         </div>
       </div>
       {hasActions && (

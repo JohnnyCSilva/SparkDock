@@ -36,10 +36,10 @@ function Group({ g, onRemove, onClear }: { g: NotificationGroup; onRemove: (id: 
           >
             <div className="flex items-baseline gap-2">
               {n.image && <img src={n.image} alt="" draggable={false} className="h-5 w-5 shrink-0 self-center rounded-full object-cover" />}
-              <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{n.title || g.appName}</span>
+              <span translate="no" className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{n.title || g.appName}</span>
               <span className="shrink-0 text-[11px] text-faint">{relativeTime(n.at)}</span>
             </div>
-            {n.body && <div className="mt-0.5 line-clamp-3 whitespace-pre-line text-[12px] leading-snug text-dim">{n.body}</div>}
+            {n.body && <div translate="no" className="mt-0.5 line-clamp-3 whitespace-pre-line text-[12px] leading-snug text-dim">{n.body}</div>}
             <button
               type="button"
               aria-label="Dismiss"

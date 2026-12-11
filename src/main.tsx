@@ -8,6 +8,7 @@ import { loadBackground } from "./core/background";
 import { loadMocks } from "./core/mock";
 import { loadWidgets } from "./core/registry";
 import { loadStore } from "./core/store";
+import { startTranslation } from "./core/i18n";
 import { applyDevParams } from "./dock/devParams";
 import { useDock } from "./dock/layout";
 import { installFocusHandling } from "./dock/overlay";
@@ -25,6 +26,8 @@ async function boot() {
   await resetSubscriptions();
   await loadStore();
   if (!isTauri) await applyDevParams();
+  // Portuguese: load the dictionary and translate the page as it renders (src/core/i18n).
+  await startTranslation();
   // Widgets are split per folder: fetch the ones on the dock before the first paint, so the bar
   // comes up complete. Everything else (picker, Settings, cards) loads on first use.
   await loadWidgets(useDock.getState().instances.map((i) => i.widgetId));

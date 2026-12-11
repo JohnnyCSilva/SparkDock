@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Download, FolderOpen, RotateCcw, Upload } from "lucide-react";
 import { call, isTauri, useService } from "../../core/backend";
 import { updateSettings, useSettings } from "../../core/store";
+import { currentLanguage, setLanguage, type Lang } from "../../core/i18n";
 import { DEFAULT_DOCK, useDock } from "../../dock/layout";
 import { Button, Segmented, Toggle } from "../../ui/controls";
 import { ErrorState } from "../../ui/States";
@@ -12,12 +13,38 @@ import { applySettingsFile, exportSettings, parseSettingsFile } from "../transfe
 export function GeneralPage() {
   return (
     <>
+      <LanguageGroup />
       <StartupGroup />
       <ClockGroup />
       <UnitsGroup />
       <LayoutGroup />
       <BackupGroup />
     </>
+  );
+}
+
+/** Português or English; switching reloads the page (src/core/i18n). */
+function LanguageGroup() {
+  const [lang, setLang] = useState<Lang>(currentLanguage);
+  return (
+    <Group title="Language">
+      <Row label="Interface language" description="The language of menus, settings and widgets. SparkDock reloads to apply it.">
+        <span translate="no">
+          <Segmented
+            value={lang}
+            options={[
+              { value: "pt", label: "Português" },
+              { value: "en", label: "English" },
+            ]}
+            onChange={(next) => {
+              if (next === lang) return;
+              setLang(next);
+              void setLanguage(next);
+            }}
+          />
+        </span>
+      </Row>
+    </Group>
   );
 }
 
