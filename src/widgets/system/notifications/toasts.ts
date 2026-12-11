@@ -6,7 +6,7 @@
 import { call, on } from "../../../core/backend";
 import { getStored, setStored, subscribeKey } from "../../../core/store";
 import { notify } from "../../../automations";
-import { openApp, type NotificationList } from "./types";
+import { isWhatsApp, openNotification, type NotificationList } from "./types";
 
 export const TOASTS_KEY = "system.notificationToasts";
 
@@ -57,9 +57,11 @@ function listen(): () => void {
         source: n.appName,
         title: n.title || n.appName,
         body: n.body || undefined,
+        image: n.image ?? undefined,
         key: `notification:${n.id}`,
         actions: [
-          { label: "Open", primary: true, run: () => void openApp(n) },
+          // WhatsApp: Reply opens that chat, ready to type.
+          { label: isWhatsApp(n) ? "Reply" : "Open", primary: true, run: () => void openNotification(n) },
           { label: "Clear", run: () => void call("system", "notifications_remove", { id: n.id }).catch(() => {}) },
         ],
       });

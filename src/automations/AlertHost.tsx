@@ -127,8 +127,13 @@ function NotificationToast({ alert, edge, onHover }: { alert: Alert; edge: "top"
           <X size={13} />
         </button>
       </div>
-      <div className="mt-0.5 text-[13.5px] leading-snug font-semibold">{alert.title}</div>
-      {alert.body && <div className="mt-0.5 line-clamp-3 text-[12.5px] leading-snug whitespace-pre-line text-dim">{alert.body}</div>}
+      <div className="mt-0.5 flex items-start gap-3">
+        {alert.image && <img src={alert.image} alt="" draggable={false} className="mt-0.5 h-10 w-10 shrink-0 rounded-full object-cover" />}
+        <div className="min-w-0 flex-1">
+          <div className="text-[13.5px] leading-snug font-semibold">{alert.title}</div>
+          {alert.body && <div className="mt-0.5 line-clamp-3 text-[12.5px] leading-snug whitespace-pre-line text-dim">{alert.body}</div>}
+        </div>
+      </div>
       {alert.actions && alert.actions.length > 0 && (
         <div className="mt-2.5 flex gap-1.5">
           {alert.actions.map((act) => (

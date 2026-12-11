@@ -1,7 +1,8 @@
 //! SparkDock's own notification centre: every toast the Windows notification centre holds, read
 //! through UserNotificationListener (the same permission the WhatsApp tile uses), plus removing
 //! one toast, one app's toasts or all of them. Toast buttons can't be pressed from here (Windows
-//! offers no way); the UI opens or focuses the sending app instead.
+//! offers no way); opening one goes through the app's toast activator (toastxml.rs), which also
+//! gives the toast's picture.
 
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -28,6 +29,8 @@ pub struct NotificationItem {
     pub body: String,
     /// Unix ms.
     pub at: i64,
+    /// The toast's own picture (e.g. the WhatsApp contact's photo), as a data URL.
+    pub image: Option<String>,
 }
 
 #[derive(Serialize, Clone, Debug, Default, PartialEq)]
@@ -195,6 +198,7 @@ fn describe(n: &UserNotification) -> NotificationItem {
         title,
         body: lines.join("\n"),
         at: n.CreationTime().map(|t| to_unix_ms(t.UniversalTime)).unwrap_or(0),
+        image: None,
     }
 }
 
@@ -221,8 +225,31 @@ pub fn list() -> SvcResult<NotificationList> {
         items.push(item);
     }
     items.sort_by(|a, b| b.at.cmp(&a.at));
+    let wanted: Vec<(u32, String)> = items.iter().map(|i| (i.id, i.aumid.clone())).collect();
+    let mut extras = super::toastxml::extras(&wanted);
+    for item in &mut items {
+        item.image = extras.remove(&item.id).and_then(|e| e.image);
+    }
     super::banners::note(items.iter().map(|i| i.aumid.as_str()));
     Ok(NotificationList { access: "allowed".to_string(), message: None, items, icons })
+}
+
+/// Opens what the toast points at (that chat, that mail) like clicking it in Windows, then
+/// removes it. `unsupported` when the app has no toast activator: the UI opens the app instead.
+pub fn open(a: RemoveArgs) -> SvcResult<NotificationList> {
+    let l = listener().map_err(|s| SvcError::Denied(s.message.unwrap_or_default()))?;
+    let n = l.GetNotification(a.id).map_err(|_| SvcError::NotFound("that notification is gone".into()))?;
+    let info = n.AppInfo().map_err(|_| SvcError::Unsupported("unknown app".into()))?;
+    let aumid = info.AppUserModelId().map(|h| h.to_string()).unwrap_or_default();
+    let installed = info
+        .Package()
+        .and_then(|p| p.InstalledPath())
+        .map(|h| h.to_string())
+        .map_err(|_| SvcError::Unsupported("not a packaged app".into()))?;
+    let launch = super::toastxml::launch_of(a.id, &aumid);
+    super::com::COM.run(std::time::Duration::from_secs(10), move || super::toastxml::activate(&aumid, &installed, &launch))?;
+    let _ = l.RemoveNotification(a.id);
+    list()
 }
 
 pub fn remove(a: RemoveArgs) -> SvcResult<NotificationList> {

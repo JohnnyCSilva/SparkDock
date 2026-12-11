@@ -29,6 +29,8 @@ export interface AlertInput {
   silent?: boolean;
   /** An app's notification: shown as a plain rounded card with the app's name on top. */
   source?: string;
+  /** With `source`: the sender's picture (e.g. a WhatsApp contact), as a URL. */
+  image?: string;
 }
 
 export interface Alert extends AlertInput {

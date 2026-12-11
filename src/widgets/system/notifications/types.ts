@@ -10,6 +10,8 @@ export interface NotificationItem {
   body: string;
   /** Unix ms. */
   at: number;
+  /** The toast's own picture (e.g. the WhatsApp contact's photo), as a data URL. */
+  image?: string | null;
 }
 
 export interface NotificationList {
@@ -53,6 +55,23 @@ interface WindowLite {
   hwnd: number;
   aumid?: string | null;
   appName: string;
+}
+
+/** True for WhatsApp's notifications (they get Reply instead of Open). */
+export function isWhatsApp(n: { aumid: string; appName: string }): boolean {
+  return /whatsapp/i.test(n.aumid || n.appName);
+}
+
+/**
+ * Opens what the notification points at (that chat, that mail) like clicking it in Windows; apps
+ * without a toast activator just come to the front.
+ */
+export async function openNotification(n: NotificationItem): Promise<void> {
+  try {
+    await call("system", "notifications_open", { id: n.id });
+  } catch {
+    await openApp(n);
+  }
 }
 
 /** Brings the sending app to the front, or starts it when none of its windows is open. */

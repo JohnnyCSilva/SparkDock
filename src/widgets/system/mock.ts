@@ -321,6 +321,10 @@ mockService("system", {
   notifications_list: () => mockNotifications,
   notifications_request_access: () => mockNotifications,
   notifications_banners_set: ({ hide }: { hide: boolean }) => hide,
+  notifications_open: ({ id }: { id: number }) => {
+    mockNotifications = { ...mockNotifications, items: mockNotifications.items.filter((n) => n.id !== id) };
+    return mockNotifications;
+  },
   notifications_remove: ({ id }: { id: number }) => {
     mockNotifications = { ...mockNotifications, items: mockNotifications.items.filter((n) => n.id !== id) };
     return mockNotifications;

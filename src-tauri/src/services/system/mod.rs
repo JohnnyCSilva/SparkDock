@@ -51,6 +51,8 @@ mod radios;
 #[cfg(windows)]
 mod shell_actions;
 #[cfg(windows)]
+mod toastxml;
+#[cfg(windows)]
 mod theme;
 #[cfg(windows)]
 mod thermal;
@@ -117,6 +119,7 @@ fn register_windows(reg: &mut Registrar) {
     reg.add_blocking("system", "notifications_list", |_app: AppHandle, _: NoArgs| notifications::list());
     reg.add_blocking("system", "notifications_remove", |_app: AppHandle, a: notifications::RemoveArgs| notifications::remove(a));
     reg.add_blocking("system", "notifications_clear", |_app: AppHandle, a: notifications::ClearArgs| notifications::clear(a));
+    reg.add_blocking("system", "notifications_open", |_app: AppHandle, a: notifications::RemoveArgs| notifications::open(a));
     reg.add_blocking("system", "notifications_banners_set", |_app: AppHandle, a: banners::SetArgs| banners::set(a));
     reg.add_blocking("system", "notifications_request_access", |_app: AppHandle, _: NoArgs| notifications::request_access());
     reg.add_blocking("system", "quick_settings_open", |_app: AppHandle, _: NoArgs| shell_actions::open_quick_settings());

@@ -1,0 +1,251 @@
+//! What UserNotificationListener leaves out of a toast: its picture (e.g. the WhatsApp contact's
+//! photo, `<image placement="appLogoOverride">`) and its `launch` arguments (what the app opens
+//! when the toast is clicked, e.g. that chat). Both come from the toast's XML, which Windows
+//! keeps in %LOCALAPPDATA%\Microsoft\Windows\Notifications\wpndatabase.db (read-only here).
+//!
+//! Opening a toast like Windows does: the app's toast activator (packaged apps declare
+//! `ToastActivatorCLSID` in their manifest) gets `INotificationActivationCallback::Activate`
+//! with the toast's launch arguments.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Mutex;
+use std::time::Duration;
+
+use base64::Engine;
+use rusqlite::types::ValueRef;
+use rusqlite::{Connection, OpenFlags};
+use windows::core::{GUID, HSTRING};
+use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_LOCAL_SERVER};
+use windows::Win32::UI::Notifications::INotificationActivationCallback;
+use windows::Win32::UI::WindowsAndMessaging::{AllowSetForegroundWindow, ASFW_ANY};
+
+use crate::error::{SvcError, SvcResult};
+
+/// What we keep from one toast's XML.
+#[derive(Clone, Default)]
+pub struct ToastExtra {
+    /// PNG/JPEG data URL of the toast's picture.
+    pub image: Option<String>,
+    /// The toast's `launch` arguments ("" when it has none).
+    pub launch: String,
+}
+
+const MAX_IMAGE_BYTES: u64 = 512 * 1024;
+const MAX_CACHE: usize = 300;
+
+/// Toast id -> its extras (None = not in the database).
+static CACHE: Mutex<Option<HashMap<u32, Option<ToastExtra>>>> = Mutex::new(None);
+
+fn db_path() -> Option<PathBuf> {
+    let base = std::env::var_os("LOCALAPPDATA")?;
+    Some(PathBuf::from(base).join(r"Microsoft\Windows\Notifications\wpndatabase.db"))
+}
+
+fn open_db() -> Option<Connection> {
+    let path = db_path()?;
+    let flags = OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
+    let conn = Connection::open_with_flags(path, flags).ok()?;
+    let _ = conn.busy_timeout(Duration::from_millis(300));
+    Some(conn)
+}
+
+fn payload(conn: &Connection, id: u32) -> Option<String> {
+    conn.query_row("SELECT Payload FROM Notification WHERE Id = ?1", [id as i64], |row| {
+        Ok(match row.get_ref(0)? {
+            ValueRef::Blob(b) | ValueRef::Text(b) => Some(String::from_utf8_lossy(b).into_owned()),
+            _ => None,
+        })
+    })
+    .ok()
+    .flatten()
+}
+
+fn unescape(s: &str) -> String {
+    s.replace("&quot;", "\"").replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+}
+
+/// The value of `name="..."` inside one tag's text (`<toast launch="..." ...>`).
+fn attr(tag: &str, name: &str) -> Option<String> {
+    let mut rest = tag;
+    loop {
+        let at = rest.find(name)?;
+        let before = rest[..at].chars().last();
+        let after = &rest[at + name.len()..];
+        let after_trim = after.trim_start();
+        if matches!(before, Some(c) if c.is_whitespace()) && after_trim.starts_with('=') {
+            let value = after_trim[1..].trim_start();
+            let quote = value.chars().next()?;
+            if quote != '"' && quote != '\'' {
+                return None;
+            }
+            let end = value[1..].find(quote)?;
+            return Some(unescape(&value[1..1 + end]));
+        }
+        rest = &after[..];
+    }
+}
+
+/// Every opening tag `<name ...>` in the XML.
+fn tags<'a>(xml: &'a str, name: &str) -> Vec<&'a str> {
+    let open = format!("<{name}");
+    let mut out = Vec::new();
+    let mut rest = xml;
+    while let Some(at) = rest.find(&open) {
+        let tail = &rest[at..];
+        let next = tail[open.len()..].chars().next();
+        let Some(end) = tail.find('>') else { break };
+        if matches!(next, Some(c) if c.is_whitespace() || c == '/' || c == '>') {
+            out.push(&tail[..end]);
+        }
+        rest = &tail[end..];
+    }
+    out
+}
+
+/// "ms-appdata:///local/x.png", "file:///C:/x.png" or "C:\x.png" -> a file path.
+fn image_path(src: &str, aumid: &str) -> Option<PathBuf> {
+    let lower = src.to_ascii_lowercase();
+    let family = aumid.split('!').next().unwrap_or("");
+    let package_dir = |folder: &str, rest: &str| -> Option<PathBuf> {
+        if family.is_empty() {
+            return None;
+        }
+        let base = std::env::var_os("LOCALAPPDATA")?;
+        Some(PathBuf::from(base).join("Packages").join(family).join(folder).join(rest.replace('/', "\\")))
+    };
+    if let Some(rest) = lower.strip_prefix("ms-appdata:///local/") {
+        return package_dir("LocalState", &src[src.len() - rest.len()..]);
+    }
+    if let Some(rest) = lower.strip_prefix("ms-appdata:///roaming/") {
+        return package_dir("RoamingState", &src[src.len() - rest.len()..]);
+    }
+    if let Some(rest) = lower.strip_prefix("ms-appdata:///temp/") {
+        return package_dir("TempState", &src[src.len() - rest.len()..]);
+    }
+    if lower.starts_with("file:///") {
+        let path = src[8..].replace("%20", " ");
+        return Some(PathBuf::from(path.replace('/', "\\")));
+    }
+    if src.len() > 2 && src.as_bytes()[1] == b':' {
+        return Some(PathBuf::from(src));
+    }
+    None
+}
+
+fn data_url(path: &PathBuf) -> Option<String> {
+    let meta = std::fs::metadata(path).ok()?;
+    if meta.len() == 0 || meta.len() > MAX_IMAGE_BYTES {
+        return None;
+    }
+    let bytes = std::fs::read(path).ok()?;
+    let mime = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
+        "image/png"
+    } else if bytes.starts_with(&[0xFF, 0xD8]) {
+        "image/jpeg"
+    } else {
+        return None;
+    };
+    Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)))
+}
+
+fn parse(xml: &str, aumid: &str) -> ToastExtra {
+    let launch = tags(xml, "toast").first().and_then(|t| attr(t, "launch")).unwrap_or_default();
+    let images = tags(xml, "image");
+    // The sender's picture first (appLogoOverride), else a hero/inline picture.
+    let pick = images
+        .iter()
+        .find(|t| attr(t, "placement").is_some_and(|p| p.eq_ignore_ascii_case("appLogoOverride")))
+        .or_else(|| images.first());
+    let image = pick.and_then(|t| attr(t, "src")).and_then(|src| image_path(&src, aumid)).and_then(|p| data_url(&p));
+    ToastExtra { image, launch }
+}
+
+/// Extras for these toasts (`(id, aumid)`), read from the database once per toast.
+pub fn extras(items: &[(u32, String)]) -> HashMap<u32, ToastExtra> {
+    let mut out = HashMap::new();
+    let mut missing = Vec::new();
+    {
+        let g = CACHE.lock().unwrap_or_else(|p| p.into_inner());
+        for (id, aumid) in items {
+            match g.as_ref().and_then(|m| m.get(id)) {
+                Some(Some(e)) => {
+                    out.insert(*id, e.clone());
+                }
+                Some(None) => {}
+                None => missing.push((*id, aumid.clone())),
+            }
+        }
+    }
+    if missing.is_empty() {
+        return out;
+    }
+    let Some(conn) = open_db() else { return out };
+    let mut g = CACHE.lock().unwrap_or_else(|p| p.into_inner());
+    let map = g.get_or_insert_with(HashMap::new);
+    if map.len() > MAX_CACHE {
+        map.clear();
+    }
+    for (id, aumid) in missing {
+        let found = payload(&conn, id).map(|xml| parse(&xml, &aumid));
+        if let Some(e) = &found {
+            out.insert(id, e.clone());
+        }
+        map.insert(id, found);
+    }
+    out
+}
+
+/// The toast activator CLSID a packaged app declares in its manifest.
+fn activator_of(installed: &str) -> Option<GUID> {
+    let manifest = std::fs::read_to_string(PathBuf::from(installed).join("AppxManifest.xml")).ok()?;
+    let at = manifest.find("ToastActivatorCLSID")?;
+    let tag_start = manifest[..at].rfind('<')?;
+    let tag_end = at + manifest[at..].find('>')?;
+    let value = attr(&manifest[tag_start..tag_end], "ToastActivatorCLSID")?;
+    let value = value.trim_matches(|c| c == '{' || c == '}');
+    GUID::try_from(value).ok()
+}
+
+/// Opens what the toast points at (e.g. that WhatsApp chat) through the app's own activator.
+/// Fails with `unsupported` when the app has none; the UI then just opens the app.
+pub fn activate(aumid: &str, installed: &str, launch: &str) -> SvcResult<()> {
+    let clsid = activator_of(installed).ok_or_else(|| SvcError::Unsupported("this app can't be opened at the notification".into()))?;
+    unsafe {
+        // The dock just got the click, so it may hand the foreground on to the app.
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+        let callback: INotificationActivationCallback =
+            CoCreateInstance(&clsid, None, CLSCTX_LOCAL_SERVER).map_err(|e| SvcError::Internal(format!("could not reach the app: {e}")))?;
+        callback
+            .Activate(&HSTRING::from(aumid), &HSTRING::from(launch), &[])
+            .map_err(|e| SvcError::Internal(format!("the app did not open the notification: {e}")))?;
+    }
+    Ok(())
+}
+
+/// The launch arguments of one toast ("" when unknown).
+pub fn launch_of(id: u32, aumid: &str) -> String {
+    extras(&[(id, aumid.to_string())]).remove(&id).map(|e| e.launch).unwrap_or_default()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_launch_and_picture() {
+        let xml = r#"<toast launch="chat?id=1&amp;x=2"><visual><binding template="ToastGeneric"><image placement="appLogoOverride" hint-crop="circle" src="ms-appdata:///local/ContactPictures/a.png"/><text>Ana</text></binding></visual></toast>"#;
+        let t = tags(xml, "toast");
+        assert_eq!(attr(t[0], "launch").as_deref(), Some("chat?id=1&x=2"));
+        let img = tags(xml, "image");
+        assert_eq!(attr(img[0], "src").as_deref(), Some("ms-appdata:///local/ContactPictures/a.png"));
+        let p = image_path("ms-appdata:///local/ContactPictures/a.png", "Pkg_abc!App").unwrap();
+        assert!(p.ends_with(r"Packages\Pkg_abc\LocalState\ContactPictures\a.png"));
+    }
+
+    #[test]
+    fn attr_needs_whole_name() {
+        let tag = r#"<image xsrc="no" src="yes""#;
+        assert_eq!(attr(tag, "src").as_deref(), Some("yes"));
+    }
+}

@@ -7,7 +7,7 @@ import { describeError } from "../../../core/http";
 import type { CardProps } from "../../../core/widget";
 import { Button, CardFrame, EmptyState, ErrorState, IconButton, Section, SettingRow, Skeleton, Spinner, Toggle } from "../../../ui";
 import { HIDE_POPUPS_KEY, TOASTS_KEY } from "./toasts";
-import { groupByApp, openApp, SAMPLE_LIST, type NotificationGroup, type NotificationList } from "./types";
+import { groupByApp, openNotification, SAMPLE_LIST, type NotificationGroup, type NotificationList } from "./types";
 
 const openWindowsPanel = () => call("system", "notifications_toggle").catch(() => {});
 
@@ -32,11 +32,12 @@ function Group({ g, onRemove, onClear }: { g: NotificationGroup; onRemove: (id: 
             role="button"
             tabIndex={0}
             title={`Open ${g.appName}`}
-            onClick={() => void openApp(g)}
-            onKeyDown={(e) => e.key === "Enter" && void openApp(g)}
+            onClick={() => void openNotification(n)}
+            onKeyDown={(e) => e.key === "Enter" && void openNotification(n)}
             className="group relative cursor-default rounded-xl bg-tile px-3 py-2 pr-8 hover:bg-hover"
           >
             <div className="flex items-baseline gap-2">
+              {n.image && <img src={n.image} alt="" draggable={false} className="h-5 w-5 shrink-0 self-center rounded-full object-cover" />}
               <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{n.title || g.appName}</span>
               <span className="shrink-0 text-[11px] text-faint">{relativeTime(n.at)}</span>
             </div>
