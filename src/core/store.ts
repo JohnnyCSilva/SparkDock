@@ -122,7 +122,7 @@ export function createPersistedStore<T extends object>(
 
 // ---- app-wide settings --------------------------------------------------------------------------
 
-export type ThemeId = "black" | "white" | "midnight" | "glass" | "ios-glass" | "clear";
+export type ThemeId = "black" | "white" | "midnight" | "glass" | "ios-glass" | "clear" | "graphite";
 
 export interface Settings {
   theme: ThemeId;

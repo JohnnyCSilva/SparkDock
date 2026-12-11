@@ -1,4 +1,4 @@
-/** The six themes: names for the gallery, light/dark, and the live-glass look of each. */
+/** The themes: names for the gallery, light/dark, and the live-glass look of each. */
 import type { ThemeId } from "../core/store";
 
 /** How the WebGL glass bends and frosts what is behind the dock (CSS px unless noted). */
@@ -42,6 +42,7 @@ export const THEMES: ThemeMeta[] = [
   { id: "glass", name: "Glass", blurb: "See-through glass with refracted edges.", light: false, glass: LIQUID },
   { id: "ios-glass", name: "Frosted Glass", blurb: "Bright frosted glass with a soft blur.", light: true, glass: IOS },
   { id: "midnight", name: "Midnight", blurb: "Glass with a dark tint.", light: false, glass: MIDNIGHT },
+  { id: "graphite", name: "Graphite", blurb: "Dark rounded tiles with a soft sheen and a fine light rim.", light: false, glass: null },
   { id: "black", name: "Black", blurb: "Opaque dark bar, no glass.", light: false, glass: null },
   { id: "white", name: "White", blurb: "Opaque light bar, no glass.", light: true, glass: null },
   { id: "clear", name: "Clear", blurb: "Widgets float with no bar behind them.", light: false, glass: null },

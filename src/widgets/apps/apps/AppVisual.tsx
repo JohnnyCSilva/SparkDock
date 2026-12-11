@@ -80,7 +80,7 @@ export function AppVisual({
     <div
       className={cx(
         "relative grid shrink-0 place-items-center",
-        style === "cards" && "rounded-tile border transition-colors duration-150",
+        style === "cards" && "g-app-card rounded-tile border transition-colors duration-150",
         style === "cards" && (lit ? "border-accent" : "border-line bg-tile hover:bg-tile-hover"),
         style === "icons" && "rounded-[10px] transition-colors duration-150",
         style === "icons" && !lit && "hover:bg-hover",

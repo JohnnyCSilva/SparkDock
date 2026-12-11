@@ -22,7 +22,7 @@ export interface Command {
   args?: unknown;
 }
 
-const THEMES: ThemeId[] = ["black", "white", "midnight", "glass", "ios-glass", "clear"];
+const THEMES: ThemeId[] = ["black", "white", "midnight", "glass", "ios-glass", "clear", "graphite"];
 
 let originalDock: WidgetInstance[] | null = null;
 let batchStart = Date.now();

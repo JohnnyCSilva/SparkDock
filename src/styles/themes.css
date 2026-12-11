@@ -73,6 +73,60 @@
   --g-chart-6: #b794f4;
 }
 
+/* ---- Graphite: dark squircle tiles with a soft top sheen and a fine light rim ---------------- */
+[data-theme="graphite"] {
+  color-scheme: dark;
+  --g-radius-tile: 15px;
+  --g-radius-bar: 24px;
+  --g-radius-card: 22px;
+  --g-bar: rgba(22, 22, 24, 0.72);
+  --g-bar-line: rgba(255, 255, 255, 0.12);
+  --g-bar-blur: blur(30px) saturate(160%);
+  --g-bar-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --g-bar-highlight: rgba(255, 255, 255, 0.1);
+  --g-tile: #1b1b1e;
+  --g-tile-hover: #242428;
+  --g-tile-line: rgba(255, 255, 255, 0.16);
+  --g-tile-highlight: rgba(255, 255, 255, 0.2);
+  --g-tile-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+  --g-card: rgba(24, 24, 27, 0.94);
+  --g-card-line: rgba(255, 255, 255, 0.14);
+  --g-card-blur: blur(30px) saturate(160%);
+  --g-card-shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 2px 8px rgba(0, 0, 0, 0.35);
+  --g-card-highlight: rgba(255, 255, 255, 0.12);
+  --g-menu: rgba(30, 30, 34, 0.97);
+  --g-fg: #f5f5f7;
+  --g-dim: rgba(245, 245, 247, 0.64);
+  --g-faint: rgba(245, 245, 247, 0.4);
+  --g-accent: #0a84ff;
+  --g-on-accent: #ffffff;
+  --g-track: rgba(255, 255, 255, 0.12);
+  --g-hover: rgba(255, 255, 255, 0.08);
+  --g-input: rgba(255, 255, 255, 0.07);
+  --g-input-line: rgba(255, 255, 255, 0.12);
+  --g-good: #30d158;
+  --g-warn: #ff9f0a;
+  --g-bad: #ff453a;
+  --g-chart-2: #64d2ff;
+  --g-chart-3: #ff9f0a;
+  --g-chart-4: #ff375f;
+  --g-chart-5: #30d158;
+  --g-chart-6: #bf5af2;
+}
+/* The sheen: lighter at the top, a touch darker at the bottom, over the tile colour. */
+[data-theme="graphite"] .g-tile,
+[data-theme="graphite"] .g-app-card {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.025) 42%, rgba(0, 0, 0, 0.18) 100%);
+  border-color: rgba(255, 255, 255, 0.16);
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25);
+}
+[data-theme="graphite"] .g-app-card:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
 /* ---- Black: solid, OLED-deep -------------------------------------------------------------- */
 [data-theme="black"] {
   color-scheme: dark;

@@ -23,7 +23,7 @@ describe("colour helpers", () => {
 
 describe("themes", () => {
   it("has the six styles", () => {
-    expect(THEMES.map((t) => t.id).sort()).toEqual(["black", "clear", "glass", "ios-glass", "midnight", "white"]);
+    expect(THEMES.map((t) => t.id).sort()).toEqual(["black", "clear", "glass", "graphite", "ios-glass", "midnight", "white"]);
   });
   it("only glass styles (and frosted Clear) get live glass", () => {
     expect(glassLook("black", "frosted")).toBeNull();
