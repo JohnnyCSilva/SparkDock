@@ -6,6 +6,10 @@
   only, and an older entry that pointed somewhere else is moved to it on the next start.
 - Auto-hide: passing over the dock no longer shows the bar too high for a moment. The window keeps
   the room tile names and window previews need, and gives back only a card's space.
+- Less flicker on the bar when labels, cards and auto-hide come and go.
+- Games and full-screen videos: no notification pop-ups or sounds over them (they stay in the
+  notification centre; a finished timer shows once you leave). A browser that was maximised before
+  going full screen now counts as full screen too.
 
 ## 0.1.7
 

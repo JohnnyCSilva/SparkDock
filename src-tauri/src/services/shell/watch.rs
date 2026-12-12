@@ -21,7 +21,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     IsWindow, IsWindowVisible, IsZoomed, SetWindowsHookExW, UnhookWindowsHookEx, CHILDID_SELF, EVENT_OBJECT_LOCATIONCHANGE,
     EVENT_OBJECT_SHOW, EVENT_SYSTEM_FOREGROUND, GWL_STYLE, HHOOK, KBDLLHOOKSTRUCT, MSLLHOOKSTRUCT, OBJID_WINDOW, WH_KEYBOARD_LL,
     WH_MOUSE_LL, WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS, WM_KEYDOWN, WM_LBUTTONDOWN, WM_MBUTTONDOWN, WM_RBUTTONDOWN,
-    WS_CAPTION, GA_ROOTOWNER,
+    WS_CAPTION, WS_THICKFRAME, GA_ROOTOWNER,
 };
 
 use super::model::Rect;
@@ -278,6 +278,12 @@ fn covers_its_monitor(hwnd: HWND) -> Option<String> {
         return None;
     }
     if zoomed {
+        // A browser that was maximised before going full screen (F11, a video's full-screen
+        // button) stays "zoomed", but drops its sizing border and fits the monitor exactly.
+        let sizing_border = style & WS_THICKFRAME.0 != 0;
+        if !sizing_border && rect == mon.monitor {
+            return Some(mon.id);
+        }
         // A maximised window without a title bar (many Electron and media apps) fills the whole
         // screen whenever nothing reserves space there (auto-hide on, no taskbar on that screen).
         // That is not full screen unless Windows reports an exclusive full-screen app.

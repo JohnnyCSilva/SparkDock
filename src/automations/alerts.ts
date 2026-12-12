@@ -8,6 +8,7 @@ import type { LucideIcon } from "lucide-react";
 import { cancelScheduled, scheduleAt } from "./scheduler";
 import { inQuietHours, quietEndsAt, useAutomations, type AlertKind } from "./settings";
 import { playSound } from "./sounds";
+import { useShell } from "../dock/shell";
 
 export interface AlertAction {
   label: string;
@@ -89,10 +90,23 @@ export function notify(input: AlertInput): string {
     if (end) scheduleAt("alerts.release", end + 1000, releaseHeld);
     return alert.id;
   }
+  // A game or a full-screen video in front: no toast and no sound. App notifications stay in the
+  // notification centre; a sticky alert (a finished timer) waits and shows once it is gone.
+  if (useShell.getState().visibility === "suppressed") {
+    if (alert.sticky) show([alert]);
+    return alert.id;
+  }
   show([alert]);
   sound(alert.kind, alert.silent);
   return alert.id;
 }
+
+// Going full screen clears the toasts on screen, except sticky ones (they show again after).
+useShell.subscribe((s, prev) => {
+  if (s.visibility !== "suppressed" || prev.visibility === "suppressed") return;
+  const { shown } = useAlerts.getState();
+  if (shown.some((a) => !a.sticky)) useAlerts.setState({ shown: shown.filter((a) => a.sticky) });
+});
 
 /** Shows what quiet hours held back (the newest few, plus a count of the rest). */
 export function releaseHeld(): void {

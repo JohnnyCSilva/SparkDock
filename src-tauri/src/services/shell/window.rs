@@ -736,35 +736,10 @@ fn schedule_shrink(label: &str) {
     });
 }
 
-/// Toasts show whatever the dock does: while it is auto-hidden the region adds them to the edge
-/// sliver; under a full-screen app the window, hidden on purpose, is shown with only the toasts
-/// in its region, and hidden again once they are gone. Main thread.
+/// Toasts show while the dock is shown or auto-hidden (the region adds them to the edge sliver).
+/// Under a full-screen app (a game, a video) nothing shows: the window stays hidden. Main thread.
 fn apply_toast(label: &str) {
-    let (raw, vis, toast) = {
-        let s = state();
-        match s.docks.iter().find(|d| d.label == label && !d.closing) {
-            Some(d) => (d.hwnd, d.visibility, d.toast),
-            None => return,
-        }
-    };
-    // Region first, so a full-screen dock never flashes its bar.
     apply_region(label);
-    if raw == 0 || vis != Visibility::Suppressed {
-        return;
-    }
-    let h = hwnd_of(raw);
-    if toast {
-        tracing::info!(%label, "toast over a full-screen app: showing just the toast");
-        sync_toolkit_visible(label, raw);
-        unsafe {
-            let _ = ShowWindow(h, SW_SHOWNOACTIVATE);
-        }
-        set_topmost(h);
-    } else {
-        unsafe {
-            let _ = ShowWindow(h, SW_HIDE);
-        }
-    }
 }
 
 pub fn set_hits(label: &str, rects: Vec<HitRect>, full: bool) {
@@ -1141,7 +1116,7 @@ fn apply_region(label: &str) {
         let wanted: Option<Vec<Rect>> = if dragging || d.hit_full {
             None
         } else {
-            // Toasts stay on screen (and clickable) while the dock itself is hidden.
+            // Toasts stay on screen (and clickable) while the dock is auto-hidden.
             let toasts = || -> Vec<Rect> {
                 if !d.toast {
                     return Vec::new();
@@ -1149,7 +1124,7 @@ fn apply_region(label: &str) {
                 d.hits.iter().filter(|hit| hit.toast).filter_map(|hit| hit_to_window(hit, s.geo.edge, d.scale, w, h)).collect()
             };
             match d.visibility {
-                Visibility::Suppressed => Some(toasts()),
+                Visibility::Suppressed => Some(Vec::new()),
                 Visibility::Autohidden => {
                     let mut list = vec![sliver(s.geo.edge, w, h, SLIVER_PX)];
                     list.extend(toasts());
@@ -1600,13 +1575,10 @@ fn apply_visibility(label: &str, vis: Visibility) {
             let over = state().docks.iter().find(|d| d.label == label).map(|d| d.fullscreen_hwnd).unwrap_or(0);
             tracing::info!(%label, %monitor, over = %watch::describe_window(over), "full-screen app in front: hiding the dock");
             emit("visibility", event.clone());
-            // A toast on screen stays: the region shrinks to it; apply_toast hides the window after.
+            // Nothing shows over a full-screen app, toasts included.
             apply_region(label);
-            let toast = state().docks.iter().find(|d| d.label == label).map(|d| d.toast).unwrap_or(false);
-            if !toast {
-                unsafe {
-                    let _ = ShowWindow(h, SW_HIDE);
-                }
+            unsafe {
+                let _ = ShowWindow(h, SW_HIDE);
             }
         }
     }
