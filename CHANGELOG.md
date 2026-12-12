@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.9
+
+- Controls: a Battery button. Like Volume, its square border fills to the charge (green while
+  charging, amber and red when low); click it for the battery details. Add it with the pencil
+  while the Widgets panel is open.
+
 ## 0.1.8
 
 - Automatic updates: SparkDock downloads new versions in the background and tells you when one

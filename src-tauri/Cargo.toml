@@ -1,6 +1,6 @@
 [package]
 name = "sparkdock"
-version = "0.1.8"
+version = "0.1.9"
 description = "SparkDock - a fast, customizable widget dock for Windows 10 and 11"
 license = "MIT"
 edition = "2021"

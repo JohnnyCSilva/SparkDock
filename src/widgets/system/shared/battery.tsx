@@ -75,7 +75,7 @@ export function Corner({ sample }: { sample: boolean }) {
   return sample ? <SampleBadge className="absolute top-[3px] right-[3px]" /> : null;
 }
 
-function batteryIcon(b: BatteryState): LucideIcon {
+export function batteryIcon(b: BatteryState): LucideIcon {
   if (b.charging) return BatteryCharging;
   const p = b.percent ?? 0;
   if (p >= 80) return BatteryFull;

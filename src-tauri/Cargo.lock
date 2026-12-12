@@ -3757,7 +3757,7 @@ dependencies = [
 
 [[package]]
 name = "sparkdock"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "auto-launch",
  "base64 0.22.1",

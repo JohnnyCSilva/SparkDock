@@ -1,13 +1,14 @@
-import { AppWindow, Bell, Keyboard, LayoutGrid, Lock, Power, Scissors, SunMoon, Volume2, type LucideIcon } from "lucide-react";
+import { AppWindow, BatteryMedium, Bell, Keyboard, LayoutGrid, Lock, Power, Scissors, SunMoon, Volume2, type LucideIcon } from "lucide-react";
 import { create } from "zustand";
 import { ui, useDockUi } from "../../../dock/ui";
 import type { CardProps, WidgetConfig } from "../../../core/widget";
 import { lazyPart } from "../../../core/widget";
 import { ALL_TOGGLES, viewOf, type ToggleId } from "../quick-toggles/toggles";
+import { BatteryCard } from "../shared/battery";
 import type { ToggleState } from "../shared/types";
 
 /** Buttons that open a panel over themselves. */
-export type PanelButton = "volume" | "tray" | "notifications" | "power";
+export type PanelButton = "volume" | "battery" | "tray" | "notifications" | "power";
 /** One-click actions. */
 export type ActionButton = "keyboard" | "theme" | "showDesktop" | "screenshot" | "lock";
 /** Everything the tile can hold: panels, Windows switches (as in Quick Toggles) and actions. */
@@ -34,7 +35,7 @@ export interface ControlsConfig extends WidgetConfig {
   buttons: ControlId[];
 }
 
-export const PANEL_BUTTONS: PanelButton[] = ["volume", "tray", "notifications", "power"];
+export const PANEL_BUTTONS: PanelButton[] = ["volume", "battery", "tray", "notifications", "power"];
 export const ACTION_BUTTONS: ActionButton[] = ["keyboard", "theme", "showDesktop", "screenshot", "lock"];
 export const ALL_CONTROLS: ControlId[] = [...PANEL_BUTTONS, ...ALL_TOGGLES, ...ACTION_BUTTONS];
 export const DEFAULT_BUTTONS: ControlId[] = ["volume", "tray", "notifications", "power"];
@@ -42,6 +43,7 @@ export const MAX_BUTTONS = 10;
 
 const FIXED: Record<PanelButton | ActionButton, { label: string; icon: LucideIcon }> = {
   volume: { label: "Volume", icon: Volume2 },
+  battery: { label: "Battery", icon: BatteryMedium },
   tray: { label: "Tray icons", icon: LayoutGrid },
   notifications: { label: "Notifications", icon: Bell },
   power: { label: "Power", icon: Power },
@@ -80,10 +82,11 @@ export interface PowerStatus {
 export const usePanel = create<{ panel: Panel }>()(() => ({ panel: "volume" }));
 
 /** Each panel keeps the width of the widget it comes from. */
-export const PANEL_WIDTH: Record<Panel, number> = { volume: 330, tray: 236, notifications: 360, power: 236, wifi: 320, bluetooth: 320, customize: 320 };
+export const PANEL_WIDTH: Record<Panel, number> = { volume: 330, battery: 320, tray: 236, notifications: 360, power: 236, wifi: 320, bluetooth: 320, customize: 320 };
 
 export const PANELS: Record<Panel, React.ComponentType<CardProps>> = {
   volume: lazyPart(() => import("../../media/output/OutputCard").then((m) => m.OutputCard)),
+  battery: BatteryCard,
   tray: lazyPart(() => import("../tray").then((m) => m.TrayCard)),
   notifications: lazyPart(() => import("../notifications/NotificationsCard").then((m) => m.NotificationsCard)),
   power: lazyPart(() => import("./PowerMenu").then((m) => m.PowerMenu)),

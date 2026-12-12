@@ -1,4 +1,4 @@
-import { Bell, BellRing, Pencil, Power, SlidersHorizontal, Sun, Moon, type LucideIcon } from "lucide-react";
+import { Bell, BellRing, Pencil, Plug, Power, SlidersHorizontal, Sun, Moon, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode, type WheelEvent } from "react";
 import { call, useService, useTopic } from "../../../core/backend";
 import { defineWidget, type CardProps, type TileProps } from "../../../core/widget";
@@ -9,6 +9,8 @@ import { setVolume, useOptimistic, volumeIcon } from "../../media/volume";
 import { SAMPLE_LIST, type NotificationList } from "../notifications/types";
 import { viewOf, type ToggleId } from "../quick-toggles/toggles";
 import { useToggles } from "../quick-toggles/useToggles";
+import { batteryIcon, batteryTitle, useBatteryView } from "../shared/battery";
+import { batteryColor } from "../shared/format";
 import type { ThemeState, TrayList } from "../shared/types";
 import {
   chosenButtons,
@@ -123,6 +125,8 @@ function ControlButton({ id, ctx, toggles }: { id: ControlId; ctx: Ctx; toggles:
   switch (id) {
     case "volume":
       return <VolumeButton ctx={ctx} />;
+    case "battery":
+      return <BatteryButton ctx={ctx} />;
     case "tray":
       return <TrayButton ctx={ctx} />;
     case "notifications":
@@ -225,6 +229,23 @@ function VolumeButton({ ctx }: { ctx: Ctx }) {
     <Btn ctx={ctx} label={out ? `Volume ${muted ? "muted" : `${vol}%`}. Scroll to adjust.` : "Volume"} onClick={(e) => ctx.open("volume", e)} onWheel={onWheel}>
       <SquareLevel size={ctx.btn} value={muted || !out ? 0 : vol} color={muted ? "var(--g-bad)" : "var(--g-accent)"} />
       <Icon size={ctx.icon} strokeWidth={1.9} className={cx("relative", muted && "text-bad")} />
+    </Btn>
+  );
+}
+
+/** Like Volume: the button's border fills to the charge, coloured as the battery tiles. */
+function BatteryButton({ ctx }: { ctx: Ctx }) {
+  const { b } = useBatteryView(ctx.isSample);
+  if (!b || !b.present) {
+    return <Btn ctx={ctx} label={b ? "No battery: this PC is powered from the wall" : "Battery"} icon={Plug} active={b ? false : undefined} onClick={(e) => ctx.open("battery", e)} />;
+  }
+  const pct = b.percent ?? 0;
+  const Icon = batteryIcon(b);
+  const color = batteryColor(b.percent, b.charging);
+  return (
+    <Btn ctx={ctx} label={batteryTitle(b)} onClick={(e) => ctx.open("battery", e)}>
+      <SquareLevel size={ctx.btn} value={pct} color={color} />
+      <Icon size={ctx.icon} strokeWidth={1.9} className="relative" style={pct <= 15 && !b.charging ? { color } : undefined} />
     </Btn>
   );
 }

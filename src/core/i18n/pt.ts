@@ -34,6 +34,8 @@ export const PT_PATTERNS: ReadonlyArray<Pattern> = [
   [/^(.+) revenue over 14 days, this week against last\.$/, "Receitas no $1 em 14 dias, esta semana contra a anterior."],
   [/^([A-Za-z -]+): (On|Off)$/, (t, what, state) => `${t(what)}: ${t(state)}`],
   [/^Volume (\d+)%\. Scroll to adjust\.$/, "Volume $1%. Desloca a roda para ajustar."],
+  [/^Battery (\S+)% · (.+)$/, (t, pct, state) => `Bateria ${pct}% · ${state.endsWith(" left") ? `restam ${state.slice(0, -5)}` : t(state)}`],
+  [/^((?:\d+h ?)?(?:\d+m)?) left$/, "restam $1"],
   [/^(\d+) of (\d+) buttons$/, "$1 de $2 botões"],
   [/^(\d+) connected$/, (_t, n) => `${n} ${n === "1" ? "ligado" : "ligados"}`],
   [/^Up to (\d+) buttons\. Turn one off to add another\.$/, "Até $1 botões. Desliga um para pôr outro."],
