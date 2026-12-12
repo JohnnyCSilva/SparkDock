@@ -2,6 +2,9 @@
 
 ## 0.1.8
 
+- Automatic updates: SparkDock downloads new versions in the background and tells you when one
+  is ready; Restart and update in Settings > About installs it. Turn it off there too. About also
+  lists what's new in each version.
 - Start with Windows works again: the switch registers the installed SparkDock for your account
   only, and an older entry that pointed somewhere else is moved to it on the next start.
 - Auto-hide: passing over the dock no longer shows the bar too high for a moment. The window keeps

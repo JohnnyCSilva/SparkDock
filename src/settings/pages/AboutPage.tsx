@@ -4,6 +4,7 @@ import iconUrl from "../../../assets/icon.svg";
 import { call, useService } from "../../core/backend";
 import { Button } from "../../ui/controls";
 import { Group, Row } from "../parts";
+import { ChangelogGroup, UpdatesGroup } from "./UpdatesGroup";
 
 interface AppInfo {
   name: string;
@@ -57,6 +58,8 @@ export function AboutPage() {
           </Button>
         </div>
       </div>
+      <UpdatesGroup />
+      <ChangelogGroup />
       <Group title="Files" footer="These folders hold no keys or passwords. Those are stored in Windows Credential Manager.">
         <Row label="Settings and data" description={info.data?.dataDir}>
           <Button size="sm" icon={FolderOpen} onClick={() => call("app", "open_data_dir").catch(() => {})}>

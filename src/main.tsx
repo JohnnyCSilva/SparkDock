@@ -12,6 +12,7 @@ import { startTranslation } from "./core/i18n";
 import { applyDevParams } from "./dock/devParams";
 import { useDock } from "./dock/layout";
 import { installFocusHandling } from "./dock/overlay";
+import { startUpdateAlerts } from "./settings/updates";
 import { detectSmoke } from "./smoke/detect";
 
 async function boot() {
@@ -34,6 +35,7 @@ async function boot() {
   installFocusHandling();
   void loadBackground();
   startAutomations();
+  startUpdateAlerts();
 
   // No browser context menu inside the dock (the dock has its own); text fields keep theirs.
   document.addEventListener("contextmenu", (e) => {

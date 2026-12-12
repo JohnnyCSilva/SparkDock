@@ -8,6 +8,7 @@ use crate::subscriptions;
 
 pub mod app;
 pub mod autostart;
+pub mod update;
 pub mod fs;
 pub mod http;
 pub mod launch;
@@ -42,5 +43,6 @@ pub fn register(reg: &mut Registrar) {
     fs::register(reg);
     launch::register(reg);
     app::register(reg);
+    update::register(reg);
     smoke::register(reg);
 }

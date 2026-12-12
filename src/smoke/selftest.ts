@@ -22,6 +22,7 @@ const SMOKE_KEY = "smoke.selftest";
 export const SAFE: Record<string, ArgsSpec> = {
   "app.autostart_get": {},
   "app.info": {},
+  "app.update_status": {},
   "app.log": { level: "info", message: "smoke self-test" },
   "appearance.glass_state": {},
   "appearance.system_theme": {},
@@ -89,6 +90,9 @@ export const DENY: Record<string, string> = {
   "app.open_logs": "opens an Explorer window",
   "app.quit": "quits the app (the driver quits at the end)",
   "app.relaunch": "restarts the app",
+  "app.update_auto_set": "changes the automatic-updates setting",
+  "app.update_check": "contacts GitHub and downloads an update",
+  "app.update_install": "runs the installer and exits the app",
   "appearance.export_settings": "writes a file outside the smoke folder",
   "appearance.glass_ack": "drives the live glass renderer (the UI does this itself)",
   "appearance.glass_attach": "drives the live glass renderer (the UI does this itself)",

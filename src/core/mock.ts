@@ -202,6 +202,10 @@ mockService("app", {
     lsSet("sparkdock.autostart", enabled);
     return enabled;
   },
+  update_status: () => ({ current: "0.1.8", state: "idle", checkedAt: Date.now() }),
+  update_check: () => ({ current: "0.1.8", state: "idle", checkedAt: Date.now() }),
+  update_install: () => console.info("[mock] install update"),
+  update_auto_set: ({ enabled }: { enabled: boolean }) => enabled,
   open_logs: () => console.info("[mock] open logs"),
   open_data_dir: () => console.info("[mock] open data dir"),
   log: ({ level, message }: { level: string; message: string }) => console.info(`[ui:${level}]`, message),

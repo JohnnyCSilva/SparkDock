@@ -203,4 +203,22 @@ export const SETTINGS: Record<string, string> = {
   "Public domain": "Domínio público",
   "Rust crates (serde, tokio, reqwest, …)": "Crates de Rust (serde, tokio, reqwest, …)",
   "Lucide icons": "Ícones Lucide",
+
+  // About > Updates
+  Updates: "Atualizações",
+  "Automatic updates": "Atualizações automáticas",
+  "Download new versions in the background. They install when you restart SparkDock.": "Descarrega as versões novas em segundo plano. Instalam-se quando reinicias o SparkDock.",
+  "SparkDock asks GitHub for a newer version; nothing about you is sent. Updates are signed and checked before they install.":
+    "O SparkDock pergunta ao GitHub se há uma versão nova; nada sobre ti é enviado. As atualizações são assinadas e verificadas antes de se instalarem.",
+  "Check for updates": "Procurar atualizações",
+  "Restart and update": "Reiniciar e atualizar",
+  "Checking for updates…": "A procurar atualizações…",
+  "Installing the update…": "A instalar a atualização…",
+  "The last check didn't work. SparkDock tries again later.": "A última verificação falhou. O SparkDock tenta outra vez mais tarde.",
+  "This build can't update itself. Download new versions from GitHub.": "Esta versão não se atualiza sozinha. Descarrega as versões novas no GitHub.",
+  "You have the latest version. SparkDock checks every few hours.": "Tens a versão mais recente. O SparkDock verifica de poucas em poucas horas.",
+  "Automatic updates are off.": "As atualizações automáticas estão desligadas.",
+  "What's new": "Novidades",
+  "Restart SparkDock to update. It takes a few seconds.": "Reinicia o SparkDock para atualizar. Demora uns segundos.",
+  Later: "Mais tarde",
 };

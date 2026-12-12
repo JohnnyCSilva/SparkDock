@@ -50,6 +50,8 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _argv, _cwd| {
             services::shell::on_second_instance(app);
         }))
+        // Automatic updates (services/core/update.rs drives it; no JS API is used).
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(registry)
         .invoke_handler(tauri::generate_handler![registry::svc_call])
         .setup(move |app| {

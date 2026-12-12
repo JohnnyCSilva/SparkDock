@@ -35,6 +35,8 @@ rusqlite = { version = "0.43", features = ["bundled"] }
 # online slice: PKCE for OAuth sign-in (both already in the lock via Tauri).
 sha2 = "0.10"
 getrandom = "0.3"
+# Automatic updates from GitHub Releases: see services/core/update.rs. native-tls like reqwest above.
+tauri-plugin-updater = { version = "2", default-features = false, features = ["native-tls", "system-proxy"] }
 
 [target.'cfg(windows)'.dependencies]
 # Must stay on the same version as Tauri's own `windows` dependency (see Cargo.lock) so HWND etc. match.
