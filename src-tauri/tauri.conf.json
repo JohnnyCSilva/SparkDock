@@ -40,7 +40,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNBRkZDN0I5MzA4QzYwQUYKUldTdllJd3d1Y2YvT2tTcjB4V0E4T1JlSTBUcjhCMnU3Nys2MVNzZnBPYmtXRGN4cUxWZzVpek4K",
       "endpoints": ["https://github.com/JohnnyCSilva/SparkDock/releases/latest/download/latest.json"],
       "requireSignedVersion": true,
       "windows": {
