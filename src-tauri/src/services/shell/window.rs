@@ -23,7 +23,10 @@ use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use windows::core::w;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
-use windows::Win32::Graphics::Gdi::{CombineRgn, CreateRectRgn, DeleteObject, GetWindowRgnBox, SetWindowRgn, HGDIOBJ, RGN_OR};
+use windows::Win32::Graphics::Gdi::{
+    CombineRgn, CreateRectRgn, DeleteObject, GetWindowRgn, GetWindowRgnBox, SetWindowRgn, HGDIOBJ, HRGN, NULLREGION, RGN_DIFF,
+    RGN_ERROR, RGN_OR,
+};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
 use windows::Win32::UI::Shell::{
     DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass, ABN_FULLSCREENAPP, ABN_POSCHANGED, ABN_STATECHANGE,
@@ -85,6 +88,9 @@ struct Dock {
     sticky: f64,
     /// CSS px the tallest hover panel has needed: the window never shrinks below it.
     hover_room: f64,
+    /// WebView2 runs at its low memory target (see memory.rs). Normal when a card or menu opens,
+    /// low again with the idle shrink; never switched for a hover label (each switch redraws).
+    mem_low: bool,
     /// When the overlay last became empty (nothing open, no toast); None while something shows.
     overlay_empty_since: Option<Instant>,
     hits: Vec<HitRect>,
@@ -131,6 +137,7 @@ impl Dock {
             toast: false,
             sticky: 0.0,
             hover_room: 0.0,
+            mem_low: true,
             overlay_empty_since: None,
             hits: Vec::new(),
             hit_full: false,
@@ -626,7 +633,7 @@ pub fn set_geometry(geo: DockGeometry) {
 pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool, hover: f64) {
     let h = if height.is_finite() { height.clamp(0.0, 4000.0) } else { 0.0 };
     let hover = if hover.is_finite() { hover.clamp(0.0, h.max(0.0)) } else { 0.0 };
-    let (grow, popover_changed, toast_changed, became_empty) = {
+    let (grow, popover_changed, toast_changed, became_empty, wake) = {
         let mut s = state();
         let d = match s.docks.iter_mut().find(|d| d.label == label) {
             Some(d) => d,
@@ -648,6 +655,11 @@ pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool,
         } else if became_empty {
             d.overlay_empty_since = Some(Instant::now());
         }
+        // A card or menu, not just hover labels (those are exactly the hover height).
+        let wake = open && h > hover + 0.5 && d.mem_low;
+        if wake {
+            d.mem_low = false;
+        }
         let mut grow = false;
         if h > d.sticky + 0.5 {
             d.sticky = h;
@@ -657,17 +669,18 @@ pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool,
             d.sticky = h;
             grow = true;
         }
-        (grow, was_open != open, toast_changed, became_empty)
+        (grow, was_open != open, toast_changed, became_empty, wake)
     };
     if grow {
         let l = label.to_string();
         on_main(move || apply_window_rect(&l, false));
     }
-    if popover_changed {
-        let open_now = state().docks.iter().any(|d| d.label == label && d.popover_open);
+    if wake {
         if let Some(w) = APP.get().and_then(|app| app.get_webview_window(label)) {
-            super::memory::set_low(&w, !open_now);
+            super::memory::set_low(&w, false);
         }
+    }
+    if popover_changed {
         update_visibility(label);
         let any = state().docks.iter().any(|d| d.popover_open);
         on_main(move || watch::set_popover_watch(any));
@@ -690,7 +703,7 @@ const SHRINK_AFTER: Duration = Duration::from_secs(20);
 fn schedule_shrink(label: &str) {
     let waiting = {
         let s = state();
-        s.docks.iter().any(|d| d.label == label && d.sticky > d.hover_room + 0.5 && d.overlay_empty_since.is_some())
+        s.docks.iter().any(|d| d.label == label && (d.sticky > d.hover_room + 0.5 || !d.mem_low) && d.overlay_empty_since.is_some())
     };
     if !waiting {
         return;
@@ -701,10 +714,11 @@ fn schedule_shrink(label: &str) {
         let shrink = {
             let mut s = state();
             match s.docks.iter_mut().find(|d| d.label == l) {
-                Some(d) if d.sticky > d.hover_room + 0.5 && d.overlay <= 0.5 && !d.toast && !d.popover_open => {
+                Some(d) if (d.sticky > d.hover_room + 0.5 || !d.mem_low) && d.overlay <= 0.5 && !d.toast && !d.popover_open => {
                     match d.overlay_empty_since {
                         Some(t) if t.elapsed() >= SHRINK_AFTER => {
                             d.sticky = d.hover_room;
+                            d.mem_low = true;
                             true
                         }
                         _ => false,
@@ -714,6 +728,9 @@ fn schedule_shrink(label: &str) {
             }
         };
         if shrink {
+            if let Some(w) = APP.get().and_then(|app| app.get_webview_window(&l)) {
+                super::memory::set_low(&w, true);
+            }
             on_main(move || apply_window_rect(&l, false));
         }
     });
@@ -1172,9 +1189,19 @@ fn apply_region(label: &str) {
 }
 
 /// None = the whole window. The system owns the region after a successful SetWindowRgn.
+/// Redraws only when the region gains area: a full redraw of the software-drawn WebView on every
+/// change (a hover label, a card closing, auto-hide) showed as a flicker of the whole bar.
 unsafe fn set_region(h: HWND, rects: Option<&[Rect]>) -> bool {
     match rects {
-        None => unsafe { SetWindowRgn(h, None, true) != 0 },
+        // The whole window: it gains area unless it had no region already.
+        None => unsafe {
+            let old = CreateRectRgn(0, 0, 0, 0);
+            let had = old.is_invalid() || GetWindowRgn(h, old) != RGN_ERROR;
+            if !old.is_invalid() {
+                let _ = DeleteObject(HGDIOBJ::from(old));
+            }
+            SetWindowRgn(h, None, had) != 0
+        },
         Some(list) => unsafe {
             let rgn = CreateRectRgn(0, 0, 0, 0);
             if rgn.is_invalid() {
@@ -1187,13 +1214,39 @@ unsafe fn set_region(h: HWND, rects: Option<&[Rect]>) -> bool {
                     let _ = DeleteObject(HGDIOBJ::from(part));
                 }
             }
-            if SetWindowRgn(h, Some(rgn), true) == 0 {
+            let redraw = region_gains(h, rgn);
+            if SetWindowRgn(h, Some(rgn), redraw) == 0 {
                 let _ = DeleteObject(HGDIOBJ::from(rgn));
                 false
             } else {
                 true
             }
         },
+    }
+}
+
+/// True when `new` covers some part the window's current region does not (no region = the whole
+/// window, so nothing is gained). A GDI failure counts as gaining, which redraws as before.
+unsafe fn region_gains(h: HWND, new: HRGN) -> bool {
+    unsafe {
+        let old = CreateRectRgn(0, 0, 0, 0);
+        if old.is_invalid() {
+            return true;
+        }
+        if GetWindowRgn(h, old) == RGN_ERROR {
+            let _ = DeleteObject(HGDIOBJ::from(old));
+            return false;
+        }
+        let diff = CreateRectRgn(0, 0, 0, 0);
+        let gains = if diff.is_invalid() {
+            true
+        } else {
+            let kind = CombineRgn(Some(diff), Some(new), Some(old), RGN_DIFF);
+            let _ = DeleteObject(HGDIOBJ::from(diff));
+            kind != NULLREGION
+        };
+        let _ = DeleteObject(HGDIOBJ::from(old));
+        gains
     }
 }
 
