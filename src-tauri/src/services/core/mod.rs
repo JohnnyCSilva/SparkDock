@@ -7,6 +7,7 @@ use crate::registry::{NoArgs, Registrar};
 use crate::subscriptions;
 
 pub mod app;
+pub mod autostart;
 pub mod fs;
 pub mod http;
 pub mod launch;

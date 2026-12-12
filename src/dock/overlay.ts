@@ -21,6 +21,10 @@ const useOverlay = create<{ heights: Record<string, number> }>()(() => ({ height
 
 /** Toasts take room but neither keep an auto-hidden dock up nor hide under a full-screen app. */
 const TOAST_IDS = new Set(["alerts"]);
+/** Shown on a mere hover (names, labels, window previews). Rust keeps their room in the window, so
+ *  a pass over the dock never grows it (a window that grows shows its old frame for a moment, with
+ *  the bar drawn too high). */
+const HOVER_IDS = new Set(["tile-name", "apps-label", "apps-preview"]);
 
 interface OverlayState {
   height: number;
@@ -28,9 +32,11 @@ interface OverlayState {
   popover: boolean;
   /** Toasts are showing. */
   toast: boolean;
+  /** The tallest hover panel showing (CSS px, 0 = none). */
+  hover: number;
 }
 
-let sent: OverlayState = { height: 0, popover: false, toast: false };
+let sent: OverlayState = { height: 0, popover: false, toast: false, hover: 0 };
 let shrinkTimer: ReturnType<typeof setTimeout> | undefined;
 
 function send(state: OverlayState) {
@@ -44,11 +50,12 @@ useOverlay.subscribe((s) => {
     height: Math.max(0, ...Object.values(s.heights)),
     popover: ids.some((id) => !TOAST_IDS.has(id)),
     toast: ids.some((id) => TOAST_IDS.has(id)),
+    hover: Math.max(0, ...ids.filter((id) => HOVER_IDS.has(id)).map((id) => s.heights[id])),
   };
   // A popover opened or closed: a text field that went away with it gives the keyboard back.
   scheduleFocusCheck();
   clearTimeout(shrinkTimer);
-  if (want.height === sent.height && want.popover === sent.popover && want.toast === sent.toast) return;
+  if (want.height === sent.height && want.popover === sent.popover && want.toast === sent.toast && want.hover === sent.hover) return;
   // Growing or opening goes at once; shrinking and closing wait for the close animation.
   const opens = want.height > sent.height || (want.popover && !sent.popover) || (want.toast && !sent.toast);
   if (opens) send(want);

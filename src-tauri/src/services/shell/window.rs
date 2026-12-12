@@ -5,8 +5,10 @@
 //! Every dock window ("main", plus "dock-..." windows in Displays = All) is the dock strip plus
 //! an overlay area that grows away from the edge for cards and menus. The overlay is sticky: it
 //! grows once and stays while cards are in use, so opening a card never resizes the window (no
-//! flicker). Once nothing has been open for SHRINK_AFTER the window goes back to just the strip,
-//! which frees the large transparent surface WebView2 keeps for it (most of the GPU memory). A window
+//! flicker). Once nothing has been open for SHRINK_AFTER the window goes back to the strip plus the
+//! room hover panels (tile names, window previews) have needed, which frees the large transparent
+//! surface WebView2 keeps for cards. Hover room is never given back: a window that grows shows its
+//! old frame at its new top for a moment, so the bar would jump up and back on a mere pass. A window
 //! region limits drawing and clicks to what the UI reports as visible (the bar, open cards), so
 //! the transparent rest of the window never eats clicks.
 //!
@@ -81,6 +83,8 @@ struct Dock {
     toast: bool,
     /// CSS px the window keeps above the strip (grows, shrinks back when idle: see module docs).
     sticky: f64,
+    /// CSS px the tallest hover panel has needed: the window never shrinks below it.
+    hover_room: f64,
     /// When the overlay last became empty (nothing open, no toast); None while something shows.
     overlay_empty_since: Option<Instant>,
     hits: Vec<HitRect>,
@@ -126,6 +130,7 @@ impl Dock {
             popover_open: false,
             toast: false,
             sticky: 0.0,
+            hover_room: 0.0,
             overlay_empty_since: None,
             hits: Vec::new(),
             hit_full: false,
@@ -618,8 +623,9 @@ pub fn set_geometry(geo: DockGeometry) {
 }
 
 /// `popover`: something interactive is open (None = anything that takes room). `toast`: toasts show.
-pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool) {
+pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool, hover: f64) {
     let h = if height.is_finite() { height.clamp(0.0, 4000.0) } else { 0.0 };
+    let hover = if hover.is_finite() { hover.clamp(0.0, h.max(0.0)) } else { 0.0 };
     let (grow, popover_changed, toast_changed, became_empty) = {
         let mut s = state();
         let d = match s.docks.iter_mut().find(|d| d.label == label) {
@@ -632,6 +638,9 @@ pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool)
         let toast_changed = d.toast != toast;
         d.toast = toast;
         d.overlay = h;
+        if hover > d.hover_room {
+            d.hover_room = hover;
+        }
         let empty_now = h <= 0.5 && !toast;
         let became_empty = empty_now && d.overlay_empty_since.is_none();
         if !empty_now {
@@ -675,12 +684,13 @@ pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool)
 /// How long the overlay must stay empty before the window gives its overlay area back.
 const SHRINK_AFTER: Duration = Duration::from_secs(20);
 
-/// After SHRINK_AFTER with nothing open, shrink the window back to the strip. The next card grows
-/// it again once (one resize), and in between WebView2 frees the big transparent surface.
+/// After SHRINK_AFTER with nothing open, shrink the window back to the strip plus its hover room.
+/// The next card grows it again once (one resize), and in between WebView2 frees the big
+/// transparent surface.
 fn schedule_shrink(label: &str) {
     let waiting = {
         let s = state();
-        s.docks.iter().any(|d| d.label == label && d.sticky > 0.5 && d.overlay_empty_since.is_some())
+        s.docks.iter().any(|d| d.label == label && d.sticky > d.hover_room + 0.5 && d.overlay_empty_since.is_some())
     };
     if !waiting {
         return;
@@ -691,10 +701,10 @@ fn schedule_shrink(label: &str) {
         let shrink = {
             let mut s = state();
             match s.docks.iter_mut().find(|d| d.label == l) {
-                Some(d) if d.sticky > 0.5 && d.overlay <= 0.5 && !d.toast && !d.popover_open => {
+                Some(d) if d.sticky > d.hover_room + 0.5 && d.overlay <= 0.5 && !d.toast && !d.popover_open => {
                     match d.overlay_empty_since {
                         Some(t) if t.elapsed() >= SHRINK_AFTER => {
-                            d.sticky = 0.0;
+                            d.sticky = d.hover_room;
                             true
                         }
                         _ => false,

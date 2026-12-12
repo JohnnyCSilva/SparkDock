@@ -7,7 +7,8 @@ here; the full licence texts ship with each package (node_modules, the Cargo reg
 
 | Component | Licence |
 |---|---|
-| Tauri, tauri-plugin-single-instance, tauri-plugin-autostart, @tauri-apps/api | Apache-2.0 OR MIT |
+| Tauri, tauri-plugin-single-instance, @tauri-apps/api | Apache-2.0 OR MIT |
+| auto-launch | MIT |
 | windows-rs (windows, windows-core, windows-collections) | MIT OR Apache-2.0 |
 | React, React DOM | MIT |
 | zustand | MIT |

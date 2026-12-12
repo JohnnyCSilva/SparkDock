@@ -1,5 +1,12 @@
 # Changelog
 
+## Next
+
+- Start with Windows works again: the switch registers the installed SparkDock for your account
+  only, and an older entry that pointed somewhere else is moved to it on the next start.
+- Auto-hide: passing over the dock no longer shows the bar too high for a moment. The window keeps
+  the room tile names and window previews need, and gives back only a card's space.
+
 ## 0.1.7
 
 - GlintBar is now SparkDock. Settings and saved keys move over by themselves on the first start.

@@ -1,14 +1,13 @@
 //! `app.*`: version info, quit, relaunch, launch at startup, log folder, UI log lines.
 
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager};
-use tauri_plugin_autostart::ManagerExt;
+use tauri::AppHandle;
 
-use crate::error::{SvcError, SvcResult};
+use crate::error::SvcError;
 use crate::logging;
 use crate::paths;
 use crate::registry::{NoArgs, Registrar};
-use crate::services::core::launch;
+use crate::services::core::{autostart, launch};
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -34,9 +33,6 @@ struct LogArgs {
     message: String,
 }
 
-fn autostart_enabled(app: &AppHandle) -> SvcResult<bool> {
-    app.autolaunch().is_enabled().map_err(|e| SvcError::Internal(format!("autostart: {e}")))
-}
 
 pub fn register(reg: &mut Registrar) {
     reg.add("app", "info", |app: AppHandle, _: NoArgs| async move {
@@ -61,13 +57,15 @@ pub fn register(reg: &mut Registrar) {
         app.request_restart();
         Ok::<(), SvcError>(())
     });
-    reg.add_blocking("app", "autostart_get", |app: AppHandle, _: NoArgs| autostart_enabled(&app));
+    reg.add_blocking("app", "autostart_get", |app: AppHandle, _: NoArgs| autostart::enabled(&app));
     reg.add_blocking("app", "autostart_set", |app: AppHandle, a: EnabledArgs| {
         crate::services::core::smoke::guard("app.autostart_set")?;
-        let manager = app.autolaunch();
-        let result = if a.enabled { manager.enable() } else { manager.disable() };
-        result.map_err(|e| SvcError::Internal(format!("autostart: {e}")))?;
-        autostart_enabled(&app)
+        autostart::set(&app, a.enabled)
+    });
+    reg.on_setup(|app: &AppHandle| {
+        let app = app.clone();
+        // Two registry reads; off the main thread so start-up never waits on the registry.
+        std::thread::spawn(move || autostart::repair(&app));
     });
     reg.add_blocking("app", "open_logs", |_app: AppHandle, _: NoArgs| {
         launch::open_target(&paths::logs_dir().to_string_lossy())
