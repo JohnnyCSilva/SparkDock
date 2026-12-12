@@ -1,6 +1,6 @@
 # Changelog
 
-## Next
+## 0.1.8
 
 - Start with Windows works again: the switch registers the installed SparkDock for your account
   only, and an older entry that pointed somewhere else is moved to it on the next start.
