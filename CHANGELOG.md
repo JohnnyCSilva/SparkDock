@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.11
+
+- Apps: Steam shows with its own logo and name (it used to show a plain "S" named Steam Client
+  WebHelper), and its window joins the Steam pin.
+
 ## 0.1.10
 
 - Auto-hide: the dock now comes back only when the pointer touches the screen edge under the
