@@ -68,6 +68,14 @@ export function DockStrip() {
     return registerHit("bar", el, { kind: "bar", pad: 24 });
   }, []);
 
+  // While auto-hidden only the edge under the bar brings it back (Rust clips the window the same way).
+  const [sliverSpan, setSliverSpan] = useState<{ left: number; width: number } | null>(null);
+  useLayoutEffect(() => {
+    if (visibility !== "autohidden") return;
+    const r = barRef.current?.getBoundingClientRect();
+    setSliverSpan(r && r.width > 0 ? { left: r.left, width: r.width } : null);
+  }, [visibility]);
+
   const vars = {
     "--g-radius-tile": `${tileRadius}px`,
     "--g-radius-bar": `${barRadius}px`,
@@ -130,10 +138,11 @@ export function DockStrip() {
         </div>
       </div>
       {visibility === "autohidden" && (
-        // The edge sliver: touching it brings the dock back (in Windows the window region is
-        // just this line while hidden).
+        // The edge sliver under the bar: touching it brings the dock back (in Windows the window
+        // region is just this line while hidden). The rest of the edge does nothing.
         <div
-          className={cx("pointer-events-auto absolute inset-x-0 h-[4px]", edge === "bottom" ? "bottom-0" : "top-0")}
+          className={cx("pointer-events-auto absolute h-[4px]", sliverSpan ? "" : "inset-x-0", edge === "bottom" ? "bottom-0" : "top-0")}
+          style={sliverSpan ? { left: sliverSpan.left, width: sliverSpan.width } : undefined}
           onPointerEnter={() => reportHover(true)}
         />
       )}

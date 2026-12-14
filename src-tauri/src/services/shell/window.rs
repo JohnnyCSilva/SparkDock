@@ -41,7 +41,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 
 use super::model::{
     desired_visibility, edge_for_point, edge_strip, fit_factor, grown_window, hit_to_window, logical_height, plan,
-    sliver, Displays, DockGeometry, Edge, HitRect, PlanMonitor, Rect, TaskbarMode, Visibility, VisibilityInputs,
+    bar_span, sliver, Displays, DockGeometry, Edge, HitRect, PlanMonitor, Rect, TaskbarMode, Visibility, VisibilityInputs,
     MAIN_LABEL,
 };
 use super::monitors::{self, MonitorInfo};
@@ -1126,7 +1126,9 @@ fn apply_region(label: &str) {
             match d.visibility {
                 Visibility::Suppressed => Some(Vec::new()),
                 Visibility::Autohidden => {
-                    let mut list = vec![sliver(s.geo.edge, w, h, SLIVER_PX)];
+                    // Only the edge under the bar brings it back, not the whole screen width.
+                    let span = bar_span(&d.hits, d.scale, w);
+                    let mut list = vec![sliver(s.geo.edge, w, h, SLIVER_PX, span)];
                     list.extend(toasts());
                     Some(list)
                 }

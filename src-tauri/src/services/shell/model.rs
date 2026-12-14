@@ -252,6 +252,10 @@ pub struct HitRect {
     pub far: f64,
     /// A toast (SparkDock notification): stays visible and clickable while the dock is hidden.
     pub toast: bool,
+    /// The dock bar itself: while auto-hidden only the edge under it brings the dock back.
+    pub bar: bool,
+    /// CSS px added on each side of the element (its shadow), left out of the reveal sliver.
+    pub inset: f64,
 }
 
 /// Maps a UI rectangle into window-relative physical pixels (clipped to the window).
@@ -278,11 +282,41 @@ pub fn hit_to_window(hit: &HitRect, edge: Edge, scale: f64, win_w: i32, win_h: i
 }
 
 /// The thin line at the screen edge that stays clickable while the dock is auto-hidden.
-pub fn sliver(edge: Edge, win_w: i32, win_h: i32, px: i32) -> Rect {
+/// `span` = (left, right) in window px: only that stretch of the edge (the bar's width);
+/// None = the whole edge.
+pub fn sliver(edge: Edge, win_w: i32, win_h: i32, px: i32, span: Option<(i32, i32)>) -> Rect {
+    let (left, right) = match span {
+        Some((l, r)) if r > l => (l.max(0), r.min(win_w)),
+        _ => (0, win_w),
+    };
     match edge {
-        Edge::Bottom => Rect { left: 0, top: (win_h - px).max(0), right: win_w, bottom: win_h },
-        Edge::Top => Rect { left: 0, top: 0, right: win_w, bottom: px.min(win_h) },
+        Edge::Bottom => Rect { left, top: (win_h - px).max(0), right, bottom: win_h },
+        Edge::Top => Rect { left, top: 0, right, bottom: px.min(win_h) },
     }
+}
+
+/// The bar's horizontal extent in window px (without its shadow padding), from the UI's hit
+/// rects. None when the UI has not reported a bar.
+pub fn bar_span(hits: &[HitRect], scale: f64, win_w: i32) -> Option<(i32, i32)> {
+    let s = if scale > 0.0 { scale } else { 1.0 };
+    let mut out: Option<(i32, i32)> = None;
+    for h in hits.iter().filter(|h| h.bar) {
+        let inset = if h.inset.is_finite() && h.inset > 0.0 { h.inset } else { 0.0 };
+        let (l, w) = (h.left + inset, h.width - inset * 2.0);
+        if !l.is_finite() || !w.is_finite() || w <= 0.0 {
+            continue;
+        }
+        let left = ((l * s).floor() as i32).max(0);
+        let right = (((l + w) * s).ceil() as i32).min(win_w);
+        if right <= left {
+            continue;
+        }
+        out = Some(match out {
+            Some((a, b)) => (a.min(left), b.max(right)),
+            None => (left, right),
+        });
+    }
+    out
 }
 
 /// How a dock window is showing.
@@ -508,6 +542,18 @@ mod tests {
         assert_eq!(hit_to_window(&h, Edge::Top, 1.0, 1000, 400), Some(Rect::new(10, 0, 110, 50)));
         let bad = HitRect { left: 0.0, width: 0.0, near: 0.0, far: 10.0, ..Default::default() };
         assert_eq!(hit_to_window(&bad, Edge::Top, 1.0, 100, 100), None);
+    }
+
+    #[test]
+    fn reveal_sliver_follows_the_bar() {
+        // A 1000 px bar centred on a 1920 px screen, reported with 24 px of shadow each side.
+        let bar = HitRect { left: 436.0, width: 1048.0, near: 0.0, far: 60.0, bar: true, inset: 24.0, ..Default::default() };
+        let panel = HitRect { left: 0.0, width: 1920.0, near: 0.0, far: 300.0, ..Default::default() };
+        let span = bar_span(&[panel, bar], 1.0, 1920);
+        assert_eq!(span, Some((460, 1460)));
+        assert_eq!(sliver(Edge::Bottom, 1920, 400, 2, span), Rect::new(460, 398, 1460, 400));
+        assert_eq!(bar_span(&[panel], 1.0, 1920), None);
+        assert_eq!(sliver(Edge::Top, 1920, 400, 2, None), Rect::new(0, 0, 1920, 2));
     }
 
     #[test]

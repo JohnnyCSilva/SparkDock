@@ -20,6 +20,10 @@ export interface HitRect {
   far: number;
   /** A toast: Rust keeps it on screen while the dock is hidden. */
   toast?: boolean;
+  /** The dock bar: while auto-hidden only the screen edge under it brings the dock back. */
+  bar?: boolean;
+  /** Px added on each side (shadow), left out of that reveal edge. */
+  inset?: number;
 }
 
 interface Entry {
@@ -52,7 +56,7 @@ export function toHitRect(
 ): HitRect {
   const left = Math.floor(r.left - pad);
   const width = Math.ceil(r.width + pad * 2);
-  if (kind === "bar") return { left, width, near: 0, far: thickness };
+  if (kind === "bar") return { left, width, near: 0, far: thickness, bar: true, inset: pad };
   const nearRaw = edge === "bottom" ? viewportHeight - (r.top + r.height) : r.top;
   const farRaw = edge === "bottom" ? viewportHeight - r.top : r.top + r.height;
   return { left, width, near: Math.max(0, Math.floor(nearRaw - pad)), far: Math.ceil(farRaw + pad) };

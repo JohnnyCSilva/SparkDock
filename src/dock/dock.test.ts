@@ -50,7 +50,7 @@ describe("hit rects", () => {
     expect(toHitRect(r, "panel", 0, "top", 500, 64)).toEqual({ left: 100, width: 200, near: 300, far: 400 });
   });
   it("gives the bar the whole strip height", () => {
-    expect(toHitRect({ left: 10, top: 5, width: 50, height: 40 }, "bar", 0, "bottom", 64, 64)).toEqual({ left: 10, width: 50, near: 0, far: 64 });
+    expect(toHitRect({ left: 10, top: 5, width: 50, height: 40 }, "bar", 0, "bottom", 64, 64)).toEqual({ left: 10, width: 50, near: 0, far: 64, bar: true, inset: 0 });
   });
 });
 

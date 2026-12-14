@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.10
+
+- Auto-hide: the dock now comes back only when the pointer touches the screen edge under the
+  bar, not anywhere along the edge. A full-width bar still uses the whole edge.
+
 ## 0.1.9
 
 - Controls: a Battery button. Like Volume, its square border fills to the charge (green while
