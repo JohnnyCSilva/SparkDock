@@ -145,6 +145,37 @@ pub fn app_id(aumid: Option<&str>, exe: Option<&str>, target: &str) -> String {
     format!("path:{}", target.to_lowercase())
 }
 
+/// Helper programs that own an app's windows, and the program the window really belongs to
+/// (looked for in the helper's folder and the folders above it). Steam's window is drawn by
+/// `steam\bin\cef\cef.win64\steamwebhelper.exe` ("Steam Client WebHelper"), not by steam.exe.
+const HELPER_HOSTS: &[(&str, &str)] = &[("steamwebhelper.exe", "steam.exe")];
+
+/// Where the real program of a helper's window could be, nearest folder first (lowercase).
+/// Empty when `exe` is not a known helper.
+pub fn helper_host_candidates(exe: &str) -> Vec<String> {
+    let lower = exe.to_lowercase().replace('/', "\\");
+    let Some((dir, file)) = lower.rsplit_once('\\') else {
+        return Vec::new();
+    };
+    let Some((_, host)) = HELPER_HOSTS.iter().find(|(helper, _)| *helper == file) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut cur = dir;
+    // A few levels are enough (bin\cef\cef.win64 under the Steam folder); never the drive root.
+    for _ in 0..5 {
+        if cur.is_empty() || cur.ends_with(':') {
+            break;
+        }
+        out.push(format!("{cur}\\{host}"));
+        match cur.rsplit_once('\\') {
+            Some((parent, _)) => cur = parent,
+            None => break,
+        }
+    }
+    out
+}
+
 /// A pin found in the taskbar's own list.
 #[derive(Debug, Clone, PartialEq)]
 pub enum PinRef {
@@ -296,6 +327,16 @@ mod tests {
 
     fn utf16(s: &str) -> Vec<u8> {
         s.encode_utf16().flat_map(|u| u.to_le_bytes()).collect()
+    }
+
+    #[test]
+    fn steam_helper_points_at_steam() {
+        let c = helper_host_candidates(r"C:\Program Files (x86)\Steam\bin\cef\cef.win64\steamwebhelper.exe");
+        assert_eq!(c[0], r"c:\program files (x86)\steam\bin\cef\cef.win64\steam.exe");
+        assert!(c.contains(&r"c:\program files (x86)\steam\steam.exe".to_string()));
+        assert!(!c.iter().any(|p| p == r"c:\steam.exe"));
+        assert!(helper_host_candidates(r"c:\program files (x86)\steam\steam.exe").is_empty());
+        assert!(helper_host_candidates("steamwebhelper.exe").is_empty());
     }
 
     #[test]

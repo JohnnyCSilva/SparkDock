@@ -24,7 +24,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
 };
 
-use super::model::WindowInfo;
+use super::model::{helper_host_candidates, WindowInfo};
 use super::pins::{aumid_name, program_name};
 use super::util::{com_init, prop_string, wide_to_string, PKEY_APP_USER_MODEL_ID};
 use crate::error::{SvcError, SvcResult};
@@ -163,6 +163,14 @@ fn identify(hwnd: HWND, pid: u32, class: &str) -> Ident {
     }
     if aumid.is_none() {
         aumid = process_aumid(real_pid);
+    }
+    // A helper's window (Steam's steamwebhelper.exe) counts as its real program: its icon, its
+    // name, and the same button as that program's pin.
+    if let Some(host) = exe
+        .as_deref()
+        .and_then(|e| helper_host_candidates(e).into_iter().find(|p| std::path::Path::new(p).is_file()))
+    {
+        exe = Some(host);
     }
     let app_name = match (&aumid, &exe) {
         (Some(id), _) => cached_name(&format!("id:{id}"), || {
