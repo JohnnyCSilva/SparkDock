@@ -164,6 +164,16 @@ export function dismissAlert(id: string): void {
   leave((a) => a.id === id);
 }
 
+/** Fill in a late sender photo without replaying the sound or restarting the timer. */
+export function updateAlertImage(key: string, image: string): void {
+  const match = (a: Alert) => a.key === key && !a.leaving && !a.image;
+  const fill = (a: Alert) => match(a) ? { ...a, image } : a;
+  useAlerts.setState((s) => {
+    if (!s.shown.some(match) && !s.held.some(match)) return s;
+    return { shown: s.shown.map(fill), held: s.held.map(fill) };
+  });
+}
+
 export function dismissKey(key: string): void {
   useAlerts.setState((s) => ({ held: s.held.filter((a) => a.key !== key) }));
   leave((a) => a.key === key);

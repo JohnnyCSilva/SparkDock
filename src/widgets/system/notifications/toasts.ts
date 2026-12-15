@@ -8,7 +8,7 @@ import { isMainWindow } from "../../../core/windowLabel";
 import { listenBluetooth } from "./bluetooth";
 import { listenCharging } from "./charging";
 import { getStored, setStored, subscribeKey } from "../../../core/store";
-import { dismissKey, notify } from "../../../automations";
+import { dismissKey, notify, updateAlertImage } from "../../../automations";
 import { isWhatsApp, notificationLogo, openNotification, type NotificationItem, type NotificationList } from "./types";
 
 export const TOASTS_KEY = "system.notificationToasts";
@@ -125,6 +125,11 @@ function listen(): () => void {
   const foreground = watchForeground(() => items);
   const stopList = on<NotificationList>("system", "notifications", (list) => {
     if (!list || list.access !== "allowed") return;
+    for (const n of list.items) {
+      if (n.image && seen?.has(n.id) && items.some((prev) => prev.id === n.id && prev.at === n.at && !prev.image)) {
+        updateAlertImage(`notification:${n.id}`, n.image);
+      }
+    }
     items = list.items;
     const ids = new Set(list.items.map((n) => n.id));
     // Gone from the notification centre (read in the app, opened, cleared): its toast goes too.

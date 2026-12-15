@@ -241,6 +241,10 @@ pub fn list() -> SvcResult<NotificationList> {
     items.sort_by(|a, b| b.at.cmp(&a.at));
     let wanted: Vec<(u32, String)> = items.iter().map(|i| (i.id, i.aumid.clone())).collect();
     let mut extras = super::toastxml::extras(&wanted);
+    // All list callers run on the blocking pool.
+    if extras.values().any(|e| e.needs_photo()) {
+        tauri::async_runtime::block_on(super::toastxml::load_photos(&wanted, &mut extras));
+    }
     for item in &mut items {
         item.image = extras.remove(&item.id).and_then(|e| e.image);
     }

@@ -27,10 +27,19 @@ use crate::error::{SvcError, SvcResult};
 pub struct ToastExtra {
     /// PNG/JPEG/WebP data URL of the toast's picture.
     pub image: Option<String>,
+    // Signed CDN URL, kept out of the webview and logs.
+    remote: Option<reqwest::Url>,
+    retried: bool,
     /// The toast's `launch` arguments ("" when it has none).
     pub launch: String,
     /// `activationType="protocol"`: `launch` is a URI to open (Snipping Tool's `ms-screensketch:`).
     pub protocol: bool,
+}
+
+impl ToastExtra {
+    pub fn needs_photo(&self) -> bool {
+        self.remote.is_some()
+    }
 }
 
 /// "%C3%A3" -> "ã" (UTF-8 percent-encoding, as in `file:///C%3A%5CUsers%5C...`).
@@ -56,8 +65,8 @@ fn percent_decode(s: &str) -> String {
 const MAX_IMAGE_BYTES: u64 = 512 * 1024;
 const MAX_CACHE: usize = 300;
 
-/// Toast id -> its extras (None = not in the database).
-static CACHE: Mutex<Option<HashMap<u32, Option<ToastExtra>>>> = Mutex::new(None);
+/// Toast id -> its extras. A missing row may still be awaiting commit.
+static CACHE: Mutex<Option<HashMap<u32, ToastExtra>>> = Mutex::new(None);
 
 fn db_path() -> Option<PathBuf> {
     let base = std::env::var_os("LOCALAPPDATA")?;
@@ -162,6 +171,10 @@ fn data_url(path: &PathBuf) -> Option<String> {
         return None;
     }
     let bytes = std::fs::read(path).ok()?;
+    image_url(&bytes)
+}
+
+fn image_url(bytes: &[u8]) -> Option<String> {
     let mime = if bytes.starts_with(&[0x89, b'P', b'N', b'G']) {
         "image/png"
     } else if bytes.starts_with(&[0xFF, 0xD8]) {
@@ -171,7 +184,7 @@ fn data_url(path: &PathBuf) -> Option<String> {
     } else {
         return None;
     };
-    Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&bytes)))
+    Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
 fn parse(xml: &str, aumid: &str) -> ToastExtra {
@@ -180,10 +193,85 @@ fn parse(xml: &str, aumid: &str) -> ToastExtra {
     let protocol = attr(toast, "activationType").is_some_and(|t| t.eq_ignore_ascii_case("protocol"));
     // Only the sender's picture (appLogoOverride); hero pictures are big screenshots.
     let images = tags(xml, "image");
-    let image = images.iter()
+    let sources = images.iter()
         .filter(|t| attr(t, "placement").is_some_and(|p| p.eq_ignore_ascii_case("appLogoOverride")))
-        .find_map(|t| data_url(&image_path(&attr(t, "src")?, aumid)?));
-    ToastExtra { image, launch, protocol }
+        .filter_map(|t| attr(t, "src"));
+    let image = sources.clone().find_map(|src| data_url(&image_path(&src, aumid)?));
+    let remote = if image.is_none() {
+        sources.into_iter().find_map(|src| whatsapp_photo(&src, aumid))
+    } else {
+        None
+    };
+    ToastExtra { image, remote, launch, protocol, retried: false }
+}
+
+// Only the packaged WhatsApp app may request a photo from its own CDN.
+fn whatsapp_photo(src: &str, aumid: &str) -> Option<reqwest::Url> {
+    let (family, _) = aumid.split_once('!')?;
+    if !family.eq_ignore_ascii_case("5319275A.WhatsAppDesktop_cv1g1gvanyjgm") {
+        return None;
+    }
+    let url = reqwest::Url::parse(src).ok()?;
+    if url.scheme() != "https" || url.port().is_some() || !url.username().is_empty()
+        || url.password().is_some() || !url.domain()?.ends_with(".whatsapp.net")
+    {
+        return None;
+    }
+    Some(url)
+}
+
+async fn download_photo(url: reqwest::Url) -> Option<String> {
+    static CLIENT: std::sync::OnceLock<Option<reqwest::Client>> = std::sync::OnceLock::new();
+    let client = CLIENT.get_or_init(|| {
+        reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(Duration::from_millis(1500))
+            .build()
+            .ok()
+    }).as_ref()?;
+    let mut response = client.get(url).send().await.ok()?;
+    if !response.status().is_success() {
+        return None;
+    }
+    let mut bytes = Vec::new();
+    while let Some(chunk) = response.chunk().await.ok()? {
+        if bytes.len() + chunk.len() > MAX_IMAGE_BYTES as usize {
+            return None;
+        }
+        bytes.extend_from_slice(&chunk);
+    }
+    image_url(&bytes)
+}
+
+// Fetch a bounded batch, newest first. Never hold the database or cache lock across I/O.
+pub async fn load_photos(items: &[(u32, String)], extras: &mut HashMap<u32, ToastExtra>) {
+    let mut tasks = tokio::task::JoinSet::new();
+    for (id, _) in items {
+        let Some(extra) = extras.get_mut(id) else { continue };
+        let Some(url) = extra.remote.clone() else { continue };
+        let id = *id;
+        tasks.spawn(async move { (id, download_photo(url).await) });
+        if tasks.len() == 4 {
+            break;
+        }
+    }
+    while let Some(result) = tasks.join_next().await {
+        let Ok((id, image)) = result else { continue };
+        if let Some(extra) = extras.get_mut(&id) {
+            // Allow one more poll for transient failures, then keep the icon.
+            if image.is_some() || extra.retried {
+                extra.remote = None;
+            }
+            extra.retried = true;
+            extra.image = image;
+            let mut cache = CACHE.lock().unwrap_or_else(|p| p.into_inner());
+            if let Some(saved) = cache.as_mut().and_then(|map| map.get_mut(&id)) {
+                if saved.image.is_none() {
+                    *saved = extra.clone();
+                }
+            }
+        }
+    }
 }
 
 /// Extras for these toasts (`(id, aumid)`), read from the database once per toast.
@@ -194,10 +282,9 @@ pub fn extras(items: &[(u32, String)]) -> HashMap<u32, ToastExtra> {
         let g = CACHE.lock().unwrap_or_else(|p| p.into_inner());
         for (id, aumid) in items {
             match g.as_ref().and_then(|m| m.get(id)) {
-                Some(Some(e)) => {
+                Some(e) => {
                     out.insert(*id, e.clone());
                 }
-                Some(None) => {}
                 None => missing.push((*id, aumid.clone())),
             }
         }
@@ -213,10 +300,10 @@ pub fn extras(items: &[(u32, String)]) -> HashMap<u32, ToastExtra> {
     }
     for (id, aumid) in missing {
         let found = payload(&conn, id).map(|xml| parse(&xml, &aumid));
-        if let Some(e) = &found {
+        if let Some(e) = found {
             out.insert(id, e.clone());
+            map.insert(id, e);
         }
-        map.insert(id, found);
     }
     out
 }
@@ -279,6 +366,20 @@ mod tests {
     fn decodes_file_urls() {
         let p = image_path("file:///C%3A%5CUsers%5CJo%C3%A3o%20Silva%5Ca.png", "").unwrap();
         assert_eq!(p, PathBuf::from(r"C:\Users\João Silva\a.png"));
+    }
+
+    #[test]
+    fn only_accepts_whatsapp_sender_photos() {
+        let app = "5319275A.WhatsAppDesktop_cv1g1gvanyjgm!App";
+        let xml = r#"<toast><image placement="appLogoOverride" hint-crop="circle" src="https://media-test.cdn.whatsapp.net/a?x=1&amp;y=2"/></toast>"#;
+        assert_eq!(parse(xml, app).remote.unwrap().as_str(), "https://media-test.cdn.whatsapp.net/a?x=1&y=2");
+        assert!(parse(xml, "Other!App").remote.is_none());
+        assert!(parse(&xml.replace("appLogoOverride", "hero"), app).remote.is_none());
+        for bad in ["http://media.whatsapp.net", "https://notwhatsapp.net", "https://cdn.whatsapp.net.example.org",
+                    "https://cdn.whatsapp.net:8443", "https://cdn.whatsapp.net@localhost"] {
+            assert!(whatsapp_photo(bad, app).is_none());
+        }
+        assert!(image_url(b"<html>").is_none());
     }
 
     #[test]

@@ -14,7 +14,7 @@ import { runsBackground } from "../widgets/productivity/shared/env";
 import { mountAlertHost } from "./AlertHost";
 import { startEngine } from "./engine";
 
-export { notify, dismissAlert, dismissKey, useAlerts, type AlertInput, type AlertAction } from "./alerts";
+export { notify, dismissAlert, dismissKey, updateAlertImage, useAlerts, type AlertInput, type AlertAction } from "./alerts";
 export { AlertHost } from "./AlertHost";
 export { AutomationsSettings } from "./AutomationsSettings";
 export { reportAiLimits, reportReviewRequests, type AiLimitSignal, type ReviewRequestSignal } from "./signals";
