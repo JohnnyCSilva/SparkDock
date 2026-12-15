@@ -1,4 +1,5 @@
 import { call } from "../../../core/backend";
+import { siSteam, siWhatsapp } from "simple-icons";
 
 /** Mirrors `NotificationItem` in src-tauri/src/services/system/notifications.rs. */
 export interface NotificationItem {
@@ -43,7 +44,7 @@ export function groupByApp(list: NotificationList): NotificationGroup[] {
     const key = appKey(n);
     let g = groups.get(key);
     if (!g) {
-      g = { key, appName: n.appName, aumid: n.aumid, icon: list.icons[key], items: [] };
+      g = { key, appName: n.appName, aumid: n.aumid, icon: notificationLogo(n, list.icons), items: [] };
       groups.set(key, g);
     }
     g.items.push(n);
@@ -60,6 +61,19 @@ interface WindowLite {
 /** True for WhatsApp's notifications (they get Reply instead of Open). */
 export function isWhatsApp(n: { aumid: string; appName: string }): boolean {
   return /whatsapp/i.test(n.aumid || n.appName);
+}
+
+function badge(path: string, background: string) {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 32 32"><rect x="-4" y="-4" width="32" height="32" rx="8" fill="${background}"/><path fill="white" d="${path}"/></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+const whatsapp = badge(siWhatsapp.path, "#20bd5a");
+const steam = badge(siSteam.path, "#1b354d");
+
+export function notificationLogo(n: NotificationItem, icons: NotificationList["icons"]) {
+  if (isWhatsApp(n)) return whatsapp;
+  return icons[appKey(n)] || (/^steam$/i.test(n.appName) ? steam : undefined);
 }
 
 /**

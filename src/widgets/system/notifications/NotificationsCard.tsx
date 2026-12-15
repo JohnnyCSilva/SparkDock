@@ -35,7 +35,7 @@ function Group({ g, onRemove, onClear }: { g: NotificationGroup; onRemove: (id: 
             className="group relative cursor-default rounded-xl bg-tile px-3 py-2 pr-8 hover:bg-hover"
           >
             <div className="flex items-baseline gap-2">
-              {n.image && <img src={n.image} alt="" draggable={false} className="h-5 w-5 shrink-0 self-center rounded-full object-cover" />}
+              {n.image && <img key={n.image} src={n.image} onError={(e) => { e.currentTarget.hidden = true; }} alt="" draggable={false} className="h-5 w-5 shrink-0 self-center rounded-full object-cover" />}
               <span translate="no" className="min-w-0 flex-1 truncate text-[13px] font-medium text-fg">{n.title || g.appName}</span>
               <span className="shrink-0 text-[11px] text-faint">{relativeTime(n.at)}</span>
             </div>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { Bell, X } from "lucide-react";
+import { Bell, Reply, X } from "lucide-react";
 import { useStripThickness } from "../dock/fit";
 import { useDock } from "../dock/layout";
 import { POPOVER_GAP, useOverlaySize } from "../dock/overlay";
@@ -206,19 +206,22 @@ function NotificationToast({ alert, edge, onHover }: { alert: Alert; edge: "top"
       {hasActions && (
         <div className={cx("grid transition-[grid-template-rows,opacity] duration-200 ease-out", hover ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
           <div className="overflow-hidden">
-            <div className="flex gap-2 pt-3">
+            <div className="ml-[60px] flex items-center gap-1 pt-1.5">
               {alert.actions!.map((act) => (
                 <button
                   key={act.label}
                   type="button"
                   tabIndex={hover ? 0 : -1}
-                  className={cx("g-press h-9 flex-1 rounded-full px-3 text-[13px] font-semibold", act.primary ? "bg-accent text-on-accent hover:brightness-110" : "bg-input text-fg hover:bg-hover")}
+                  aria-label={act.label}
+                  title={act.label}
+                  className={cx("g-press flex h-7 items-center justify-center gap-1.5 rounded-full text-[12px] font-medium", act.primary ? "bg-accent/10 px-3 text-accent hover:bg-accent/20" : "px-2 text-dim hover:bg-hover")}
                   onClick={() => {
                     dismissAlert(alert.id);
                     act.run();
                   }}
                 >
-                  {act.label}
+                  {act.label === "Reply" && <Reply size={14} />}
+                  {act.label === "Clear" ? <X size={14} /> : act.label}
                 </button>
               ))}
             </div>
@@ -231,14 +234,17 @@ function NotificationToast({ alert, edge, onHover }: { alert: Alert; edge: "top"
 
 /** The sender's photo with the app's logo in the corner, or the app's logo on its own. */
 function Avatar({ image, logo, name }: { image?: string; logo?: string; name: string }) {
-  if (image) {
+  const [failedPhoto, setFailedPhoto] = useState<string>();
+  const [failedLogo, setFailedLogo] = useState<string>();
+  const icon = logo !== failedLogo ? logo : undefined;
+  if (image && image !== failedPhoto) {
     return (
       <div className="relative h-12 w-12 shrink-0">
-        <img src={image} alt="" draggable={false} className="h-12 w-12 rounded-full object-cover" />
-        {logo && <img src={logo} alt="" draggable={false} className="absolute -right-1 -bottom-1 h-5 w-5 rounded-md object-contain drop-shadow" />}
+        <img src={image} onError={() => setFailedPhoto(image)} alt="" draggable={false} className="h-12 w-12 rounded-full object-cover" />
+        {icon && <img src={icon} onError={() => setFailedLogo(icon)} alt="" draggable={false} className="absolute -right-1 -bottom-1 h-5 w-5 rounded-md object-contain drop-shadow" />}
       </div>
     );
   }
-  if (logo) return <img src={logo} alt="" draggable={false} className="h-12 w-12 shrink-0 rounded-[14px] object-contain" />;
+  if (icon) return <img src={icon} onError={() => setFailedLogo(icon)} alt="" draggable={false} className="h-12 w-12 shrink-0 rounded-[14px] object-contain" />;
   return <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-accent/15 text-[18px] font-semibold text-accent">{name.slice(0, 1).toUpperCase()}</div>;
 }

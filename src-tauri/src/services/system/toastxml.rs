@@ -25,7 +25,7 @@ use crate::error::{SvcError, SvcResult};
 /// What we keep from one toast's XML.
 #[derive(Clone, Default)]
 pub struct ToastExtra {
-    /// PNG/JPEG data URL of the toast's picture.
+    /// PNG/JPEG/WebP data URL of the toast's picture.
     pub image: Option<String>,
     /// The toast's `launch` arguments ("" when it has none).
     pub launch: String,
@@ -130,11 +130,12 @@ fn image_path(src: &str, aumid: &str) -> Option<PathBuf> {
     let lower = src.to_ascii_lowercase();
     let family = aumid.split('!').next().unwrap_or("");
     let package_dir = |folder: &str, rest: &str| -> Option<PathBuf> {
-        if family.is_empty() {
+        let relative = PathBuf::from(percent_decode(rest).replace('/', "\\"));
+        if family.is_empty() || relative.components().any(|c| !matches!(c, std::path::Component::Normal(_))) {
             return None;
         }
         let base = std::env::var_os("LOCALAPPDATA")?;
-        Some(PathBuf::from(base).join("Packages").join(family).join(folder).join(rest.replace('/', "\\")))
+        Some(PathBuf::from(base).join("Packages").join(family).join(folder).join(relative))
     };
     if let Some(rest) = lower.strip_prefix("ms-appdata:///local/") {
         return package_dir("LocalState", &src[src.len() - rest.len()..]);
@@ -165,6 +166,8 @@ fn data_url(path: &PathBuf) -> Option<String> {
         "image/png"
     } else if bytes.starts_with(&[0xFF, 0xD8]) {
         "image/jpeg"
+    } else if bytes.starts_with(b"RIFF") && bytes.get(8..12) == Some(b"WEBP") {
+        "image/webp"
     } else {
         return None;
     };
@@ -177,8 +180,9 @@ fn parse(xml: &str, aumid: &str) -> ToastExtra {
     let protocol = attr(toast, "activationType").is_some_and(|t| t.eq_ignore_ascii_case("protocol"));
     // Only the sender's picture (appLogoOverride); hero pictures are big screenshots.
     let images = tags(xml, "image");
-    let pick = images.iter().find(|t| attr(t, "placement").is_some_and(|p| p.eq_ignore_ascii_case("appLogoOverride")));
-    let image = pick.and_then(|t| attr(t, "src")).and_then(|src| image_path(&src, aumid)).and_then(|p| data_url(&p));
+    let image = images.iter()
+        .filter(|t| attr(t, "placement").is_some_and(|p| p.eq_ignore_ascii_case("appLogoOverride")))
+        .find_map(|t| data_url(&image_path(&attr(t, "src")?, aumid)?));
     ToastExtra { image, launch, protocol }
 }
 
@@ -262,6 +266,13 @@ mod tests {
         assert_eq!(attr(img[0], "src").as_deref(), Some("ms-appdata:///local/ContactPictures/a.png"));
         let p = image_path("ms-appdata:///local/ContactPictures/a.png", "Pkg_abc!App").unwrap();
         assert!(p.ends_with(r"Packages\Pkg_abc\LocalState\ContactPictures\a.png"));
+    }
+
+    #[test]
+    fn decodes_packaged_contact_photos() {
+        let p = image_path("ms-appdata:///local/Contact%20Pictures/Jo%C3%A3o.webp", "Pkg_abc!App").unwrap();
+        assert!(p.ends_with(r"Packages\Pkg_abc\LocalState\Contact Pictures\João.webp"));
+        assert!(image_path("ms-appdata:///local/%2E%2E/avatar.jpg", "Pkg_abc!App").is_none());
     }
 
     #[test]

@@ -9,7 +9,7 @@ import { listenBluetooth } from "./bluetooth";
 import { listenCharging } from "./charging";
 import { getStored, setStored, subscribeKey } from "../../../core/store";
 import { dismissKey, notify } from "../../../automations";
-import { appKey, isWhatsApp, openNotification, type NotificationItem, type NotificationList } from "./types";
+import { isWhatsApp, notificationLogo, openNotification, type NotificationItem, type NotificationList } from "./types";
 
 export const TOASTS_KEY = "system.notificationToasts";
 
@@ -149,7 +149,7 @@ function listen(): () => void {
         title: n.title || n.appName,
         body: n.body || undefined,
         image: n.image ?? undefined,
-        logo: list.icons[appKey(n)],
+        logo: notificationLogo(n, list.icons),
         open: () => void openNotification(n),
         key: `notification:${n.id}`,
         actions: [
