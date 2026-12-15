@@ -295,7 +295,7 @@ body.sparkdock-preview {
   animation: g-pop-down 160ms ease-out;
 }
 
-/* Toasts above the dock (src/automations/AlertHost.tsx). The stack glides with the dock as it
+/* Toasts above the dock (src/alerts/AlertHost.tsx). The stack glides with the dock as it
    shows and hides (same timing as .g-dock-slide); a dismissed toast fades back towards the dock
    while its row folds away, so the others close up instead of jumping. */
 .g-toast-stack {

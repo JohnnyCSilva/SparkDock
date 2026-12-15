@@ -222,28 +222,40 @@ export function useService<T>(service: string, method: string, args?: unknown, o
   });
   const seq = useRef(0);
   const lastFetch = useRef(0);
+  const pending = useRef(false);
+  const request = useRef<(() => void) | null>(null);
 
   const run = useCallback(() => {
     const id = ++seq.current;
     lastFetch.current = Date.now();
-    setState((s) => ({ ...s, loading: true }));
+    pending.current = true;
+    setState((s) => s.loading ? s : { ...s, loading: true });
     call<T>(service, method, JSON.parse(argsKey))
       .then((data) => {
-        if (id === seq.current) setState({ data, error: undefined, loading: false, updatedAt: Date.now() });
+        if (id !== seq.current) return;
+        pending.current = false;
+        setState({ data, error: undefined, loading: false, updatedAt: Date.now() });
       })
       .catch((error: BackendError) => {
-        if (id === seq.current) setState((s) => ({ ...s, error, loading: false }));
+        if (id !== seq.current) return;
+        pending.current = false;
+        setState((s) => ({ ...s, error, loading: false }));
       });
   }, [service, method, argsKey]);
 
   useEffect(() => {
     if (!enabled) return;
     const refreshMs = opts.refreshMs;
-    // Coming back on screen: fetch only if the data is older than one refresh period.
+    // A changed target must be fetched immediately. Periodic refreshes wait for a
+    // pending read, while explicit refresh() can still supersede a pre-action read.
+    const changed = request.current !== run;
+    request.current = run;
     const due = !refreshMs || Date.now() - lastFetch.current >= refreshMs || state.updatedAt === undefined;
-    if (due) run();
+    if (changed || (due && !pending.current)) run();
     if (!refreshMs) return;
-    const t = setInterval(run, refreshMs);
+    const t = setInterval(() => {
+      if (!pending.current) run();
+    }, refreshMs);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, enabled, opts.refreshMs]);

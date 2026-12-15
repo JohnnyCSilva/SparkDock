@@ -1444,8 +1444,8 @@ Invoke-Step 'service self-test' {
 
 # Cards: a few tiles at a time so they always fit on the bar, clicked with the real mouse.
 $cardGroups = @(
-    @('apps.recycle', 'system.cpu', 'media.nowplaying', 'weather.now'),
-    @('clocks.clock', 'productivity.calendar', 'productivity.todos', 'system.quick-toggles'),
+    @('apps.recycle', 'system.cpu', 'media.nowplaying', 'system.command-center'),
+    @('clocks.clock', 'productivity.timer', 'productivity.todos', 'system.controls'),
     @('productivity.notes', 'system.ram', 'system.network', 'stocks.crypto')
 )
 $gi = 0

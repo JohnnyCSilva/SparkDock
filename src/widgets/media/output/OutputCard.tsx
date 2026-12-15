@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Check, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
+import { memo, useState } from "react";
+import { Check, Settings, SlidersHorizontal, Volume2, VolumeX } from "lucide-react";
 import { call, useService } from "../../../core/backend";
 import { describeError } from "../../../core/http";
 import type { CardProps } from "../../../core/widget";
@@ -48,15 +48,16 @@ export function OutputCard({ isSample }: CardProps) {
       subtitle={out ? [out.name, out.detail].filter(Boolean).join(" · ") : audio === undefined ? "…" : "No output device"}
       icon={Volume2}
       footer={
-        <>
-          <Button size="sm" variant="ghost" icon={SlidersHorizontal} onClick={() => openSoundSettings("apps-volume")}>
-            Volume mixer
+        <div className="grid w-full grid-cols-2 gap-2">
+          <Button icon={SlidersHorizontal} className="whitespace-nowrap" title="Volume mixer" aria-label="Volume mixer"
+            onClick={() => openSoundSettings("apps-volume")}>
+            Mixer
           </Button>
-          <span className="flex-1" />
-          <Button size="sm" onClick={() => openSoundSettings("sound")}>
-            Sound settings
+          <Button icon={Settings} className="whitespace-nowrap" title="Sound settings" aria-label="Sound settings"
+            onClick={() => openSoundSettings("sound")}>
+            Settings
           </Button>
-        </>
+        </div>
       }
     >
       {audio !== undefined && !out ? (
@@ -139,7 +140,7 @@ export function OutputCard({ isSample }: CardProps) {
   );
 }
 
-function AppRow({ app, isSample, onChanged }: { app: AppVolume; isSample: boolean; onChanged: () => void }) {
+const AppRow = memo(function AppRow({ app, isSample, onChanged }: { app: AppVolume; isSample: boolean; onChanged: () => void }) {
   const [muted, setLocalMuted] = useState<boolean | null>(null);
   const [volume, change] = useOptimistic(app.volume, (v) => {
     if (!isSample) call("media", "set_app_volume", { ids: app.ids, volume: v }).catch(() => onChanged());
@@ -174,4 +175,11 @@ function AppRow({ app, isSample, onChanged }: { app: AppVolume; isSample: boolea
       />
     </div>
   );
-}
+}, (prev, next) => {
+  const a = prev.app;
+  const b = next.app;
+  return prev.isSample === next.isSample && prev.onChanged === next.onChanged &&
+    a.name === b.name && a.exe === b.exe && a.system === b.system && a.active === b.active &&
+    a.volume === b.volume && a.muted === b.muted &&
+    a.ids.length === b.ids.length && a.ids.every((id, i) => id === b.ids[i]);
+});

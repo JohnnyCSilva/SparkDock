@@ -4,7 +4,7 @@
  */
 import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Bell, Disc3, Grid2X2, Info, PanelBottom, Palette, Settings2, X, Zap } from "lucide-react";
+import { Bell, Disc3, Grid2X2, Info, PanelBottom, Palette, Settings2, X } from "lucide-react";
 import iconUrl from "../../assets/icon.svg";
 import { useService } from "../core/backend";
 import { Popover } from "../dock/Popover";
@@ -16,7 +16,6 @@ import { MediaPage } from "./pages/MediaPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
 import { AboutPage } from "./pages/AboutPage";
 import { AppearancePage } from "./pages/AppearancePage";
-import { AutomationsPage } from "./pages/AutomationsPage";
 import { DockPage } from "./pages/DockPage";
 import { GeneralPage } from "./pages/GeneralPage";
 import { IconTile } from "./parts";
@@ -36,7 +35,6 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: "apps", label: "Apps", icon: Grid2X2, colour: "linear-gradient(180deg,#42ceaa,#0b9877)", Page: AppsPage },
   { id: "media", label: "Media", icon: Disc3, colour: "linear-gradient(180deg,#ff7295,#dc2356)", Page: MediaPage },
   { id: "notifications", label: "Notifications", icon: Bell, colour: "linear-gradient(180deg,#ff7162,#e43329)", Page: NotificationsPage },
-  { id: "automations", label: "Automations", icon: Zap, colour: "linear-gradient(180deg,#ffb340,#ff8a00)", Page: AutomationsPage },
   { id: "about", label: "About", icon: Info, colour: "linear-gradient(180deg,#8e9bb0,#5d6a80)", Page: AboutPage },
 ];
 

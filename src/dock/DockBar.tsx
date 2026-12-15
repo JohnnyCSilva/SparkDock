@@ -471,7 +471,7 @@ function DockTile({
 }) {
   const def = useWidget(inst.widgetId);
   const [viewRef, inView] = useInView<HTMLDivElement>(scroller, "0px 48px");
-  const hover = useHoverName(def, inst.instanceId, editMode || dragging);
+  const hover = useHoverName(def, inst.instanceId, inst.config?.hoverName === false || editMode || dragging);
   const hidden = useDockUi((s) => s.hidden);
   const isSample = useIsSample(def ?? { id: inst.widgetId });
   const elRef = useRef<HTMLDivElement | null>(null);
@@ -495,12 +495,13 @@ function DockTile({
 
   const setConfig = useCallback((patch: Record<string, unknown>) => dockActions.setConfig(inst.instanceId, patch), [inst.instanceId]);
 
-  const fit = def?.fit === "content";
-  const width = def ? tileWidth(def.size, height, spacing) : height;
+  const customWidth = def?.width?.(inst.config ?? {}, height, spacing);
+  const fit = def?.fit === "content" && customWidth === undefined;
+  const width = customWidth ?? (def ? tileWidth(def.size, height, spacing) : height);
   // Fill: fixed-width tiles grow (the Apps tile keeps its width: its apps are separate cards and
   // its magnification makes room for itself). The surface stretches; the content keeps its natural
   // width, centred, by moving in from each side by `inset` (see dock.css).
-  const grow = fill && !fit && !removing;
+  const grow = fill && !fit && !removing && customWidth === undefined;
   const [inset, setInset] = useState(0);
   useEffect(() => {
     const el = elRef.current;

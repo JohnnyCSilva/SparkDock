@@ -5,13 +5,12 @@
 import type { Pattern } from "./index";
 import { APPS } from "./pt/apps";
 import { MEDIA } from "./pt/media";
-import { ONLINE } from "./pt/online";
 import { PRODUCTIVITY } from "./pt/productivity";
 import { SETTINGS } from "./pt/settings";
 import { SHELL } from "./pt/shell";
 import { SYSTEM } from "./pt/system";
 
-export const PT: Record<string, string> = { ...ONLINE, ...MEDIA, ...PRODUCTIVITY, ...APPS, ...SYSTEM, ...SETTINGS, ...SHELL };
+export const PT: Record<string, string> = { ...MEDIA, ...PRODUCTIVITY, ...APPS, ...SYSTEM, ...SETTINGS, ...SHELL };
 
 /** Texts with numbers or names in them, tried in order when there is no exact match. */
 export const PT_PATTERNS: ReadonlyArray<Pattern> = [
@@ -31,9 +30,6 @@ export const PT_PATTERNS: ReadonlyArray<Pattern> = [
   [/^(\d+) of (\d+) done$/, "$1 de $2 feitas"],
   [/^Next: (.+)$/, "A seguir: $1"],
   [/^Mark "(.+)" done$/, 'Marcar "$1" como feita'],
-  [/^WhatsApp: (\d+) unread, last from (.+)$/, "WhatsApp: $1 por ler, a última de $2"],
-  [/^(.+) net revenue for the past 30 days\.$/, "Receitas líquidas no $1 nos últimos 30 dias."],
-  [/^(.+) revenue over 14 days, this week against last\.$/, "Receitas no $1 em 14 dias, esta semana contra a anterior."],
   [/^([A-Za-z -]+): (On|Off)$/, (t, what, state) => `${t(what)}: ${t(state)}`],
   [/^Volume (\d+)%\. Scroll to adjust\.$/, "Volume $1%. Desloca a roda para ajustar."],
   [/^Battery (\S+)% · (.+)$/, (t, pct, state) => `Bateria ${pct}% · ${state.endsWith(" left") ? `restam ${state.slice(0, -5)}` : t(state)}`],
@@ -52,8 +48,6 @@ export const PT_PATTERNS: ReadonlyArray<Pattern> = [
   [/^(\d+)-hour$/, "$1 horas"],
   [/^Memory: (.+) used out of (.+)$/, "Memória: $1 usados de $2"],
   [/^(\d+) more alerts? held in quiet hours$/, "Mais $1 alerta(s) retido(s) nas horas de silêncio"],
-  // Weather summaries: "Mostly clear in Lisboa".
-  [/^(.+) in ([^ ].*)$/, (t, what, place) => (t(what) !== what ? `${t(what)} em ${place}` : `${what} in ${place}`)],
   [/^Clear (.+)$/, (t, name) => `Limpar ${t(name)}`],
   [/^Open (.+)$/, (t, name) => `Abrir ${t(name)}`],
   [/^Remove (.+)$/, (t, name) => `Remover ${t(name)}`],

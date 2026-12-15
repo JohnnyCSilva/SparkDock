@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bytes, delta, duration, isoWeek, money, percent, relativeTime, shortNumber, timeOfDay } from "./format";
+import { bytes, duration, isoWeek, percent, relativeTime, shortNumber, timeOfDay } from "./format";
 
 describe("format", () => {
   it("shortNumber", () => {
@@ -12,15 +12,9 @@ describe("format", () => {
     expect(shortNumber(3.25)).toBe("3.3");
     expect(shortNumber(NaN)).toBe("–");
   });
-  it("money", () => {
-    expect(money(1530, "USD", { short: true })).toBe("$1.5k");
-    expect(money(12.5, "USD")).toMatch(/12\.50/);
-  });
-  it("percent and delta", () => {
+  it("percent", () => {
     expect(percent(42.4)).toBe("42%");
     expect(percent(0.423, { fraction: true })).toBe("42%");
-    expect(delta(12)).toBe("+12%");
-    expect(delta(-3.44, 1)).toBe("-3.4%");
   });
   it("duration", () => {
     expect(duration(45)).toBe("45s");

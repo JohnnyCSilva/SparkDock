@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { call, on } from "../core/backend";
 import { isMainWindow } from "../core/windowLabel";
-import { notify } from "../automations";
+import { notify } from "../alerts";
 
 export type UpdateState = "idle" | "checking" | "downloading" | "ready" | "installing" | "error" | "off" | "unavailable";
 
@@ -56,7 +56,7 @@ export function startUpdateAlerts(): void {
     if (!s || s.state !== "ready" || !s.version || s.version === announced) return;
     announced = s.version;
     notify({
-      kind: "automation",
+      kind: "system",
       title: `SparkDock ${s.version} is ready`,
       body: "Restart SparkDock to update. It takes a few seconds.",
       key: "app.update",

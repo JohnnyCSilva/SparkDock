@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Check, LayoutGrid, Lock, LogIn, LogOut, Power, Settings, Trash2 } from "lucide-react";
+import { Check, Pencil, LayoutGrid, Lock, LogIn, LogOut, Power, Settings, Trash2 } from "lucide-react";
 import { call, useTopic } from "../core/backend";
 import { menuTint, PLAYER_IDS, usePlayerMenuStyle } from "../appearance/player";
 import type { NowPlaying } from "../widgets/media/types";
@@ -11,7 +11,7 @@ import { useAppearancePrefs, useDockPrefs } from "../settings/keys";
 import { clamp, cx } from "../ui/cx";
 import { registerHit } from "./hitRegion";
 import { useStripThickness } from "./fit";
-import { useDock } from "./layout";
+import { dockActions, useDock } from "./layout";
 import { POPOVER_GAP, setOverlayHeight } from "./overlay";
 import { Popover } from "./Popover";
 import { removeWithAnimation } from "./removal";
@@ -51,6 +51,14 @@ function MenuBody({ menu }: { menu: MenuState }) {
       { label: "Settings", icon: Settings, run: () => ui.openPanel("settings") },
     ],
   ];
+  if (inst) {
+    groups.unshift([{
+      label: "Edit widget", icon: Pencil,
+      run: () => inst.widgetId === "system.notifications"
+        ? ui.openPanel("settings", "notifications")
+        : ui.openCard(inst.instanceId, { left: menu.x, width: 0 }, true),
+    }]);
+  }
   if (inst && def && needsConnection(def)) {
     const account = accountItem(def, inst.instanceId, connected);
     if (account) groups.push([account]);
@@ -72,8 +80,15 @@ function MenuBody({ menu }: { menu: MenuState }) {
     { label: "Quit SparkDock", icon: Power, run: () => call("app", "quit"), danger: true },
   ]);
 
+  const ControlsEditor = def?.id === "system.controls" && !menu.inside ? def.Editor : undefined;
   const list = (
-    <div role="menu" className="py-1" style={menuStyle}>
+    <div role="menu" className="overflow-y-auto py-1" style={menuStyle}>
+      {ControlsEditor && inst && (
+        <div className="flex max-h-[360px] flex-col border-b border-card-line">
+          <ControlsEditor instanceId={inst.instanceId} config={{ ...def?.defaultConfig, ...inst.config }}
+            setConfig={patch => dockActions.setConfig(inst.instanceId, patch)} close={ui.closeMenu} isSample={false} />
+        </div>
+      )}
       {groups.map((items, gi) => (
         <div key={gi} className={gi > 0 ? "mt-1 border-t border-card-line pt-1" : undefined}>
           {items.map((it) => (
@@ -103,7 +118,7 @@ function MenuBody({ menu }: { menu: MenuState }) {
 
   if (menu.inside && menu.y !== undefined) return <PointMenu x={menu.x} y={menu.y}>{list}</PointMenu>;
   return (
-    <Popover id="menu" anchor={{ left: menu.x, width: 0 }} align="start" width={WIDTH}>
+    <Popover id="menu" anchor={{ left: menu.x, width: 0 }} align="start" width={ControlsEditor ? 340 : WIDTH}>
       {list}
     </Popover>
   );

@@ -3,6 +3,7 @@ import { useIsSample } from "../core/connections";
 import { useWidget } from "../core/registry";
 import { VisibleProvider } from "../core/useVisible";
 import type { WidgetDef } from "../core/widget";
+import { CardFrame, SettingRow, Toggle } from "../ui";
 import { ConnectForm } from "../ui/ConnectForm";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { dockActions, useDock, type WidgetInstance } from "./layout";
@@ -28,14 +29,21 @@ function CardBody({ def, inst, anchor }: { def: WidgetDef<any>; inst: WidgetInst
   const props = { instanceId: inst.instanceId, config, setConfig, close, isSample };
   let content: ReactNode = null;
   const Connect = def.Connect;
-  const Card = def.Card;
-  if (isSample && Connect) content = <Connect {...props} />;
+  const editing = useDockUi(s => s.card?.editing);
+  const Card = editing && def.Editor ? def.Editor : def.Card;
+  if (editing && !def.Editor && (!Card || !def.defaultConfig)) {
+    content = <CardFrame title={def.name} icon={def.icon}>
+      <SettingRow label="Names on hover">
+        <Toggle label="Names on hover" checked={config.hoverName !== false} onChange={hoverName => setConfig({ hoverName })} />
+      </SettingRow>
+    </CardFrame>;
+  } else if (isSample && Connect) content = <Connect {...props} />;
   else if (isSample && def.connect) content = <ConnectForm widget={def} config={config} setConfig={setConfig} />;
   else if (Card) content = <Card {...props} />;
   if (!content) return null;
 
   return (
-    <Popover id="card" instanceId={inst.instanceId} anchor={anchor} width={def.cardSize?.width ?? 320} maxHeight={def.cardSize?.height}>
+    <Popover id="card" instanceId={inst.instanceId} anchor={anchor} width={editing && def.Editor ? 340 : def.cardSize?.width ?? 320} maxHeight={def.cardSize?.height}>
       <VisibleProvider value={true}>
         <ErrorBoundary name={def.id} fallback={<div className="p-4 text-[12px] text-bad">This card ran into an error.</div>}>
           <Suspense fallback={<CardLoading />}>{content}</Suspense>

@@ -116,11 +116,6 @@ pub fn get_u32(obj: &IWbemClassObject, name: &str) -> Option<u32> {
     u32::try_from(&v).ok()
 }
 
-pub fn get_bool(obj: &IWbemClassObject, name: &str) -> Option<bool> {
-    let v = get(obj, name)?;
-    bool::try_from(&v).ok()
-}
-
 pub fn get_string(obj: &IWbemClassObject, name: &str) -> Option<String> {
     let v = get(obj, name)?;
     BSTR::try_from(&v).ok().map(|b| b.to_string())

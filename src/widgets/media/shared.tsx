@@ -62,8 +62,8 @@ export function isPlaying(np: NowPlaying | undefined): boolean {
  */
 export function usePosition(np: NowPlaying | undefined): { pos: number; dur: number; frac: number } {
   const playing = isPlaying(np);
-  const now = useNow(playing ? "second" : "minute");
   const dur = np?.durationMs ?? 0;
+  const now = useNow(playing && dur ? "second" : null);
   if (!np || !dur) return { pos: 0, dur: 0, frac: 0 };
   const base = np.positionMs ?? 0;
   const pos = Math.min(dur, Math.max(0, playing ? base + (now.getTime() - np.updatedAt) * (np.rate || 1) : base));

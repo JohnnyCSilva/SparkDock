@@ -9,10 +9,11 @@ export function ClockTile({ config, size }: TileProps<ClockConfig>) {
   // Re-renders once a second only when seconds are shown, and never while off-screen.
   const now = useNow(seconds ? "second" : "minute");
   const t = timeParts(now, hour24);
-  const big = Math.round(size * (config.showDate ? 0.4 : 0.5));
-  const small = Math.max(9, Math.round(size * 0.24));
+  const scale = config.width ? Math.min(size, config.width / (seconds ? 2.8 : 2)) : size;
+  const big = Math.round(scale * (config.showDate ? 0.4 : 0.5));
+  const small = Math.max(9, Math.round(scale * 0.24));
   return (
-    <TileFrame className="flex-col justify-center leading-none" title={now.toLocaleString()}>
+    <TileFrame padded={!config.width} className="flex-col justify-center leading-none" title={now.toLocaleString()}>
       <div className="flex items-baseline gap-[2px] font-semibold tabular-nums">
         <span style={{ fontSize: big }}>{t.main}</span>
         {seconds && (

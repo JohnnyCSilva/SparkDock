@@ -8,7 +8,7 @@ import { isMainWindow } from "../../../core/windowLabel";
 import { listenBluetooth } from "./bluetooth";
 import { listenCharging } from "./charging";
 import { getStored, setStored, subscribeKey } from "../../../core/store";
-import { dismissKey, notify, updateAlertImage } from "../../../automations";
+import { dismissKey, notify, updateAlertImage } from "../../../alerts";
 import { isWhatsApp, notificationLogo, openNotification, type NotificationItem, type NotificationList } from "./types";
 
 export const TOASTS_KEY = "system.notificationToasts";
@@ -149,7 +149,7 @@ function listen(): () => void {
     if (newest > getStored<number>(LAST_AT_KEY, 0)) setStored(LAST_AT_KEY, newest);
     for (const n of fresh.slice(0, MAX_PER_BATCH).reverse()) {
       notify({
-        kind: "automation",
+        kind: "system",
         source: n.appName,
         title: n.title || n.appName,
         body: n.body || undefined,

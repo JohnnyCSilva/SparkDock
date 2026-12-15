@@ -4,7 +4,7 @@ import { isMainWindow, WINDOW_LABEL } from "../../../core/windowLabel";
 export const isTest: boolean = import.meta.env?.MODE === "test";
 
 /**
- * Background work (schedulers, calendar sync, the automations engine, alerts) runs once, in the
+ * Background work (schedulers, alerts) runs once, in the
  * main dock window; extra docks on other monitors only render tiles.
  */
 export const runsBackground: boolean = !isTest && isMainWindow;

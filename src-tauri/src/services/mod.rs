@@ -7,8 +7,6 @@ pub mod appearance;
 pub mod apps;
 pub mod core;
 pub mod media;
-pub mod online;
-pub mod productivity;
 pub mod shell;
 pub mod system;
 
@@ -18,7 +16,5 @@ pub fn register_all(reg: &mut Registrar) {
     apps::register(reg);
     system::register(reg);
     media::register(reg);
-    productivity::register(reg);
-    online::register(reg);
     appearance::register(reg);
 }

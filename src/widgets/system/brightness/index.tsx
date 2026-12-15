@@ -14,7 +14,7 @@ type BrightnessConfig = { display: string };
  * Local slider value that follows the screen, sends changes at most every 150 ms while
  * dragging and once more when released.
  */
-function useBrightness(display: DisplayBrightness | undefined, onDone?: () => void) {
+export function useBrightness(display: DisplayBrightness | undefined, onDone?: () => void) {
   const [value, setValue] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const last = useRef(0);
@@ -51,7 +51,7 @@ function useBrightness(display: DisplayBrightness | undefined, onDone?: () => vo
   return { value, change, error };
 }
 
-function pickDisplay(list: DisplayBrightness[] | undefined, id: string): DisplayBrightness | undefined {
+export function pickDisplay(list: DisplayBrightness[] | undefined, id: string): DisplayBrightness | undefined {
   if (!list) return undefined;
   const usable = list.filter((d) => d.percent !== null);
   return usable.find((d) => d.id === id) ?? usable.find((d) => d.primary) ?? usable[0];
@@ -106,7 +106,7 @@ function DisplayRow({ display, onChanged }: { display: DisplayBrightness; onChan
   );
 }
 
-function BrightnessCard({ config, setConfig }: CardProps<BrightnessConfig>) {
+export function BrightnessCard({ config, setConfig }: CardProps<BrightnessConfig>) {
   const list = useService<DisplayBrightness[]>("system", "brightness_list");
   const current = pickDisplay(list.data, config.display);
   const usable = (list.data ?? []).filter((d) => d.percent !== null);

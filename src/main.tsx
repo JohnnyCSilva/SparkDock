@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import "./styles.css";
 import { App } from "./App";
-import { startAutomations } from "./automations";
+import { startAlerts } from "./alerts";
 import { call, isTauri, resetSubscriptions } from "./core/backend";
 import { loadBackground } from "./core/background";
 import { loadMocks } from "./core/mock";
@@ -28,13 +28,15 @@ async function boot() {
   await loadStore();
   if (!isTauri) await applyDevParams();
   // Portuguese: load the dictionary and translate the page as it renders (src/core/i18n).
-  await startTranslation();
   // Widgets are split per folder: fetch the ones on the dock before the first paint, so the bar
   // comes up complete. Everything else (picker, Settings, cards) loads on first use.
-  await loadWidgets(useDock.getState().instances.map((i) => i.widgetId));
+  await Promise.all([
+    startTranslation(),
+    loadWidgets(useDock.getState().instances.map((i) => i.widgetId)),
+  ]);
   installFocusHandling();
   void loadBackground();
-  startAutomations();
+  startAlerts();
   startUpdateAlerts();
 
   // No browser context menu inside the dock (the dock has its own); text fields keep theirs.

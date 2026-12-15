@@ -3,8 +3,8 @@
  * so it keeps running with the card closed and across restarts; the end is scheduled once.
  */
 import { Timer } from "lucide-react";
-import { dismissKey, notify } from "../../../automations/alerts";
-import { cancelScheduled, scheduleAt } from "../../../automations/scheduler";
+import { dismissKey, notify } from "../../../alerts/alerts";
+import { cancelScheduled, scheduleAt } from "../../../alerts/scheduler";
 import { createPersistedStore } from "../../../core/store";
 import { runsBackground } from "../shared/env";
 import { clock } from "../shared/time";

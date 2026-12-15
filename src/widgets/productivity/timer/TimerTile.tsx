@@ -9,7 +9,7 @@ export function TimerTile({ size, isSample }: TileProps) {
   const real = useTimer();
   const st = isSample ? "running" : timerStatus(real);
   // Ticks once a second only while running and visible.
-  const now = useNow(st === "running" && !isSample ? "second" : "minute").getTime();
+  const now = useNow(st === "running" && !isSample ? "second" : null).getTime();
   const left = isSample ? 7 * 60_000 + 42_000 : timerLeftMs(real, now);
   const total = isSample ? 10 * 60_000 : real.totalMs;
   const ring = Math.round(size * 0.62);

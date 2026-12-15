@@ -9,11 +9,11 @@ import { updateAppearance, type WidgetStyle } from "../settings/keys";
 
 const DEMO = [
   "clocks.clock",
-  "weather.now",
+  "system.command-center",
   "media.nowplaying",
   "system.cpu",
-  "productivity.calendar",
-  "productivity.pomodoro",
+  "system.controls",
+  "productivity.timer",
   "productivity.todos",
 ];
 

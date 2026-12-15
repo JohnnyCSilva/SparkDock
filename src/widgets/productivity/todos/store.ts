@@ -1,11 +1,11 @@
 /**
  * To-dos, persisted as "productivity.todos". Reminders are wall-clock timestamps scheduled with
- * the automations scheduler, so they fire with the card closed and after a restart (a reminder
+ * the alert scheduler, so they fire with the card closed and after a restart (a reminder
  * that came due while SparkDock was closed shows once on start).
  */
 import { BellRing } from "lucide-react";
-import { notify } from "../../../automations/alerts";
-import { cancelPrefix, scheduleAt } from "../../../automations/scheduler";
+import { notify } from "../../../alerts/alerts";
+import { cancelPrefix, scheduleAt } from "../../../alerts/scheduler";
 import { createPersistedStore } from "../../../core/store";
 import { runsBackground, uid } from "../shared/env";
 
@@ -19,11 +19,8 @@ export interface Todo {
   remindAt?: number;
   /** Set once the reminder has been shown. */
   remindedAt?: number;
-  /** "GitHub review" etc. for items added by automations. */
   source?: string;
   url?: string;
-  /** Dedupe key for automation-created items. */
-  ref?: string;
 }
 
 interface TodoState {
@@ -38,7 +35,6 @@ export const todoActions = {
   add(text: string, extra: Partial<Todo> = {}): string | null {
     const t = text.trim();
     if (!t) return null;
-    if (extra.ref && useTodos.getState().items.some((i) => i.ref === extra.ref)) return null;
     const id = uid("t");
     set((items) => [...items, { id, text: t.slice(0, 500), done: false, createdAt: Date.now(), ...extra }]);
     return id;

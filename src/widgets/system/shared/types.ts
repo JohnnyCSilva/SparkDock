@@ -59,23 +59,6 @@ export interface BatteryState {
   at: number;
 }
 
-export interface Sensor {
-  id: string;
-  label: string;
-  isCpu: boolean;
-  celsius: number;
-  history: number[];
-}
-
-export interface ThermalSample {
-  available: boolean;
-  reason: string | null;
-  source: string;
-  sensors: Sensor[];
-  intervalSecs: number;
-  at: number;
-}
-
 export interface DisplayBrightness {
   id: string;
   name: string;

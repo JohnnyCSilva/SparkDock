@@ -77,7 +77,7 @@ export function AboutPage() {
           <Row key={keys} label={keys} description={what} />
         ))}
       </Group>
-      <Group title="Licences" footer="Weather data by Open-Meteo.com, licensed under CC BY 4.0.">
+      <Group title="Licences">
         <Row label="SparkDock" description="Copyright (c) 2026 The SparkDock Authors">
           <span className="text-[12px] text-dim">MIT</span>
         </Row>
@@ -99,11 +99,6 @@ export function AboutPage() {
           </Button>
         </Row>
         {notices !== null && <pre className="g-scroll-y mx-3.5 mb-3 max-h-[220px] overflow-y-auto rounded-lg bg-input p-3 text-[11px] leading-snug whitespace-pre-wrap text-dim">{notices}</pre>}
-        <Row label="Open-Meteo" description="Weather and city search">
-          <Button size="sm" variant="ghost" icon={ExternalLink} onClick={() => open("https://open-meteo.com/")}>
-            open-meteo.com
-          </Button>
-        </Row>
       </Group>
       <div className="flex gap-2">
         <Button icon={RotateCw} onClick={() => call("app", "relaunch").catch(() => {})}>

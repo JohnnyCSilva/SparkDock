@@ -1,8 +1,11 @@
 import { Music, Pause, Play, SkipBack, SkipForward } from "lucide-react";
-import { defineWidget, type TileProps } from "../../../core/widget";
+import { CompactTile } from "./compact";
+import { BarTile } from "./bar";
+import { MiniTile } from "./mini";
+import { tileWidth, defineWidget, lazyPart, type TileProps } from "../../../core/widget";
 import { TileFrame } from "../../../ui";
 import { TileSampleBadge } from "../../../ui/TileSampleBadge";
-import { NOW_PLAYING_DEFAULTS, NowPlayingCard, type NowPlayingConfig } from "../NowPlayingCard";
+import type { NowPlayingConfig } from "../NowPlayingCard";
 import { useTileAccent, artistLine, Cover, Equalizer, hasTrack, idleText, isPlaying, mediaControl, TileButton, useNowPlaying, usePosition } from "../shared";
 
 function NowPlayingTile({ config, size, isSample }: TileProps<NowPlayingConfig>) {
@@ -65,8 +68,18 @@ export default defineWidget<NowPlayingConfig>({
   keywords: ["music", "spotify", "player", "song", "track", "album", "controls", "media"],
   icon: Music,
   size: "xl",
-  Tile: NowPlayingTile,
-  Card: NowPlayingCard,
+  width: ({ format }, height, spacing) => {
+    if (format === "mini") return height;
+    if (format === "compact") return tileWidth("l", height, spacing);
+    return undefined;
+  },
+  Tile(props) {
+    const { format } = props.config;
+    const Tile = format === "compact" ? CompactTile : format === "bar" ? BarTile : format === "mini" ? MiniTile : NowPlayingTile;
+    return <Tile {...props} />;
+  },
+  Card: lazyPart(() => import("../NowPlayingCard").then(m => m.NowPlayingCard)),
+  Editor: lazyPart(() => import("../NowPlayingCard").then(m => m.PlayerEditor)),
   cardSize: { width: 320 },
-  defaultConfig: NOW_PLAYING_DEFAULTS,
+  defaultConfig: { albumAccent: false, format: "normal" },
 });

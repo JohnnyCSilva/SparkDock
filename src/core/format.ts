@@ -27,43 +27,11 @@ function trimZeros(s: string): string {
   return s.includes(".") ? s.replace(/\.?0+$/, "") : s;
 }
 
-/** Money in a currency. `short` gives "$1.5k". */
-export function money(amount: number, currency = "USD", opts: { short?: boolean; cents?: boolean } = {}): string {
-  if (!Number.isFinite(amount)) return "–";
-  if (opts.short && Math.abs(amount) >= 1000) {
-    const symbol = currencySymbol(currency);
-    return `${amount < 0 ? "-" : ""}${symbol}${shortNumber(Math.abs(amount))}`;
-  }
-  const cents = opts.cents ?? Math.abs(amount) < 100;
-  return new Intl.NumberFormat(undefined, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: cents ? 2 : 0,
-    maximumFractionDigits: cents ? 2 : 0,
-  }).format(amount);
-}
-
-export function currencySymbol(currency: string): string {
-  try {
-    const parts = new Intl.NumberFormat(undefined, { style: "currency", currency, currencyDisplay: "narrowSymbol" }).formatToParts(0);
-    return parts.find((p) => p.type === "currency")?.value ?? currency;
-  } catch {
-    return currency;
-  }
-}
-
 /** 0.423 -> "42%" when `fraction`, else 42.3 -> "42%". */
 export function percent(value: number, opts: { fraction?: boolean; digits?: number } = {}): string {
   if (!Number.isFinite(value)) return "–";
   const v = opts.fraction ? value * 100 : value;
   return `${v.toFixed(opts.digits ?? 0)}%`;
-}
-
-/** Signed change: +12%, -3.4%. */
-export function delta(value: number, digits = 0): string {
-  if (!Number.isFinite(value)) return "–";
-  const s = value.toFixed(digits);
-  return value > 0 ? `+${s}%` : `${s}%`;
 }
 
 /**

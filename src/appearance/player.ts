@@ -5,7 +5,7 @@ import type { NowPlaying } from "../widgets/media/types";
 import { fitAccent, textOn } from "./color";
 import { isLightTheme } from "./themes";
 
-export const PLAYER_IDS = new Set(["media.nowplaying", "media.bar", "media.compact", "media.mini"]);
+export const PLAYER_IDS = new Set(["media.nowplaying"]);
 
 export function playerColour(np: NowPlaying | undefined) {
   return np?.active && np.accent && /^#[0-9a-f]{6}$/i.test(np.accent) ? np.accent : undefined;

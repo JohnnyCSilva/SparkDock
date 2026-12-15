@@ -3,7 +3,7 @@
  * `svc://shell/hotkey` with the hotkey's name ("todo"); inside the dock window Alt+T also works.
  */
 import { ListTodo } from "lucide-react";
-import { notify } from "../../../automations/alerts";
+import { notify } from "../../../alerts/alerts";
 import { on } from "../../../core/backend";
 import { isTest, WINDOW_LABEL } from "../shared/env";
 import { openWidgetCard } from "../shared/openCard";

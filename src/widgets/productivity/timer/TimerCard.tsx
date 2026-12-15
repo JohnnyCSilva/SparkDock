@@ -27,7 +27,7 @@ function Field({ value, max, label, onChange }: { value: number; max: number; la
 export function TimerCard({ isSample }: CardProps) {
   const s = useTimer();
   const st = timerStatus(s);
-  const now = useNow("second").getTime();
+  const now = useNow(st === "running" ? "second" : null).getTime();
   const left = timerLeftMs(s, now);
   const initial = Math.round(s.totalMs / 1000);
   const [h, setH] = useState(Math.floor(initial / 3600));

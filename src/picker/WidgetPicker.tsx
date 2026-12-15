@@ -15,15 +15,12 @@ import {
   Blocks,
   Check,
   Clock,
-  CloudSun,
   Cpu,
   LayoutGrid,
   ListTodo,
-  Mail,
   Music,
   Plus,
   Search,
-  TrendingUp,
   X,
 } from "lucide-react";
 import { searchWidgets, useAllWidgets, widgetsByCategory } from "../core/registry";
@@ -44,10 +41,7 @@ export const CATEGORY_ICONS: Record<Category, LucideIcon> = {
   Productivity: ListTodo,
   System: Cpu,
   "Media & Audio": Music,
-  "Online & Mail": Mail,
   "Apps & Files": AppWindow,
-  Weather: CloudSun,
-  Stocks: TrendingUp,
   Clocks: Clock,
 };
 
@@ -187,7 +181,7 @@ export function WidgetPicker() {
                 ))}
               </div>
             )}
-            {loaded && groups.length === 0 && !PickerApps && <EmptyState icon={Search} title="Nothing matches" message="Search for something else, for example weather, CPU, clock or revenue." />}
+            {loaded && groups.length === 0 && !PickerApps && <EmptyState icon={Search} title="Nothing matches" message="Search for something else, for example music, CPU, clock or notes." />}
             {groups.map(([cat, list]) => (
               <section key={cat} data-section={cat} className="pt-2 pb-2">
                 <h3 className="sticky top-0 z-10 -mx-1 mb-2 flex items-center gap-2 bg-[var(--g-card)] px-1 py-1.5 text-[12px] font-semibold text-dim">

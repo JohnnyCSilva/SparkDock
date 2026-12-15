@@ -4,6 +4,7 @@ import { useSettings } from "../../../core/store";
 export type ClockConfig = {
   format: "auto" | "12" | "24";
   seconds: "auto" | "on" | "off";
+  width?: number;
   showDate: boolean;
 };
 

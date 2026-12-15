@@ -1,5 +1,5 @@
 import { BatteryCharging } from "lucide-react";
-import { dismissKey, notify } from "../../../automations/alerts";
+import { dismissKey, notify } from "../../../alerts/alerts";
 import { on } from "../../../core/backend";
 import type { BatteryState } from "../shared/types";
 
@@ -16,7 +16,7 @@ export function listenCharging() {
     if (previous && !charging) dismissKey(KEY);
     if (previous !== false || !charging) return;
     notify({
-      kind: "automation",
+      kind: "system",
       key: KEY,
       compact: "good",
       icon: BatteryCharging,

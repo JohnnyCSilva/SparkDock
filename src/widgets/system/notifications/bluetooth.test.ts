@@ -1,9 +1,9 @@
 import { expect, it, vi } from "vitest";
-import { notify } from "../../../automations/alerts";
+import { notify } from "../../../alerts/alerts";
 import { mockEmit } from "../../../core/mock";
 import { listenBluetooth } from "./bluetooth";
 
-vi.mock("../../../automations/alerts", () => ({ notify: vi.fn() }));
+vi.mock("../../../alerts/alerts", () => ({ notify: vi.fn() }));
 
 it("only announces new connections, including reconnects, once per device", () => {
   const stop = listenBluetooth();

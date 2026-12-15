@@ -41,7 +41,7 @@ function items(s: PowerStatus | undefined): Item[][] {
 }
 
 /** The Power button's menu: lock, sleep, sign out, restart, shut down; "Update and ..." when updates wait. */
-export function PowerMenu({ close, isSample }: CardProps) {
+export function PowerMenu({ close, isSample, customizable = true }: CardProps & { customizable?: boolean }) {
   const status = useService<PowerStatus>("system", "power_status", undefined, { enabled: !isSample });
   const [armed, setArmed] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -103,12 +103,12 @@ export function PowerMenu({ close, isSample }: CardProps) {
           })}
         </div>
       ))}
-      <div className="mt-1 border-t border-line pt-1">
+      {customizable && <div className="mt-1 border-t border-line pt-1">
         <button type="button" role="menuitem" className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-left text-dim hover:bg-hover hover:text-fg" onClick={openCustomize}>
           <SlidersHorizontal size={15} className="shrink-0" />
           <span className="min-w-0 flex-1 truncate">Customize buttons…</span>
         </button>
-      </div>
+      </div>}
       {error && <div className="px-2.5 pt-1 pb-0.5 text-[11.5px] text-bad">{error}</div>}
     </div>
   );

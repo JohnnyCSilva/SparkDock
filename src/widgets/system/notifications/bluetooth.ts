@@ -1,5 +1,5 @@
 import { BluetoothConnected } from "lucide-react";
-import { notify } from "../../../automations/alerts";
+import { notify } from "../../../alerts/alerts";
 import { on } from "../../../core/backend";
 
 interface Connections {
@@ -17,7 +17,7 @@ export function listenBluetooth() {
     for (const [id, name] of Object.entries(current.devices)) {
       if (Object.hasOwn(last.devices, id)) continue;
       notify({
-        kind: "automation",
+        kind: "system",
         key: `bluetooth:${id}`,
         icon: BluetoothConnected,
         compact: "accent",

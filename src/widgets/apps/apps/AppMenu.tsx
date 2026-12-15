@@ -96,7 +96,7 @@ export function AppMenu({
         </>
       )}
       <MenuDivider />
-      <MenuItem icon={<SlidersHorizontal size={14} />} label="Apps settings…" onSelect={onSettings} />
+      <MenuItem icon={<SlidersHorizontal size={14} />} label="Edit widget" onSelect={onSettings} />
       <MenuItem icon={<LayoutGrid size={14} />} label="Widgets…" onSelect={() => ui.openPanel("widgets")} />
       <MenuItem icon={<Settings size={14} />} label="Settings" onSelect={() => ui.openPanel("settings")} />
       </div>

@@ -1,11 +1,12 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { memo, useMemo, useLayoutEffect, useRef, useState } from "react";
 import { CalendarClock } from "lucide-react";
 import { useNow } from "../../../core/useVisible";
 import { defineWidget, type CardProps, type TileProps } from "../../../core/widget";
-import { SettingRow, TileFrame, Toggle } from "../../../ui";
+import { CardFrame, Section, SettingRow, TileFrame, Toggle } from "../../../ui";
+import { ClockWidth, clockWidth } from "../ClockWidth";
 import { clockCardSize, ClockShellCard, FormatRow, useHour24, type HourFormat } from "../shared";
 
-type DayClockConfig = { format: HourFormat; showDay: boolean; secondsRing: boolean };
+type DayClockConfig = { width?: number; format: HourFormat; showDay: boolean; secondsRing: boolean };
 
 /** The lit ticks of the seconds ring: the theme's accent. */
 const RING_COLOR = "var(--g-accent)";
@@ -73,14 +74,19 @@ function ringTicks(width: number, height: number, m: number, r: number, len: num
   return ticks;
 }
 
-/** The seconds ring: ticks up to the current second glow red, fading the further back they are. */
-function SecondsRing({ second, size }: { second: number; size: number }) {
+/** Only the ring needs to update every second. */
+const SecondsRing = memo(function SecondsRing({ size }: { size: number }) {
+  const second = useNow("second").getSeconds();
   const ref = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const read = () => setBox({ w: el.clientWidth, h: el.clientHeight });
+    const read = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      setBox(prev => prev.w === w && prev.h === h ? prev : { w, h });
+    };
     read();
     const ro = new ResizeObserver(read);
     ro.observe(el);
@@ -88,7 +94,7 @@ function SecondsRing({ second, size }: { second: number; size: number }) {
   }, []);
   const m = Math.max(3, size * 0.07);
   const len = Math.max(2.5, size * 0.065);
-  const ticks = ringTicks(box.w, box.h, m, Math.max(4, size * 0.2), len);
+  const ticks = useMemo(() => ringTicks(box.w, box.h, m, Math.max(4, size * 0.2), len), [box, m, size, len]);
   return (
     <div ref={ref} className="pointer-events-none absolute inset-0" aria-hidden>
       <svg width={box.w} height={box.h} className="block">
@@ -113,39 +119,27 @@ function SecondsRing({ second, size }: { second: number; size: number }) {
       </svg>
     </div>
   );
-}
+});
 
 function DayClockTile({ config, size }: TileProps<DayClockConfig>) {
   const hour24 = useHour24(config.format);
   const ring = config.secondsRing !== false;
-  // Once a second only with the ring, and never while off-screen.
-  const now = useNow(ring ? "second" : "minute");
+  const now = useNow("minute");
   const h = now.getHours();
   const hh = hour24 ? String(h).padStart(2, "0") : String(h % 12 || 12);
   const mm = String(now.getMinutes()).padStart(2, "0");
-  const day = dayParts(now);
-  const big = Math.round(size * (config.showDay ? 0.34 : 0.42));
-  const small = Math.max(9, Math.round(size * 0.16));
-  // The tile is as wide as the time (fit: "content") plus room for the ring around it.
-  const content = useRef<HTMLDivElement>(null);
-  const [contentW, setContentW] = useState(0);
-  useLayoutEffect(() => {
-    const el = content.current;
-    if (!el) return;
-    const read = () => setContentW(el.offsetWidth);
-    read();
-    const ro = new ResizeObserver(read);
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  const day = config.showDay ? dayParts(now) : null;
+  const width = clockWidth(config);
+  const scale = width ? Math.min(size, width / (hour24 ? 1.95 : 2.45)) : size;
+  const big = Math.round(scale * (day ? 0.34 : 0.42));
+  const small = Math.max(9, Math.round(scale * 0.16));
   const pad = Math.round(size * (ring ? 0.3 : 0.2));
-  const width = Math.max(size, Math.ceil(contentW) + 2 * pad);
   return (
-    <div className="h-full shrink-0" style={{ width }}>
-      <TileFrame padded={false} className="flex-col items-center justify-center leading-none" title={now.toLocaleString()}>
-        {ring && <SecondsRing second={now.getSeconds()} size={size} />}
-        <div ref={content} className="relative flex w-max flex-col items-center">
-          {config.showDay && (
+    <div className="h-full shrink-0" style={{ width: width ?? "max-content", minWidth: width ? undefined : size }}>
+      <TileFrame padded={false} style={{ paddingInline: width ? 0 : pad }} className="flex-col items-center justify-center leading-none" title={now.toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" })}>
+        {ring && <SecondsRing size={size} />}
+        <div className="relative flex w-max flex-col items-center">
+          {day && (
             <div translate="no" className="mb-[calc(var(--tile-h)*0.04)] flex items-baseline gap-[0.35em] whitespace-nowrap font-medium" style={{ fontSize: small }}>
               <span className="text-accent">{day.weekday}</span>
               <span className="text-dim">{day.date}</span>
@@ -167,24 +161,30 @@ function DayClockTile({ config, size }: TileProps<DayClockConfig>) {
   );
 }
 
-function DayClockCard({ config, setConfig, close }: CardProps<DayClockConfig>) {
+function Options({ config, setConfig }: CardProps<DayClockConfig>) {
   return (
-    <ClockShellCard
-      title="Day Clock"
-      icon={CalendarClock}
-      close={close}
-      settings={
-        <>
-          <FormatRow value={config.format} onChange={(format) => setConfig({ format })} />
-          <SettingRow label="Show the day">
-            <Toggle checked={config.showDay} onChange={(showDay) => setConfig({ showDay })} />
-          </SettingRow>
-          <SettingRow label="Seconds ring">
-            <Toggle checked={config.secondsRing !== false} onChange={(secondsRing) => setConfig({ secondsRing })} />
-          </SettingRow>
-        </>
-      }
-    />
+    <>
+      <ClockWidth width={config.width} onChange={width => setConfig({ width })} />
+      <FormatRow value={config.format} onChange={(format) => setConfig({ format })} />
+      <SettingRow label="Show the day">
+        <Toggle checked={config.showDay} onChange={(showDay) => setConfig({ showDay })} />
+      </SettingRow>
+      <SettingRow label="Seconds ring">
+        <Toggle checked={config.secondsRing !== false} onChange={(secondsRing) => setConfig({ secondsRing })} />
+      </SettingRow>
+    </>
+  );
+}
+
+function DayClockCard(props: CardProps<DayClockConfig>) {
+  return <ClockShellCard title="Day Clock" icon={CalendarClock} close={props.close} settings={<Options {...props} />} />;
+}
+
+function DayClockEditor(props: CardProps<DayClockConfig>) {
+  return (
+    <CardFrame title="Day Clock" icon={CalendarClock}>
+      <Section className="mb-0"><Options {...props} /></Section>
+    </CardFrame>
   );
 }
 
@@ -199,6 +199,8 @@ export default defineWidget<DayClockConfig>({
   fit: "content",
   Tile: DayClockTile,
   Card: DayClockCard,
+  Editor: DayClockEditor,
+  width: clockWidth,
   get cardSize() {
     return clockCardSize();
   },

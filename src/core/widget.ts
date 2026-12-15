@@ -14,10 +14,7 @@ export const CATEGORIES = [
   "Productivity",
   "System",
   "Media & Audio",
-  "Online & Mail",
   "Apps & Files",
-  "Weather",
-  "Stocks",
   "Clocks",
 ] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -72,6 +69,8 @@ export interface WidgetDef<C extends WidgetConfig = WidgetConfig> {
   keywords?: string[];
   icon?: LucideIcon;
   size: WidgetSize;
+  width?: (config: Partial<C>, height: number, spacing: number) => number | undefined;
+  Editor?: ComponentType<CardProps<C>>;
   /**
    * "content": the dock sizes the tile to its content (the Tile sets its own width, e.g. the Apps
    * tile grows with every app). `size` is then only the picker preview's width.

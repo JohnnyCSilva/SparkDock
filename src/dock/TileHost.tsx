@@ -1,11 +1,11 @@
-import { useMemo, type CSSProperties } from "react";
+import { memo, useMemo, type CSSProperties } from "react";
 import type { WidgetConfig, WidgetDef } from "../core/widget";
 import { VisibleProvider } from "../core/useVisible";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { TileSizeContext } from "../ui/TileSampleBadge";
 
 /** Renders one widget tile with merged config, visibility and crash isolation. */
-export function TileHost({
+export const TileHost = memo(function TileHost({
   def,
   instanceId,
   config,
@@ -41,4 +41,4 @@ export function TileHost({
       </TileSizeContext.Provider>
     </VisibleProvider>
   );
-}
+});

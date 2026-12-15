@@ -4,7 +4,7 @@ import { describeError } from "../../../core/http";
 import { useInterval } from "../../../core/useVisible";
 import type { CardProps } from "../../../core/widget";
 import { Button, CardFrame, EmptyState, ErrorState, Skeleton, Toggle, cx } from "../../../ui";
-import { useToggles } from "../quick-toggles/useToggles";
+import { useToggles } from "./useToggles";
 import type { BtDevice } from "../shared/types";
 
 function deviceIcon(kind: BtDevice["kind"]) {

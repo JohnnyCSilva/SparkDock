@@ -7,8 +7,9 @@ import { clamp, cx, TileFrame } from "../../../ui";
 import { useAudio } from "../../media/shared";
 import { setVolume, useOptimistic, volumeIcon } from "../../media/volume";
 import { SAMPLE_LIST, type NotificationList } from "../notifications/types";
-import { viewOf, type ToggleId } from "../quick-toggles/toggles";
-import { useToggles } from "../quick-toggles/useToggles";
+import { viewOf, type ToggleId } from "./toggles";
+import { Customize } from "./Customize";
+import { useToggles } from "./useToggles";
 import { batteryIcon, batteryTitle, useBatteryView } from "../shared/battery";
 import { batteryColor } from "../shared/format";
 import type { ThemeState, TrayList } from "../shared/types";
@@ -30,16 +31,17 @@ import {
 const POWER_REFRESH_MS = 15 * 60_000;
 
 /** Button, gap and padding as a share of the tile height; the tile is as wide as its buttons. */
-const BTN = 0.66;
 const GAP = 0.08;
-const PAD = 0.1;
+const PAD = 0.12;
 
 export function controlsWidth(count: number, size: number): number {
   const n = Math.max(1, count);
-  return Math.round(n * size * BTN + (n - 1) * size * GAP + 2 * size * PAD);
+  return size + (n - 1) * (size - 2 * Math.round(size * PAD) + Math.round(size * GAP));
 }
 
 interface Ctx {
+  radius: number;
+  indicator: ControlsConfig["indicator"];
   size: number;
   btn: number;
   icon: number;
@@ -60,7 +62,7 @@ function ControlsTile({ instanceId, config, size, isSample }: TileProps<Controls
   const open = useCallback(
     (panel: Panel, e: MouseEvent<HTMLButtonElement>) => {
       const card = useDockUi.getState().card;
-      if (card?.instanceId === instanceId && usePanel.getState().panel === panel) {
+      if (card?.instanceId === instanceId && !card.editing && usePanel.getState().panel === panel) {
         useDockUi.setState({ card: null });
         return;
       }
@@ -73,7 +75,9 @@ function ControlsTile({ instanceId, config, size, isSample }: TileProps<Controls
 
   const ctx: Ctx = {
     size,
-    btn: Math.round(size * BTN),
+    btn: size - 2 * Math.round(size * PAD),
+    radius: config.shape === "circle" ? size : config.shape === "square" ? 0 : Math.round(size * 0.18),
+    indicator: config.indicator ?? "line",
     icon: Math.round(size * 0.36),
     badge: Math.max(12, Math.round(size * 0.3)),
     live,
@@ -92,7 +96,7 @@ function ControlsTile({ instanceId, config, size, isSample }: TileProps<Controls
         if (live) e.stopPropagation();
       }}
     >
-      <TileFrame padded={false} style={{ paddingInline: pad, gap: Math.round(size * GAP) }}>
+      <TileFrame padded={false} style={{ padding: pad - 1, gap: Math.round(size * GAP) }}>
         {buttons.map((id) => (
           <ControlButton key={id} id={id} ctx={ctx} toggles={toggles} />
         ))}
@@ -123,6 +127,10 @@ function ControlsTile({ instanceId, config, size, isSample }: TileProps<Controls
 function ControlButton({ id, ctx, toggles }: { id: ControlId; ctx: Ctx; toggles: ReturnType<typeof useToggles> }) {
   if (isToggle(id)) return <ToggleButton id={id} ctx={ctx} toggles={toggles} />;
   switch (id) {
+    case "commandCenter": {
+      const info = controlInfo(id);
+      return <Btn ctx={ctx} label={info.label} icon={info.icon} onClick={e => ctx.open(id, e)} />;
+    }
     case "volume":
       return <VolumeButton ctx={ctx} />;
     case "battery":
@@ -170,10 +178,11 @@ function Btn({
       title={label}
       aria-label={label}
       aria-pressed={active}
-      // On/off buttons: no coloured fill. On = full icon with a small accent bar under it (like a
-      // running app); off = a dimmed icon. Other buttons (active undefined) are plain.
-      className={cx("g-press relative grid shrink-0 place-items-center rounded-[22%] hover:bg-hover", active === false ? "text-dim hover:text-fg" : "text-fg")}
-      style={{ width: ctx.btn, height: ctx.btn }}
+      className={cx("g-press relative grid shrink-0 place-items-center",
+        active && ctx.indicator === "fill" ? "bg-accent text-on-accent" :
+        active && ctx.indicator === "color" ? "text-accent hover:bg-hover" :
+        "bg-input text-fg hover:bg-hover")}
+      style={{ width: ctx.btn, height: ctx.btn, borderRadius: ctx.radius }}
       onPointerDown={(e) => {
         if (ctx.live) e.stopPropagation();
       }}
@@ -185,8 +194,9 @@ function Btn({
       onWheel={ctx.live ? onWheel : undefined}
     >
       {Icon && <Icon size={ctx.icon} strokeWidth={1.9} />}
-      {active && (
-        <span className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-full bg-accent" style={{ bottom: Math.max(1, Math.round(ctx.btn * 0.06)), width: Math.round(ctx.btn * 0.26), height: Math.max(2, Math.round(ctx.btn * 0.07)) }} />
+      {active && (ctx.indicator === "line" || ctx.indicator === "dot") && (
+        <span className="pointer-events-none absolute rounded-full bg-accent"
+          style={{ bottom: "7%", width: ctx.indicator === "dot" ? "13%" : "36%", height: ctx.indicator === "dot" ? "13%" : "8%" }} />
       )}
       {children}
     </button>
@@ -227,7 +237,7 @@ function VolumeButton({ ctx }: { ctx: Ctx }) {
   };
   return (
     <Btn ctx={ctx} label={out ? `Volume ${muted ? "muted" : `${vol}%`}. Scroll to adjust.` : "Volume"} onClick={(e) => ctx.open("volume", e)} onWheel={onWheel}>
-      <SquareLevel size={ctx.btn} value={muted || !out ? 0 : vol} color={muted ? "var(--g-bad)" : "var(--g-accent)"} />
+      <SquareLevel corner={ctx.radius} size={ctx.btn} value={muted || !out ? 0 : vol} color={muted ? "var(--g-bad)" : "var(--g-accent)"} />
       <Icon size={ctx.icon} strokeWidth={1.9} className={cx("relative", muted && "text-bad")} />
     </Btn>
   );
@@ -244,7 +254,7 @@ function BatteryButton({ ctx }: { ctx: Ctx }) {
   const color = batteryColor(b.percent, b.charging);
   return (
     <Btn ctx={ctx} label={batteryTitle(b)} onClick={(e) => ctx.open("battery", e)}>
-      <SquareLevel size={ctx.btn} value={pct} color={color} />
+      <SquareLevel corner={ctx.radius} size={ctx.btn} value={pct} color={color} />
       <Icon size={ctx.icon} strokeWidth={1.9} className="relative" style={pct <= 15 && !b.charging ? { color } : undefined} />
     </Btn>
   );
@@ -344,6 +354,7 @@ function ThemeButton({ ctx }: { ctx: Ctx }) {
     <Btn
       ctx={ctx}
       label={light === null ? "Light / dark mode" : light ? "Using light mode · click to go dark" : "Using dark mode · click to go light"}
+      active={light ?? undefined}
       icon={light ? Sun : Moon}
       onClick={() => {
         if (light === null) return;
@@ -374,26 +385,27 @@ export default defineWidget<ControlsConfig>({
   name: "Controls",
   category: "System",
   description: "Your choice of buttons in one tile: volume, tray, notifications, power, Wi-Fi, Bluetooth, do not disturb, keyboard and more. It grows with each button.",
-  keywords: ["volume", "tray", "notifications", "power", "shut down", "restart", "wifi", "bluetooth", "do not disturb", "keyboard", "lock", "updates", "quick"],
+  keywords: ["command center", "volume", "tray", "notifications", "power", "shut down", "restart", "wifi", "bluetooth", "do not disturb", "keyboard", "lock", "updates", "quick"],
   icon: SlidersHorizontal,
   size: "l",
   fit: "content",
   Tile: ControlsTile,
   Card: ControlsCard,
+  Editor: Customize,
   // Each panel keeps the width of the widget it comes from (read when the card opens).
   cardSize: {
     get width() {
       return PANEL_WIDTH[usePanel.getState().panel];
     },
   },
-  defaultConfig: { buttons: DEFAULT_BUTTONS },
+  defaultConfig: { buttons: DEFAULT_BUTTONS, shape: "rounded", indicator: "line" },
 });
 
 /** The button's own rounded square as a level: the border fills clockwise to `value` %. */
-function SquareLevel({ size, value, color }: { size: number; value: number; color: string }) {
+function SquareLevel({ size, value, color, corner }: { corner: number; size: number; value: number; color: string }) {
   const stroke = Math.max(2, Math.round(size * 0.07));
   const inner = size - stroke;
-  const radius = Math.max(0, size * 0.22 - stroke / 2);
+  const radius = Math.max(0, corner - stroke / 2);
   const rect = { x: stroke / 2, y: stroke / 2, width: inner, height: inner, rx: radius, ry: radius, fill: "none", strokeWidth: stroke, pathLength: 100 };
   return (
     <svg className="pointer-events-none absolute inset-0" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">

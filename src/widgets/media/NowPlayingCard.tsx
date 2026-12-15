@@ -1,38 +1,22 @@
+import type { NowPlaying } from "./types";
 import { useEffect, useRef, useState } from "react";
 import { Music, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import type { CardProps } from "../../core/widget";
-import { CardFrame, cx, EmptyState, ListRow, Section, Slider } from "../../ui";
+import { CardFrame, cx, EmptyState, ListRow, Segmented, Section, Slider } from "../../ui";
 import { usePlayerMenuStyle } from "../../appearance/player";
 import { AppGlyph, artistLine, clock, Cover, Equalizer, hasTrack, isPlaying, mediaControl, useNowPlaying, usePosition } from "./shared";
 
 export type NowPlayingConfig = {
-  /** Tint the tile with the cover's colour. */
+  format: "normal" | "compact" | "bar" | "mini";
+  /** Tint the tile with the cover’s colour. */
   albumAccent: boolean;
 };
-
-export const NOW_PLAYING_DEFAULTS: NowPlayingConfig = { albumAccent: false };
 
 /** The card every now-playing tile opens: big cover, seek bar, controls, other players. */
 export function NowPlayingCard({ isSample }: CardProps<NowPlayingConfig>) {
   const np = useNowPlaying(isSample);
   const menuStyle = usePlayerMenuStyle(np);
-  const { pos, dur } = usePosition(np);
   const playing = isPlaying(np);
-  const [seek, setSeek] = useState<number | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const onSeek = (sec: number) => {
-    setSeek(sec);
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      if (!isSample) mediaControl("seek", { positionMs: sec * 1000 });
-      // Let the next timeline event take over shortly after.
-      setTimeout(() => setSeek(null), 600);
-    }, 220);
-  };
-
-  const shownPos = seek !== null ? seek * 1000 : pos;
   const act = (a: "play_pause" | "next" | "previous") => {
     if (!isSample) mediaControl(a);
   };
@@ -67,15 +51,7 @@ export function NowPlayingCard({ isSample }: CardProps<NowPlayingConfig>) {
             </div>
           </div>
 
-          {dur > 0 && (
-            <div className="mt-2.5">
-              <Slider label="Position" value={Math.round(shownPos / 1000)} min={0} max={Math.max(1, Math.round(dur / 1000))} onChange={onSeek} className={cx(!np.canSeek && "pointer-events-none opacity-70")} />
-              <div className="-mt-0.5 flex justify-between text-[11px] text-faint tabular-nums">
-                <span>{clock(shownPos)}</span>
-                <span>-{clock(dur - shownPos)}</span>
-              </div>
-            </div>
-          )}
+          {!!np.durationMs && <SeekBar key={np.appId + ":" + np.title} np={np} isSample={isSample} />}
 
           <div className="mt-1.5 mb-3 flex items-center justify-center gap-5">
             <button type="button" aria-label="Previous" title="Previous" disabled={!np.canPrevious} onClick={() => act("previous")} className="g-press grid h-10 w-10 place-items-center rounded-full text-fg hover:bg-hover disabled:opacity-30">
@@ -110,5 +86,50 @@ export function NowPlayingCard({ isSample }: CardProps<NowPlayingConfig>) {
         </>
       )}
     </CardFrame>
+  );
+}
+
+function SeekBar({ np, isSample }: { np: NowPlaying; isSample: boolean }) {
+  const { pos, dur } = usePosition(np);
+  const [seek, setSeek] = useState<number | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+
+  const onSeek = (sec: number) => {
+    setSeek(sec);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      if (!isSample) mediaControl("seek", { positionMs: sec * 1000 });
+      // Let the next timeline event take over shortly after.
+      timer.current = setTimeout(() => setSeek(null), 600);
+    }, 220);
+  };
+
+  const shownPos = seek !== null ? seek * 1000 : pos;
+  return (
+    <div className="mt-2.5">
+      <Slider label="Position" value={Math.round(shownPos / 1000)} min={0} max={Math.max(1, Math.round(dur / 1000))} onChange={onSeek} className={cx(!np.canSeek && "pointer-events-none opacity-70")} />
+      <div className="-mt-0.5 flex justify-between text-[11px] text-faint tabular-nums">
+        <span>{clock(shownPos)}</span>
+        <span>-{clock(dur - shownPos)}</span>
+      </div>
+    </div>
+  );
+}
+
+export function PlayerEditor(props: CardProps<NowPlayingConfig>) {
+  return <CardFrame title="Now Playing" icon={Music}><PlayerOptions {...props} /></CardFrame>;
+}
+
+function PlayerOptions({ config, setConfig }: Pick<CardProps<NowPlayingConfig>, "config" | "setConfig">) {
+  return (
+      <Section title="Format" className="mt-3 mb-0">
+        <div className="flex justify-center py-2">
+          <Segmented value={config.format} onChange={format => setConfig({ format })} options={[
+            { value: "normal", label: "Normal" }, { value: "compact", label: "Compact" },
+            { value: "bar", label: "Bar" }, { value: "mini", label: "Mini" },
+          ]} />
+        </div>
+      </Section>
   );
 }

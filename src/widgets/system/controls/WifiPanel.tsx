@@ -4,7 +4,7 @@ import { call, useService } from "../../../core/backend";
 import { describeError } from "../../../core/http";
 import type { CardProps } from "../../../core/widget";
 import { Button, CardFrame, EmptyState, ErrorState, Skeleton, Spinner, Toggle, cx } from "../../../ui";
-import { useToggles } from "../quick-toggles/useToggles";
+import { useToggles } from "./useToggles";
 import type { WifiList, WifiNetwork } from "./shared";
 
 function signalIcon(signal: number): LucideIcon {

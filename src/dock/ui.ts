@@ -19,7 +19,7 @@ export interface MenuState {
 }
 
 interface DockUi {
-  card: { instanceId: string; anchor: Anchor } | null;
+  card: { instanceId: string; anchor: Anchor; editing?: boolean } | null;
   menu: MenuState | null;
   panel: PanelId | null;
   settingsSection: string;
@@ -63,8 +63,8 @@ function runDismissers(): boolean {
 }
 
 export const ui = {
-  openCard(instanceId: string, anchor: Anchor) {
-    useDockUi.setState({ card: { instanceId, anchor }, menu: null, panel: null });
+  openCard(instanceId: string, anchor: Anchor, editing = false) {
+    useDockUi.setState({ card: { instanceId, anchor, editing }, menu: null, panel: null });
   },
   toggleCard(instanceId: string, anchor: Anchor) {
     const cur = useDockUi.getState().card;

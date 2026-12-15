@@ -57,7 +57,6 @@ mod toastxml;
 #[cfg(windows)]
 mod theme;
 #[cfg(windows)]
-mod thermal;
 #[cfg(windows)]
 mod toggles;
 #[cfg(windows)]
@@ -94,9 +93,6 @@ fn register_windows(reg: &mut Registrar) {
     reg.poller("system", "procs", Duration::from_secs(2), |_app: AppHandle| async move { run_blocking(procs::sample).await });
     reg.poller("system", "network", Duration::from_secs(1), |_app: AppHandle| async move { run_blocking(network::sample).await });
     reg.poller("system", "battery", Duration::from_secs(5), |_app: AppHandle| async move { run_blocking(battery::read).await });
-    reg.poller("system", "thermal", Duration::from_secs(thermal::INTERVAL_SECS), |_app: AppHandle| async move {
-        run_blocking(thermal::sample).await
-    });
     reg.poller("system", "language", Duration::from_millis(1000), |_app: AppHandle| async move { run_blocking(language::state).await });
 
     // One-shot reads and actions.

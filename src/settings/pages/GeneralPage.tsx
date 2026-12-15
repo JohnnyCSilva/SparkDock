@@ -16,7 +16,7 @@ export function GeneralPage() {
       <LanguageGroup />
       <StartupGroup />
       <ClockGroup />
-      <UnitsGroup />
+      <NamesGroup />
       <LayoutGroup />
       <BackupGroup />
     </>
@@ -102,30 +102,10 @@ function ClockGroup() {
   );
 }
 
-function UnitsGroup() {
+function NamesGroup() {
   const g = useGeneralPrefs();
   return (
-    <Group title="Units and names">
-      <Row label="Measurements" description="Metric shows wind speed in km/h and Imperial in mph, in the weather widgets.">
-        <Segmented
-          value={g.units}
-          options={[
-            { value: "metric", label: "Metric" },
-            { value: "imperial", label: "Imperial" },
-          ]}
-          onChange={(v) => updateGeneral({ units: v })}
-        />
-      </Row>
-      <Row label="Temperature" description="Used by Weather, Clock & Weather, Today and the CPU temperature widget.">
-        <Segmented
-          value={g.temperature}
-          options={[
-            { value: "c", label: "°C" },
-            { value: "f", label: "°F" },
-          ]}
-          onChange={(v) => updateGeneral({ temperature: v })}
-        />
-      </Row>
+    <Group title="Widget names">
       <Row label="Names on hover" description="Hovering over an app or widget shows its name in a label above it.">
         <Toggle label="Names on hover" checked={g.hoverNames} onChange={(v) => updateGeneral({ hoverNames: v })} />
       </Row>

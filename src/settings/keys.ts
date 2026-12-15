@@ -6,7 +6,7 @@
  *                 hideTaskbar, reserveSpace, instances
  *
  * Who reads what (each preference has exactly one home; nothing keeps a private copy):
- *   - "settings.general"    units/temperature (weather, network), hoverNames (dock tiles and the
+ *   - "settings.general"    hoverNames (dock tiles and the
  *                           Apps tile)
  *   - "settings.appearance" theme, glass, media colours and app icons
  *   - "settings.dock"       src/dock/shell.ts -> shell.set_dock (displays, taskbar mode, show on
@@ -19,8 +19,6 @@
  */
 import { createPersistedStore, type ThemeId } from "../core/store";
 
-export type Units = "metric" | "imperial";
-export type TemperatureUnit = "c" | "f";
 /** Clear theme only: what each widget looks like when there is no bar. */
 export type WidgetStyle = "black" | "white" | "frosted";
 export type IconSize = "s" | "m" | "l";
@@ -39,8 +37,6 @@ export type AccentSource = "theme" | "custom" | "windows";
 export type GlassSource = "auto" | "wallpaper";
 
 export interface GeneralPrefs {
-  units: Units;
-  temperature: TemperatureUnit;
   /** Names above dock icons and widgets on hover. */
   hoverNames: boolean;
 }
@@ -114,8 +110,6 @@ export function followDelay(ms: number | undefined): number {
 }
 
 export const DEFAULT_GENERAL: GeneralPrefs = {
-  units: typeof navigator !== "undefined" && /^en-(US|LR|MM)$/i.test(navigator.language) ? "imperial" : "metric",
-  temperature: typeof navigator !== "undefined" && /^en-(US|LR|MM)$/i.test(navigator.language) ? "f" : "c",
   hoverNames: true,
 };
 

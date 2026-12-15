@@ -59,12 +59,10 @@ export function newInstanceId(widgetId: string): string {
 export const DEFAULT_WIDGETS = [
   "apps.apps",
   "media.nowplaying",
-  "weather.now",
-  "productivity.calendar",
   "system.cpu",
   "system.ram",
   "system.network",
-  "system.quick-toggles",
+  "system.command-center",
   "system.tray",
   "clocks.clock",
 ];
@@ -85,7 +83,23 @@ export const DEFAULT_DOCK: DockState = {
   barWidth: 0,
 };
 
-export const useDock = createPersistedStore<DockState>("dock", DEFAULT_DOCK);
+const retired = /^(?:(?:weather|stocks|online)\.|productivity\.(?:calendar|currency|timeline|pomodoro|screentime|whatsapp)$|system\.(?:battery-core|battery-dots|battery-gauge|day-progress|month-progress|year-progress|temperature|top-cpu|top-ram)$|clocks\.(?:week|today|world|worldtime|segment|clockweather)$)/;
+
+export function migrateDock(saved: Record<string, unknown>): Partial<DockState> {
+  if (!Array.isArray(saved.instances)) return { ...saved, instances: DEFAULT_DOCK.instances };
+  const instances = (saved.instances as WidgetInstance[])
+    .filter(i => i && typeof i.widgetId === "string" && !retired.test(i.widgetId))
+    .map(i => {
+      if (i.widgetId === "system.quick-toggles") return { ...i, widgetId: "system.command-center" };
+      if (/^media\.(compact|mini|bar)$/.test(i.widgetId)) {
+        return { ...i, widgetId: "media.nowplaying", config: { ...i.config, format: i.widgetId.slice(6) } };
+      }
+      return i;
+    });
+  return { ...saved, instances };
+}
+
+export const useDock = createPersistedStore<DockState>("dock", DEFAULT_DOCK, migrateDock);
 
 /** Height of the strip the window reserves at the screen edge, in CSS px. */
 export function stripThickness(s: Pick<DockState, "sizePx" | "padding" | "distance">): number {

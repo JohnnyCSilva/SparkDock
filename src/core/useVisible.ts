@@ -4,7 +4,7 @@
  * The dock wraps every tile in `<VisibleProvider value={...}>`; `useService`, `useTopic`,
  * `useNow` and `useInterval` read it through `useIsVisible()` and pause when false.
  */
-import { createContext, createElement, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, createElement, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 
 const VisibleContext = createContext(true);
 
@@ -20,14 +20,24 @@ export function useIsVisible(): boolean {
   return ctx && pageVisible;
 }
 
+const pageListeners = new Set<() => void>();
+const pageVisible = () => typeof document === "undefined" || !document.hidden;
+
+function visibilityChanged() {
+  for (const listener of pageListeners) listener();
+}
+
+function subscribeVisibility(listener: () => void) {
+  if (!pageListeners.size) document.addEventListener("visibilitychange", visibilityChanged);
+  pageListeners.add(listener);
+  return () => {
+    pageListeners.delete(listener);
+    if (!pageListeners.size) document.removeEventListener("visibilitychange", visibilityChanged);
+  };
+}
+
 export function usePageVisible(): boolean {
-  const [visible, setVisible] = useState(() => typeof document === "undefined" || !document.hidden);
-  useEffect(() => {
-    const onChange = () => setVisible(!document.hidden);
-    document.addEventListener("visibilitychange", onChange);
-    return () => document.removeEventListener("visibilitychange", onChange);
-  }, []);
-  return visible;
+  return useSyncExternalStore(subscribeVisibility, pageVisible, pageVisible);
 }
 
 /**
@@ -61,24 +71,36 @@ export function useInterval(cb: () => void, ms: number | null): void {
   }, [visible, ms]);
 }
 
-/**
- * The current time, re-rendering on whole-second (`"second"`) or whole-minute (`"minute"`)
- * boundaries while visible. Catches up immediately when the tile becomes visible again.
- */
-export function useNow(granularity: "second" | "minute" = "second"): Date {
+/** One timeout per cadence, regardless of how many widgets show the time. */
+function createClock(step: number) {
+  const listeners = new Set<(time: Date) => void>();
+  let timer: ReturnType<typeof setTimeout>;
+  function schedule() {
+    timer = setTimeout(() => {
+      const now = new Date();
+      for (const listener of listeners) listener(now);
+      if (listeners.size) schedule();
+    }, step - Date.now() % step + 5);
+  }
+  return (listener: (time: Date) => void) => {
+    if (!listeners.size) schedule();
+    listeners.add(listener);
+    listener(new Date());
+    return () => {
+      listeners.delete(listener);
+      if (!listeners.size) clearTimeout(timer);
+    };
+  };
+}
+
+const clocks = { second: createClock(1000), minute: createClock(60_000) };
+
+/** Hidden widgets and paused timers unsubscribe. Resume with the current wall time. */
+export function useNow(granularity: keyof typeof clocks | null = "second"): Date {
   const visible = useIsVisible();
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
-    if (!visible) return;
-    const step = granularity === "second" ? 1000 : 60_000;
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = () => {
-      const d = new Date();
-      setNow(d);
-      timer = setTimeout(tick, step - (d.getTime() % step) + 5);
-    };
-    tick();
-    return () => clearTimeout(timer);
+    if (visible && granularity) return clocks[granularity](setNow);
   }, [visible, granularity]);
   return now;
 }

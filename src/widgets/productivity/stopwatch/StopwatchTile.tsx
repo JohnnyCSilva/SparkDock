@@ -7,7 +7,7 @@ import { elapsedMs, stopwatchActions, stopwatchText, useStopwatch } from "./stor
 export function StopwatchTile({ size, isSample }: TileProps) {
   const real = useStopwatch();
   const running = isSample ? false : Boolean(real.startedAt);
-  const now = useNow(running ? "second" : "minute").getTime();
+  const now = useNow(running ? "second" : null).getTime();
   const ms = isSample ? 12 * 60_000 + 34_500 : elapsedMs(real, now);
   const laps = isSample ? 3 : real.laps.length;
   const btn = Math.round(size * 0.66);

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import { AlertHost } from "../../../automations/AlertHost";
-import { notify, updateAlertImage, useAlerts } from "../../../automations/alerts";
+import { AlertHost } from "../../../alerts/AlertHost";
+import { notify, updateAlertImage, useAlerts } from "../../../alerts/alerts";
 import { notificationLogo, SAMPLE_LIST } from "./types";
 
 afterEach(() => {
@@ -13,7 +13,7 @@ it.each([undefined, "broken-photo"])("shows WhatsApp when the photo is %s and Wi
   const logo = notificationLogo(SAMPLE_LIST.items[0], {});
   const reply = vi.fn();
   notify({
-    kind: "automation", source: "WhatsApp", title: "Ana", image, logo, silent: true,
+    kind: "system", source: "WhatsApp", title: "Ana", image, logo, silent: true,
     actions: [{ label: "Reply", primary: true, run: reply }, { label: "Clear", run: vi.fn() }],
   });
   const { container } = render(<AlertHost />);
@@ -38,7 +38,7 @@ it("uses the Steam badge when Windows has no notification logo", () => {
 it("adds a late sender photo to the same toast without showing it again", () => {
   const key = "notification:7";
   const logo = notificationLogo(SAMPLE_LIST.items[0], {});
-  const id = notify({ kind: "automation", source: "WhatsApp", title: "Ana", key, logo, silent: true });
+  const id = notify({ kind: "system", source: "WhatsApp", title: "Ana", key, logo, silent: true });
   const { container } = render(<AlertHost />);
   expect(container.querySelector("img")?.getAttribute("src")).toBe(logo);
   act(() => updateAlertImage(key, "sender-photo"));

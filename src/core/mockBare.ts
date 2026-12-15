@@ -16,7 +16,6 @@ const nowPlaying = {
   positionMs: null, rate: 1, status: "closed", title: "", updatedAt: 0,
 };
 const audio = { input: null, output: null };
-const thermal = { at: T, available: false, intervalSecs: 3, reason: "Windows reports no temperature sensor on this PC.", sensors: [], source: "" };
 const toggles = {
   airplane: false, at: T, bluetooth: null, camera: false, cellular: null, desktopIcons: true, displayMode: "internal",
   dnd: true, energySaver: null, ethernet: { connected: true, name: "Ethernet 4" }, hotspot: null, keepAwake: false,
@@ -42,7 +41,6 @@ mockService("system", {
   }),
 });
 mockTopic("system", "battery", { every: 5000, sample: () => ({ ...battery, at: Date.now() }) });
-mockTopic("system", "thermal", { every: 3000, sample: () => ({ ...thermal, at: Date.now() }) });
 
 mockService("media", {
   apps: () => [],
@@ -53,19 +51,6 @@ mockService("media", {
 mockTopic("media", "audio", { start: (emit) => void emit(audio) });
 mockTopic("media", "now_playing", { start: (emit) => void emit(nowPlaying) });
 
-mockService("productivity", {
-  whatsapp_status: () => ({
-    access: "denied", chats: [], lastAt: null, lastSender: null,
-    message: "SparkDock isn't allowed to read notifications. Allow it in Settings > Privacy & security > Notifications.", unread: 0,
-  }),
-  screentime_status: () => ({ daysKept: 0, paused: false, sitesOn: false, tracking: true }),
-  screentime_day: ({ date }: { date?: string } = {}) => ({
-    apps: [], date: date ?? new Date().toISOString().slice(0, 10), firstActive: null, hours: new Array(24).fill(0), lastActive: null,
-    longestFocusApp: null, longestFocusSecs: 0, segments: null, sites: [], sitesOn: false, switches: 0, totalSecs: 0, tracking: true,
-  }),
-  screentime_days: ({ days = 7 }: { days?: number } = {}) =>
-    Array.from({ length: days }, (_, i) => ({ apps: [], date: new Date(Date.now() - (days - 1 - i) * 86400000).toISOString().slice(0, 10), totalSecs: 0 })),
-});
 
 // A fresh install has no free-space history yet (the apps mock seeds one for the preview).
 try {

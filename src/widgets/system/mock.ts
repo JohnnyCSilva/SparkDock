@@ -13,7 +13,6 @@ import type {
   NetSample,
   ProcSample,
   ThemeState,
-  ThermalSample,
   ToggleState,
   TrayList,
 } from "./shared/types";
@@ -148,32 +147,6 @@ function nextBattery(): BatteryState {
     at: now(),
   };
 }
-
-// ---- temperature -------------------------------------------------------------------------------
-
-const sensors = [
-  { id: "\\_TZ.CPUZ", label: "CPU", isCpu: true, c: 52, base: 52, history: [] as number[] },
-  { id: "\\_TZ.GFXZ", label: "Graphics", isCpu: false, c: 47, base: 47, history: [] as number[] },
-  { id: "\\_TZ.BATZ", label: "Battery", isCpu: false, c: 33, base: 33, history: [] as number[] },
-];
-function nextThermal(): ThermalSample {
-  for (const s of sensors) {
-    const spike = s.isCpu && Math.random() < 0.05 ? 14 : 0;
-    s.c = walk(s.c, s.base + usage * 0.18, 2.2, 25, 98) + spike * 0.5;
-    s.history.push(r1(s.c));
-    if (s.history.length > 200) s.history.shift();
-  }
-  return {
-    available: true,
-    reason: null,
-    source: "perf",
-    sensors: sensors.map((s) => ({ id: s.id, label: s.label, isCpu: s.isCpu, celsius: r1(s.c), history: [...s.history] })),
-    intervalSecs: 3,
-    at: now(),
-  };
-}
-for (let i = 0; i < 150; i++) nextThermal();
-mockTopic("system", "thermal", { every: 3000, sample: nextThermal });
 
 // ---- brightness, toggles, Bluetooth, theme -----------------------------------------------------
 

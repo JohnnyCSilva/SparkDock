@@ -1,9 +1,9 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { dismissKey, notify } from "../../../automations/alerts";
+import { dismissKey, notify } from "../../../alerts/alerts";
 import { mockEmit } from "../../../core/mock";
 import { listenCharging } from "./charging";
 
-vi.mock("../../../automations/alerts", () => ({ notify: vi.fn(), dismissKey: vi.fn() }));
+vi.mock("../../../alerts/alerts", () => ({ notify: vi.fn(), dismissKey: vi.fn() }));
 
 function sample(charging: boolean, percent: number | null, pluggedIn = charging, present = true, at = Date.now()) {
   mockEmit("system", "battery", { charging, percent, pluggedIn, present, at });
