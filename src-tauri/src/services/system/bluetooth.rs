@@ -3,15 +3,16 @@
 //! (a few hundred ms with several devices), so the UI asks only while the card is open.
 
 use serde::Serialize;
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
 use windows::core::{Interface, GUID, HSTRING};
-use windows::Devices::Enumeration::{DeviceInformation, DeviceInformationKind};
+use windows::Devices::Bluetooth::{BluetoothDevice, BluetoothLEDevice};
+use windows::Devices::Enumeration::{DeviceInformation, DeviceInformationCollection, DeviceInformationKind};
 use windows::Foundation::IReference;
 use windows_collections::IIterable;
 
-use crate::error::SvcResult;
+use crate::error::{SvcError, SvcResult};
 
-const CLASSIC: &str = "{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}";
-const LOW_ENERGY: &str = "{bb7bb05e-5972-42b5-94fc-76eaa7084d49}";
 const IS_CONNECTED: &str = "System.Devices.Aep.IsConnected";
 const CONTAINER: &str = "System.Devices.Aep.ContainerId";
 const MAJOR_CLASS: &str = "System.Devices.Aep.Bluetooth.Cod.Major";
@@ -54,12 +55,28 @@ fn prop_guid(info: &DeviceInformation, name: &str) -> Option<GUID> {
     value.cast::<IReference<GUID>>().ok()?.Value().ok()
 }
 
-fn battery_of(container: &GUID) -> Option<u8> {
+// A COM worker timeout only releases the caller. Bound the WinRT operation itself
+// so a stalled lookup cannot hold up subsequent radio and audio requests.
+fn find(aqs: &HSTRING, names: &[&str], kind: DeviceInformationKind, deadline: Instant) -> SvcResult<DeviceInformationCollection> {
+    let timeout = || SvcError::Timeout("Bluetooth device lookup timed out".into());
+    if Instant::now() >= deadline {
+        return Err(timeout());
+    }
+    let op = DeviceInformation::FindAllAsyncWithKindAqsFilterAndAdditionalProperties(aqs, &props(names), kind)?;
+    let (tx, rx) = mpsc::channel();
+    op.when(move |result| {
+        let _ = tx.send(result);
+    })?;
+    let result = rx.recv_timeout(deadline.saturating_duration_since(Instant::now())).map_err(|_| {
+        let _ = op.Cancel();
+        timeout()
+    })?;
+    Ok(result?)
+}
+
+fn battery_of(container: &GUID, deadline: Instant) -> Option<u8> {
     let aqs = HSTRING::from(format!("System.Devices.ContainerId:=\"{{{container:?}}}\""));
-    let nodes = DeviceInformation::FindAllAsyncWithKindAqsFilterAndAdditionalProperties(&aqs, &props(&[BATTERY]), DeviceInformationKind::Device)
-        .ok()?
-        .join()
-        .ok()?;
+    let nodes = find(&aqs, &[BATTERY], DeviceInformationKind::Device, deadline).ok()?;
     let count = nodes.Size().ok()?;
     for i in 0..count {
         if let Ok(node) = nodes.GetAt(i) {
@@ -81,18 +98,8 @@ fn kind_of(major: Option<u32>) -> &'static str {
     }
 }
 
-pub fn devices() -> SvcResult<Vec<BtDevice>> {
-    let aqs = HSTRING::from(format!(
-        "(System.Devices.Aep.ProtocolId:=\"{CLASSIC}\" OR System.Devices.Aep.ProtocolId:=\"{LOW_ENERGY}\") AND System.Devices.Aep.IsPaired:=System.StructuredQueryType.Boolean#True"
-    ));
-    let found = DeviceInformation::FindAllAsyncWithKindAqsFilterAndAdditionalProperties(
-        &aqs,
-        &props(&[IS_CONNECTED, CONTAINER, MAJOR_CLASS]),
-        DeviceInformationKind::AssociationEndpoint,
-    )?
-    .join()?;
-    // A dual-mode device shows up once per protocol: merge them by container.
-    let mut merged: Vec<(Option<GUID>, BtDevice)> = Vec::new();
+fn merge_endpoints(merged: &mut Vec<(Option<GUID>, BtDevice)>, found: DeviceInformationCollection) -> SvcResult<()> {
+    // A dual-mode device can appear in both results. Merge by container.
     for i in 0..found.Size()? {
         let info = match found.GetAt(i) {
             Ok(d) => d,
@@ -125,11 +132,27 @@ pub fn devices() -> SvcResult<Vec<BtDevice>> {
             )),
         }
     }
+    Ok(())
+}
+
+pub fn devices() -> SvcResult<Vec<BtDevice>> {
+    // A combined protocol OR filter can stall past the COM worker timeout.
+    let deadline = Instant::now() + Duration::from_secs(6);
+    let mut merged = Vec::new();
+    let classic = BluetoothDevice::GetDeviceSelectorFromPairingState(true)?;
+    let le = BluetoothLEDevice::GetDeviceSelectorFromPairingState(true)?;
+    for selector in [classic, le] {
+        let found = find(&selector, &[IS_CONNECTED, CONTAINER, MAJOR_CLASS], DeviceInformationKind::AssociationEndpoint, deadline)?;
+        merge_endpoints(&mut merged, found)?;
+    }
+
+    // All optional battery lookups share one budget, regardless of device count.
+    let battery_deadline = Instant::now() + Duration::from_secs(1);
     let mut out = Vec::new();
     for (container, mut d) in merged {
         if d.connected {
             if let Some(c) = container.as_ref() {
-                d.battery = battery_of(c);
+                d.battery = battery_of(c, battery_deadline);
             }
         }
         out.push(d);

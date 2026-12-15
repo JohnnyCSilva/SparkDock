@@ -1,6 +1,7 @@
 import { BatteryMedium, Bluetooth, BluetoothOff, Gamepad2, Headphones, Laptop, Mouse, Plus, Settings2, Smartphone } from "lucide-react";
 import { call, useService } from "../../../core/backend";
 import { describeError } from "../../../core/http";
+import { useInterval } from "../../../core/useVisible";
 import type { CardProps } from "../../../core/widget";
 import { Button, CardFrame, EmptyState, ErrorState, Skeleton, Toggle, cx } from "../../../ui";
 import { useToggles } from "../quick-toggles/useToggles";
@@ -21,7 +22,10 @@ export function BluetoothPanel({ isSample }: CardProps) {
   const toggles = useToggles(!isSample);
   const known = toggles.state?.bluetooth;
   const on = toggles.override.bluetooth ?? Boolean(known);
-  const devices = useService<BtDevice[]>("system", "bluetooth_devices", undefined, { refreshMs: 10_000, enabled: !isSample && on });
+  const enabled = !isSample && on;
+  const devices = useService<BtDevice[]>("system", "bluetooth_devices", undefined, { enabled });
+  // The worker timeout exceeds the refresh period. Never supersede a pending reply.
+  useInterval(devices.refresh, enabled && !devices.loading ? 10_000 : null);
   const list = [...(devices.data ?? [])].sort((a, b) => Number(b.connected) - Number(a.connected));
 
   return (
@@ -43,14 +47,15 @@ export function BluetoothPanel({ isSample }: CardProps) {
     >
       {toggles.state && known == null && <EmptyState icon={BluetoothOff} title="No Bluetooth here" message="This PC has no Bluetooth radio." />}
       {known != null && !on && <EmptyState icon={BluetoothOff} title="Bluetooth is off" message="Turn it on to use your headphones, mouse and other devices." />}
-      {on && devices.loading && !devices.data && (
+      {toggles.error && <ErrorState className="mt-2" message={describeError(toggles.error)} onRetry={toggles.refresh} />}
+      {((!toggles.state && toggles.loading && !toggles.error) || (on && !devices.data && !devices.error)) && (
         <div className="flex flex-col gap-2 py-1">
           {Array.from({ length: 3 }, (_, i) => (
             <Skeleton key={i} className="h-9 w-full rounded-lg" />
           ))}
         </div>
       )}
-      {on && devices.data && list.length === 0 && <EmptyState icon={Bluetooth} title="No devices yet" message="Pair one with Add device." />}
+      {on && devices.data && !devices.error && list.length === 0 && <EmptyState icon={Bluetooth} title="No devices yet" message="Pair one with Add device." />}
       {on && list.length > 0 && (
         <div className="-mx-2 flex max-h-[320px] flex-col overflow-y-auto">
           {list.map((d) => {
@@ -79,7 +84,7 @@ export function BluetoothPanel({ isSample }: CardProps) {
           })}
         </div>
       )}
-      {devices.error && !devices.data && <ErrorState className="mt-2" message={describeError(devices.error)} onRetry={devices.refresh} />}
+      {on && devices.error && <ErrorState className="mt-2" message={describeError(devices.error)} onRetry={devices.refresh} />}
     </CardFrame>
   );
 }

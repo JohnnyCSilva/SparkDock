@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { call, useService } from "../../../core/backend";
 import { describeError } from "../../../core/http";
+import { useInterval } from "../../../core/useVisible";
 import type { ToggleResult, ToggleState } from "../shared/types";
 import { viewOf, type ToggleId } from "./toggles";
 
 /** Toggle state (refreshed every 5 s while visible and enabled) with optimistic flips. */
 export function useToggles(enabled = true) {
-  const svc = useService<ToggleState>("system", "toggles_state", undefined, { refreshMs: 5000, enabled });
+  const svc = useService<ToggleState>("system", "toggles_state", undefined, { enabled });
+  // A slow COM reply must finish before the next poll supersedes it.
+  useInterval(svc.refresh, enabled && !svc.loading ? 5000 : null);
   const [override, setOverride] = useState<Partial<Record<ToggleId, boolean>>>({});
   const [note, setNote] = useState<string | null>(null);
   const [busy, setBusy] = useState<ToggleId | null>(null);
