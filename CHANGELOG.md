@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.14
+
+- Displays, Follow: a Follow delay slider in Settings, Dock, from Instant to 3 s, for how long the
+  pointer stays on another screen before the dock moves there.
+- Notifications: a "Show for" slider (2 to 30 s) for how long a new notification stays above the
+  dock. Notifications now glide up and down with the dock as it shows and hides, and fade out
+  when they go, while the others close up smoothly.
+- New widgets: Sky, the weather on a sky that changes with the conditions and the time of day;
+  Sky Mini, its small version with just the city, temperature and icon; and Day Clock, big hours
+  inside a ring of ticks that light up with the seconds, with the day above them if you want it.
+- The Finance, Analytics, Developer and Social widgets are gone.
+
 ## 0.1.13
 
 - Displays, Follow: the dock moves to the screen the pointer stays on for about a second, also
