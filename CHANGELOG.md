@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.13
+
+- Displays, Follow: the dock moves to the screen the pointer stays on for about a second, also
+  with screens placed one above the other. It stays put while a card is open.
+
 ## 0.1.12
 
 - Launch at startup: SparkDock now opens as soon as you sign in, instead of a minute later with
