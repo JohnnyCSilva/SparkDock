@@ -1,13 +1,13 @@
 {
-    "version": "0.1.16",
+    "version": "0.1.17",
     "description": "A dock for Windows 10 and 11 that shows live widgets next to your apps.",
     "homepage": "https://github.com/JohnnyCSilva/SparkDock",
     "license": "MIT",
     "notes": "SparkDock needs the Microsoft Edge WebView2 runtime, which Windows 11 includes. Settings are kept in %APPDATA%\\SparkDock.",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/JohnnyCSilva/SparkDock/releases/download/v0.1.16/SparkDock_0.1.16_x64-setup.exe#/dl.7z",
-            "hash": "200537f377568a4d038987884bd3a5e16e24a232145a92587efee325f0145973"
+            "url": "https://github.com/JohnnyCSilva/SparkDock/releases/download/v0.1.17/SparkDock_0.1.17_x64-setup.exe#/dl.7z",
+            "hash": "0a2d0d1f3e2f73d3579de866823f61b0bd2272a7c6f21fc302d78f132ad0aef6"
         }
     },
     "pre_install": "Remove-Item \"$dir\\`$PLUGINSDIR\", \"$dir\\uninstall.exe\" -Recurse -Force -ErrorAction SilentlyContinue",
