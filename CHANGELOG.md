@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.16
+
+- Controls: the Bluetooth panel now lists paired devices, with connected devices first and
+  battery levels where available. Slow replies no longer leave the panel stuck refreshing.
+
 ## 0.1.15
 
 - Day Clock: the tile is as wide as the time, the time uses the dock's regular font in a smaller,
