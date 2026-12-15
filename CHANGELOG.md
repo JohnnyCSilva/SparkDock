@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.15
+
+- Day Clock: the tile is as wide as the time, the time uses the dock's regular font in a smaller,
+  lighter weight, and the seconds ring and the weekday follow your theme's accent colour.
+
 ## 0.1.14
 
 - Displays, Follow: a Follow delay slider in Settings, Dock, from Instant to 3 s, for how long the
