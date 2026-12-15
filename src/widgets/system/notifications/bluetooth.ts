@@ -20,7 +20,8 @@ export function listenBluetooth() {
         kind: "automation",
         key: `bluetooth:${id}`,
         icon: BluetoothConnected,
-        title: "New Bluetooth device connected",
+        compact: "accent",
+        title: "Connected",
         body: name,
         silent: true,
       });

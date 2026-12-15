@@ -1,6 +1,5 @@
 /** PT-PT: the System widgets. Keys are the English UI text. */
 export const SYSTEM: Record<string, string> = {
-  "New Bluetooth device connected": "Novo dispositivo Bluetooth ligado",
   "Battery Core": "Núcleo da bateria",
   "Twelve segments in a circle light up with your battery level.": "Doze segmentos num círculo acendem conforme o nível da bateria.",
   "Battery Dots": "Bateria em pontos",

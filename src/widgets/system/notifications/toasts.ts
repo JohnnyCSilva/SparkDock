@@ -6,6 +6,7 @@
 import { call, on } from "../../../core/backend";
 import { isMainWindow } from "../../../core/windowLabel";
 import { listenBluetooth } from "./bluetooth";
+import { listenCharging } from "./charging";
 import { getStored, setStored, subscribeKey } from "../../../core/store";
 import { dismissKey, notify } from "../../../automations";
 import { appKey, isWhatsApp, openNotification, type NotificationItem, type NotificationList } from "./types";
@@ -117,6 +118,7 @@ function watchForeground(latest: () => NotificationItem[]): { update: () => void
 
 function listen(): () => void {
   const stopBluetooth = isMainWindow ? listenBluetooth() : undefined;
+  const stopCharging = isMainWindow ? listenCharging() : undefined;
   let seen: Set<number> | null = null;
   let items: NotificationItem[] = [];
   const startedAt = Date.now();
@@ -161,6 +163,7 @@ function listen(): () => void {
   return () => {
     stopList();
     stopBluetooth?.();
+    stopCharging?.();
     foreground.stop();
   };
 }

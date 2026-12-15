@@ -45,7 +45,11 @@ function Stack({ alerts }: { alerts: Alert[] }) {
     <div
       ref={ref}
       data-sparkdock-panel="alerts"
-      className={cx("g-toast-stack pointer-events-auto fixed left-1/2 z-40 flex w-[380px] -translate-x-1/2 max-w-[calc(100vw-24px)]", edge === "bottom" ? "flex-col-reverse" : "flex-col")}
+      className={cx(
+        "g-toast-stack pointer-events-auto fixed left-1/2 z-40 flex -translate-x-1/2 max-w-[calc(100vw-24px)]",
+        alerts.every((a) => a.compact) ? "w-max" : "w-[380px]",
+        edge === "bottom" ? "flex-col-reverse" : "flex-col",
+      )}
       style={{ [edge === "bottom" ? "bottom" : "top"]: POPOVER_GAP * 2, transform: `translateY(${edge === "bottom" ? -lift : lift}px)` }}
       role="status"
       aria-live="polite"
@@ -53,7 +57,7 @@ function Stack({ alerts }: { alerts: Alert[] }) {
       {[...alerts].reverse().map((a) => (
         // Each toast sits in a row that folds to nothing as it leaves, so the others close up smoothly.
         <div key={a.id} className="g-toast-slot" data-leaving={a.leaving ? "" : undefined}>
-          <div className="min-h-0 py-1">
+          <div className="min-h-0 min-w-0 py-1">
             <Toast alert={a} edge={edge} />
           </div>
         </div>
@@ -69,11 +73,31 @@ function Toast({ alert, edge }: { alert: Alert; edge: "top" | "bottom" }) {
   const appMs = toastSeconds(seconds) * 1000;
   useEffect(() => {
     if (alert.sticky || hover || alert.leaving) return;
-    const t = setTimeout(() => dismissAlert(alert.id), alert.source ? appMs : Math.max(AUTO_HIDE_MS, appMs));
+    const t = setTimeout(() => dismissAlert(alert.id), alert.source || alert.compact ? appMs : Math.max(AUTO_HIDE_MS, appMs));
     return () => clearTimeout(t);
-  }, [alert.id, alert.sticky, alert.source, alert.leaving, hover, appMs]);
+  }, [alert.id, alert.sticky, alert.source, alert.compact, alert.leaving, hover, appMs]);
   if (alert.source) return <NotificationToast alert={alert} edge={edge} onHover={setHover} />;
   const Icon = alert.icon ?? Bell;
+  if (alert.compact) {
+    return (
+      <button
+        type="button"
+        className={cx("g-panel mx-auto flex h-11 w-fit max-w-full items-center gap-2.5 px-4 text-[13px] text-fg", popClass(edge, alert.leaving))}
+        style={{ borderRadius: 999 }}
+        onClick={() => dismissAlert(alert.id)}
+        onPointerEnter={() => setHover(true)}
+        onPointerLeave={() => setHover(false)}
+      >
+        <Icon size={21} className={cx("shrink-0", alert.compact === "good" ? "text-good" : "text-accent")} />
+        <span className="shrink-0 font-semibold">{alert.title}</span>
+        {alert.body && (
+          <span translate="no" className="max-w-[200px] truncate font-medium text-dim tabular-nums">
+            {alert.body}
+          </span>
+        )}
+      </button>
+    );
+  }
   return (
     <div
       className={cx("g-panel flex gap-3 p-3 text-fg", popClass(edge, alert.leaving))}

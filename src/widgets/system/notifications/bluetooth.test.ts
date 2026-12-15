@@ -16,7 +16,7 @@ it("only announces new connections, including reconnects, once per device", () =
     snapshot({ mouse: "Mouse", audio: "Headphones" });
     snapshot({ mouse: "Mouse" });
     expect(notify).toHaveBeenCalledTimes(1);
-    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ title: "New Bluetooth device connected", body: "Headphones" }));
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({ compact: "accent", title: "Connected", body: "Headphones" }));
     snapshot({ mouse: "Mouse", audio: "Headphones" });
     expect(notify).toHaveBeenCalledTimes(2);
     snapshot({ keyboard: "Keyboard" }, 2);

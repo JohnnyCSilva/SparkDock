@@ -367,4 +367,16 @@ mockService("system", {
 let mockNotifications: NotificationList = SAMPLE_LIST;
 mockTopic("system", "notifications", { every: 3000, sample: () => mockNotifications });
 mockTopic("system", "battery", { every: 5000, sample: nextBattery });
+if (new URLSearchParams(location.search).get("charging") === "1") {
+  mockTopic("system", "battery", {
+    start(emit) {
+      emit(nextBattery());
+      const timer = setTimeout(() => {
+        plugged = true;
+        emit(nextBattery());
+      }, 1400);
+      return () => clearTimeout(timer);
+    },
+  });
+}
 mockTopic("system", "language", { every: 1000, sample: languageState });

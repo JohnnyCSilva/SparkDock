@@ -21,6 +21,8 @@ export interface AlertInput {
   title: string;
   body?: string;
   icon?: LucideIcon;
+  /** Brief, single-line status above the dock. */
+  compact?: "accent" | "good";
   actions?: AlertAction[];
   /** Stays until dismissed (a finished timer). Others go after a few seconds. */
   sticky?: boolean;
@@ -89,6 +91,8 @@ export function notify(input: AlertInput): string {
   const alert: Alert = { ...input, id: `a${Date.now().toString(36)}${(seq++).toString(36)}`, at: Date.now() };
   const quiet = useAutomations.getState().quiet;
   if (inQuietHours(quiet)) {
+    // A transient device status would be misleading hours later.
+    if (alert.compact) return alert.id;
     useAlerts.setState((s) => ({ held: [...(alert.key ? s.held.filter((x) => x.key !== alert.key) : s.held), alert] }));
     const end = quietEndsAt(quiet);
     if (end) scheduleAt("alerts.release", end + 1000, releaseHeld);
