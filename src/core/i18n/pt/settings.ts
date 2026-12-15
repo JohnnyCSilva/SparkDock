@@ -80,8 +80,8 @@ export const SETTINGS: Record<string, string> = {
   Right: "Direita",
   Fill: "Preencher",
   Displays: "Ecrãs",
-  "Main: one dock, on your primary display. All: each display gets its own dock with its own reserved space. Follow: one dock that jumps to another display when you rest the pointer at its edge.":
-    "Principal: uma dock, no ecrã principal. Todos: cada ecrã tem a sua dock, com o seu espaço reservado. Seguir: uma dock que salta para outro ecrã quando encostas o ponteiro ao rebordo dele.",
+  "Main: one dock, on your primary display. All: each display gets its own dock with its own reserved space. Follow: one dock that moves to the display the pointer stays on.":
+    "Principal: uma dock, no ecrã principal. Todos: cada ecrã tem a sua dock, com o seu espaço reservado. Seguir: uma dock que passa para o ecrã onde o ponteiro ficar.",
   Main: "Principal",
   All: "Todos",
   Follow: "Seguir",

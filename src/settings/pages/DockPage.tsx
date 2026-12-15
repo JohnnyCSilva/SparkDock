@@ -107,7 +107,7 @@ export function DockPage() {
         )}
         <Row
           label="Displays"
-          info="Main: one dock, on your primary display. All: each display gets its own dock with its own reserved space. Follow: one dock that jumps to another display when you rest the pointer at its edge."
+          info="Main: one dock, on your primary display. All: each display gets its own dock with its own reserved space. Follow: one dock that moves to the display the pointer stays on."
         >
           <Segmented
             value={p.displays}

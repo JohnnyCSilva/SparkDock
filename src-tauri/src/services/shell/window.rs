@@ -1783,8 +1783,10 @@ fn drag_finish(pt: POINT) {
 
 // ---- Displays = Follow -------------------------------------------------------------------------
 
-/// Polls the pointer (4x a second, only in Follow mode): resting at the dock edge of another
-/// screen for ~0.6 s moves the dock there.
+/// Polls the pointer (every 300 ms, only in Follow mode): the dock moves to the screen the pointer
+/// is on once it has stayed there ~1.2 s, or ~0.6 s at that screen's dock edge. The edge alone is
+/// not enough: where screens are stacked (one above the other) the dock edge of the upper screen
+/// borders the lower one, and the pointer never rests there.
 fn ensure_follow_poller() {
     if state().geo.displays != Displays::Follow {
         return;
@@ -1798,15 +1800,19 @@ fn ensure_follow_poller() {
         let mut target = String::new();
         loop {
             ticker.tick().await;
-            let (follow, edge, current) = {
+            let (follow, edge, current, busy) = {
                 let s = state();
-                let current = s.docks.iter().find(|d| d.label == MAIN_LABEL).map(|d| d.monitor_id.clone()).unwrap_or_default();
-                (s.geo.displays == Displays::Follow, s.geo.edge, current)
+                let main = s.docks.iter().find(|d| d.label == MAIN_LABEL);
+                let current = main.map(|d| d.monitor_id.clone()).unwrap_or_default();
+                // A card, menu or panel open in the dock keeps it where it is.
+                let busy = main.is_some_and(|d| d.popover_open);
+                (s.geo.displays == Displays::Follow, s.geo.edge, current, busy)
             };
             if !follow {
                 break;
             }
-            if DRAG_ACTIVE.load(Ordering::SeqCst) {
+            if busy || DRAG_ACTIVE.load(Ordering::SeqCst) {
+                dwell = 0;
                 continue;
             }
             let mut pt = POINT::default();
@@ -1821,7 +1827,7 @@ fn ensure_follow_poller() {
                 Edge::Bottom => pt.y >= mon.monitor.bottom - 3,
                 Edge::Top => pt.y <= mon.monitor.top + 2,
             };
-            if mon.id == current || !at_edge {
+            if mon.id == current {
                 dwell = 0;
                 continue;
             }
@@ -1830,7 +1836,7 @@ fn ensure_follow_poller() {
                 dwell = 0;
             }
             dwell += 1;
-            if dwell >= 2 {
+            if dwell >= follow_ticks(at_edge) {
                 dwell = 0;
                 let geo = {
                     let mut s = state();
@@ -1838,7 +1844,8 @@ fn ensure_follow_poller() {
                     s.geo.monitor = mon.id.clone();
                     s.geo.clone()
                 };
-                tracing::info!(from = %current, to = %mon.id, reason = "pointer rested at the dock edge of that screen", "dock follows the pointer");
+                let reason = if at_edge { "pointer rested at the dock edge of that screen" } else { "pointer stayed on that screen" };
+                tracing::info!(from = %current, to = %mon.id, reason, "dock follows the pointer");
                 persist(&geo);
                 emit("placement", PlacementEvent { edge: geo.edge, monitor: geo.monitor.clone(), at: now_ms() });
                 on_main(apply_all);
@@ -1846,6 +1853,15 @@ fn ensure_follow_poller() {
         }
         FOLLOW_RUNNING.store(false, Ordering::SeqCst);
     });
+}
+
+/// Polls (300 ms each) the pointer must stay on another screen before the dock moves there.
+fn follow_ticks(at_edge: bool) -> u32 {
+    if at_edge {
+        2
+    } else {
+        4
+    }
 }
 
 // ---- window procedure ------------------------------------------------------------------------
