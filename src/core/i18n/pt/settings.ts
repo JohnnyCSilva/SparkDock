@@ -18,8 +18,8 @@ export const SETTINGS: Record<string, string> = {
   // General
   Startup: "Arranque",
   "Launch at startup": "Abrir ao iniciar sessão",
-  "Opens SparkDock when you sign in to Windows. Mirrors the Startup apps list in Task Manager, so disabling SparkDock there turns this off.":
-    "Abre o SparkDock quando inicias sessão no Windows. Segue a lista de apps de arranque do Gestor de Tarefas, por isso desativá-lo lá também desliga isto.",
+  "Opens SparkDock as soon as you sign in to Windows, before the apps in the Startup list.":
+    "Abre o SparkDock logo que inicias sessão no Windows, antes das apps da lista de arranque.",
   "Windows didn't return the startup setting.": "O Windows não devolveu a definição de arranque.",
   Clock: "Relógio",
   "Time format": "Formato da hora",
