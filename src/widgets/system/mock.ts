@@ -209,6 +209,16 @@ const btDevices: BtDevice[] = [
 
 const theme: ThemeState = { appsLight: false, systemLight: false };
 
+// Browser preview: ?bluetooth=1 simulates a connection after startup.
+mockTopic("system", "bluetooth_connections", {
+  start(emit) {
+    if (new URLSearchParams(location.search).get("bluetooth") !== "1") return;
+    emit({ generation: 1, devices: {} });
+    const timer = setTimeout(() => emit({ generation: 1, devices: { headset: btDevices[0].name } }), 900);
+    return () => clearTimeout(timer);
+  },
+});
+
 let oskOpen = false;
 
 // ---- keyboard layouts --------------------------------------------------------------------------

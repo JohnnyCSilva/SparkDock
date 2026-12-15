@@ -89,6 +89,7 @@ fn register_windows(reg: &mut Registrar) {
     use crate::registry::run_blocking;
 
     // Live topics (demand-driven: nothing runs while no tile or card listens).
+    reg.on_topic("system", "bluetooth_connections", bluetooth::connections::start, |_| {});
     reg.poller("system", "memory", Duration::from_secs(2), |_app: AppHandle| async move { run_blocking(memory::sample).await });
     reg.poller("system", "procs", Duration::from_secs(2), |_app: AppHandle| async move { run_blocking(procs::sample).await });
     reg.poller("system", "network", Duration::from_secs(1), |_app: AppHandle| async move { run_blocking(network::sample).await });

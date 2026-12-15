@@ -4,6 +4,8 @@
  * notifications topic alive (one read every 3 s) even when no Notifications tile is shown.
  */
 import { call, on } from "../../../core/backend";
+import { isMainWindow } from "../../../core/windowLabel";
+import { listenBluetooth } from "./bluetooth";
 import { getStored, setStored, subscribeKey } from "../../../core/store";
 import { dismissKey, notify } from "../../../automations";
 import { appKey, isWhatsApp, openNotification, type NotificationItem, type NotificationList } from "./types";
@@ -114,6 +116,7 @@ function watchForeground(latest: () => NotificationItem[]): { update: () => void
 }
 
 function listen(): () => void {
+  const stopBluetooth = isMainWindow ? listenBluetooth() : undefined;
   let seen: Set<number> | null = null;
   let items: NotificationItem[] = [];
   const startedAt = Date.now();
@@ -157,6 +160,7 @@ function listen(): () => void {
   });
   return () => {
     stopList();
+    stopBluetooth?.();
     foreground.stop();
   };
 }

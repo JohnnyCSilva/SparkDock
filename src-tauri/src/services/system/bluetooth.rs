@@ -13,6 +13,8 @@ use windows_collections::IIterable;
 
 use crate::error::{SvcError, SvcResult};
 
+pub mod connections;
+
 const IS_CONNECTED: &str = "System.Devices.Aep.IsConnected";
 const CONTAINER: &str = "System.Devices.Aep.ContainerId";
 const MAJOR_CLASS: &str = "System.Devices.Aep.Bluetooth.Cod.Major";
