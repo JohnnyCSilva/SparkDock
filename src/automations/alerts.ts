@@ -41,6 +41,8 @@ export interface AlertInput {
 export interface Alert extends AlertInput {
   id: string;
   at: number;
+  /** Dismissed: animating out, removed after `ALERT_EXIT_MS`. */
+  leaving?: boolean;
 }
 
 interface AlertState {
@@ -69,14 +71,16 @@ function show(list: Alert[]) {
       shown = a.key ? shown.filter((x) => x.key !== a.key) : shown;
       shown = [...shown, a];
       if (a.source) {
-        const apps = shown.filter((x) => x.source);
+        const apps = shown.filter((x) => x.source && !x.leaving);
         if (apps.length > MAX_APP_SHOWN) {
           const drop = new Set(apps.slice(0, apps.length - MAX_APP_SHOWN).map((x) => x.id));
           shown = shown.filter((x) => !drop.has(x.id));
         }
       }
     }
-    return { shown: shown.slice(-MAX_SHOWN) };
+    // Toasts already animating out finish their exit and don't count towards the limit.
+    const keep = new Set(shown.filter((x) => !x.leaving).slice(-MAX_SHOWN).map((x) => x.id));
+    return { shown: shown.filter((x) => x.leaving || keep.has(x.id)) };
   });
 }
 
@@ -130,10 +134,33 @@ export function releaseHeld(): void {
   if (loud) sound(loud.kind);
 }
 
+/** Seconds an app notification stays above the dock (Settings > Dock > Notifications). */
+export const TOAST_SECONDS_KEY = "automations.toastSeconds";
+export const TOAST_SECONDS = { min: 2, max: 30, fallback: 3 } as const;
+
+/** A usable number of seconds from whatever was saved. */
+export function toastSeconds(v: unknown): number {
+  if (typeof v !== "number" || !Number.isFinite(v)) return TOAST_SECONDS.fallback;
+  return Math.round(Math.min(TOAST_SECONDS.max, Math.max(TOAST_SECONDS.min, v)));
+}
+
+/** How long a dismissed toast takes to fade and fold away (AlertHost's exit animation). */
+export const ALERT_EXIT_MS = 320;
+
+/** Marks toasts as leaving (they animate out), then removes them once the animation is over. */
+function leave(match: (a: Alert) => boolean): void {
+  const ids = useAlerts.getState().shown.filter((a) => match(a) && !a.leaving).map((a) => a.id);
+  if (!ids.length) return;
+  const gone = new Set(ids);
+  useAlerts.setState((s) => ({ shown: s.shown.map((a) => (gone.has(a.id) ? { ...a, leaving: true } : a)) }));
+  setTimeout(() => useAlerts.setState((s) => ({ shown: s.shown.filter((a) => !gone.has(a.id)) })), ALERT_EXIT_MS);
+}
+
 export function dismissAlert(id: string): void {
-  useAlerts.setState((s) => ({ shown: s.shown.filter((a) => a.id !== id) }));
+  leave((a) => a.id === id);
 }
 
 export function dismissKey(key: string): void {
-  useAlerts.setState((s) => ({ shown: s.shown.filter((a) => a.key !== key), held: s.held.filter((a) => a.key !== key) }));
+  useAlerts.setState((s) => ({ held: s.held.filter((a) => a.key !== key) }));
+  leave((a) => a.key === key);
 }

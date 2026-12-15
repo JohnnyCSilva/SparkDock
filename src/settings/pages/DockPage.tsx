@@ -1,10 +1,16 @@
 import { DISTANCE_RANGE, dockActions, PADDING_RANGE, presetFor, SIZE_PRESETS, SIZE_RANGE, SPACING_RANGE, useDock, type SizePreset } from "../../dock/layout";
 import { Segmented, Toggle } from "../../ui/controls";
 import { editDockMeasures, heightLabel, rebaseToScreen, useFit } from "../../dock/fit";
-import { dockAlign, updateDockPrefs, useDockPrefs, type DockAlign, type TaskbarMode } from "../keys";
+import { dockAlign, FOLLOW_DELAY_RANGE, followDelay, updateDockPrefs, useDockPrefs, type DockAlign, type TaskbarMode } from "../keys";
 import { Group, RangeRow, Row } from "../parts";
 import { useStored } from "../../core/store";
 import { HIDE_POPUPS_KEY, TOASTS_KEY } from "../../widgets/system/notifications/toasts";
+import { TOAST_SECONDS, TOAST_SECONDS_KEY, toastSeconds } from "../../automations/alerts";
+
+/** "Instant", or the delay in seconds ("0.6 s"). */
+function followDelayLabel(ms: number): string {
+  return ms <= 0 ? "Instant" : `${(ms / 1000).toFixed(1)} s`;
+}
 
 export function DockPage() {
   const d = useDock();
@@ -119,6 +125,18 @@ export function DockPage() {
             onChange={(v) => updateDockPrefs({ displays: v })}
           />
         </Row>
+        {p.displays === "follow" && (
+          <RangeRow
+            label="Follow delay"
+            info="How long the pointer stays on another display before the dock moves there. Instant moves it at once; resting at that display's dock edge takes half as long."
+            value={followDelay(p.followDelayMs)}
+            min={FOLLOW_DELAY_RANGE.min}
+            max={FOLLOW_DELAY_RANGE.max}
+            step={FOLLOW_DELAY_RANGE.step}
+            format={followDelayLabel}
+            onChange={(v) => updateDockPrefs({ followDelayMs: v })}
+          />
+        )}
         <Row label="Lock dock" info="Stops the dock from being dragged to another edge. Widgets can be rearranged only with the Widgets picker open.">
           <Toggle label="Lock dock" checked={p.lockDock} onChange={(v) => updateDockPrefs({ lockDock: v })} />
         </Row>
@@ -182,11 +200,22 @@ export function DockPage() {
 function NotificationPopups() {
   const [toasts, setToasts] = useStored<boolean>(TOASTS_KEY, true);
   const [hidePopups, setHidePopups] = useStored<boolean>(HIDE_POPUPS_KEY, false);
+  const [seconds, setSeconds] = useStored<number>(TOAST_SECONDS_KEY, TOAST_SECONDS.fallback);
   return (
     <Group title="Notifications">
       <Row label="Show above the dock" info="New notifications from apps pop up as a card over the dock for a few seconds. Hover it for Reply/Open and Clear.">
         <Toggle label="Show above the dock" checked={toasts} onChange={setToasts} />
       </Row>
+      <RangeRow
+        label="Show for"
+        info="How long a new notification stays above the dock. Hovering it keeps it there; SparkDock's own alerts (timers, reminders) stay at least 9 s."
+        value={toastSeconds(seconds)}
+        min={TOAST_SECONDS.min}
+        max={TOAST_SECONDS.max}
+        unit=" s"
+        onChange={setSeconds}
+        disabled={!toasts}
+      />
       <Row
         label="Hide Windows pop-ups"
         info="Needs Show above the dock. Apps' notifications still reach the notification centre, without Windows' own pop-up; system alerts keep theirs. Put back when SparkDock closes."

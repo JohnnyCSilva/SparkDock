@@ -54,7 +54,7 @@ interface Entry<T> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const entries = new Map<string, Entry<any>>();
 
-/** "finance.stripe" -> "finance.cache.stripe" (store keys are prefixed with the domain). */
+/** "online.github" -> "online.cache.github" (store keys are prefixed with the domain). */
 export function cacheKey(key: string): string {
   const i = key.indexOf(".");
   return i < 0 ? `${key}.cache` : `${key.slice(0, i)}.cache.${key.slice(i + 1)}`;

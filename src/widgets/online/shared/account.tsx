@@ -15,7 +15,7 @@ import { ConnectForm } from "../../../ui";
 import { PlainError, resetPolled } from "./poll";
 
 export interface Account {
-  /** Secret namespace and poll-key prefix, e.g. "finance.stripe". Starts with the domain. */
+  /** Secret namespace and poll-key prefix, e.g. "online.github". Starts with the domain. */
   ns: string;
   /** Shown to the user: "Stripe". */
   name: string;
@@ -73,7 +73,7 @@ export async function disconnectAccount(acc: Account): Promise<void> {
 
 /** The `Connect` component for every widget of the account. */
 export function makeConnect(acc: Account): ComponentType<CardProps> {
-  const pseudo = { id: acc.ns, name: acc.name, category: "Finance", description: acc.name, size: "m", Tile: () => null, connect: acc.spec } as unknown as WidgetDef;
+  const pseudo = { id: acc.ns, name: acc.name, category: "Online & Mail", description: acc.name, size: "m", Tile: () => null, connect: acc.spec } as unknown as WidgetDef;
   return function AccountConnect(_: CardProps) {
     const [settings, setSettings] = useStored<Record<string, string>>(settingsKey(acc), {});
     const setConfig = useCallback((patch: Record<string, unknown>) => {

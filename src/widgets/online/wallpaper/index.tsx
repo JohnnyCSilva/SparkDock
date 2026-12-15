@@ -5,9 +5,9 @@ import { useStored } from "../../../core/store";
 import { useInterval } from "../../../core/useVisible";
 import { defineWidget, type CardProps, type TileProps } from "../../../core/widget";
 import { Button, CardFrame, ErrorState, Section, Segmented, SettingRow, Spinner, TileFrame, cx } from "../../../ui";
-import { disconnectAccount, makeConnect } from "../../finance/shared/account";
-import { AccountFooter, TileSampleBadge } from "../../finance/shared/kit";
-import { errorMessage, usePolled } from "../../finance/shared/poll";
+import { disconnectAccount, makeConnect } from "../shared/account";
+import { AccountFooter, TileSampleBadge } from "../shared/kit";
+import { errorMessage, usePolled } from "../shared/poll";
 import { CURRENT_KEY, DEFAULT_ROTATION, ROTATION_KEY, SAMPLE_PHOTOS, TOPICS, applyPhoto, rotateIfDue, searchPhotos, wallpaperAccount, type Current, type Photo, type Rotation } from "./api";
 
 function WallpaperTile({ size, isSample }: TileProps) {

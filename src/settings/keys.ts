@@ -91,6 +91,17 @@ export interface DockPrefs {
    * height; editing a size in Settings sets it to the screen Settings is open on.
    */
   screenFitRef: number;
+  /** Displays Follow: ms the pointer must stay on another screen before the dock moves there (0 = at once). */
+  followDelayMs?: number;
+}
+
+/** The Follow delay slider's limits (ms); Rust caps it at the same maximum. */
+export const FOLLOW_DELAY_RANGE = { min: 0, max: 3000, step: 100, fallback: 1200 } as const;
+
+/** A usable Follow delay from whatever was saved. */
+export function followDelay(ms: number | undefined): number {
+  if (typeof ms !== "number" || !Number.isFinite(ms)) return FOLLOW_DELAY_RANGE.fallback;
+  return Math.round(Math.min(FOLLOW_DELAY_RANGE.max, Math.max(FOLLOW_DELAY_RANGE.min, ms)));
 }
 
 export const DEFAULT_GENERAL: GeneralPrefs = {
@@ -125,6 +136,7 @@ export const DEFAULT_DOCK_PREFS: DockPrefs = {
   highlightActive: false,
   fullWidthAlign: "left",
   screenFitRef: 0,
+  followDelayMs: FOLLOW_DELAY_RANGE.fallback,
 };
 
 export const KEYS = {

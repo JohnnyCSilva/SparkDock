@@ -77,7 +77,15 @@ pub struct DockGeometry {
     pub fit_min: f64,
     /// The largest factor that keeps the tiles at the size setting's maximum (0 = no limit).
     pub fit_max: f64,
+    /// Displays Follow: how long (ms) the pointer must stay on another screen before the dock
+    /// moves there (0 = at once). Resting at that screen's dock edge takes half as long.
+    pub follow_delay_ms: u32,
 }
+
+/// Follow delay of saves made before the setting existed (4 polls of 300 ms).
+pub const DEFAULT_FOLLOW_DELAY_MS: u32 = 1200;
+/// The Follow delay slider's upper limit.
+pub const MAX_FOLLOW_DELAY_MS: u32 = 3000;
 
 impl Default for DockGeometry {
     fn default() -> Self {
@@ -96,6 +104,7 @@ impl Default for DockGeometry {
             screen_fit_ref: 0.0,
             fit_min: 0.0,
             fit_max: 0.0,
+            follow_delay_ms: DEFAULT_FOLLOW_DELAY_MS,
         }
     }
 }
@@ -134,6 +143,7 @@ impl DockGeometry {
             self.fit_max = 0.0;
         }
         self.fit_max = self.fit_max.clamp(0.0, 100.0);
+        self.follow_delay_ms = self.follow_delay_ms.min(MAX_FOLLOW_DELAY_MS);
         self
     }
 }

@@ -1,7 +1,7 @@
 import { httpJson } from "../../../core/http";
-import { guard, type Account, type Ctx } from "../../finance/shared/account";
-import { PlainError } from "../../finance/shared/poll";
-import { dayKey, rng } from "../../finance/shared/sample";
+import { guard, type Account, type Ctx } from "../shared/account";
+import { PlainError } from "../shared/poll";
+import { dayKey, rng } from "../shared/sample";
 
 export interface LeetResponse {
   data?: {

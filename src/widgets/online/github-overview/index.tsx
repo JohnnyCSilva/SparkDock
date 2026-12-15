@@ -4,9 +4,9 @@ import { call } from "../../../core/backend";
 import { shortNumber } from "../../../core/format";
 import { defineWidget, type CardProps, type TileProps } from "../../../core/widget";
 import { CardFrame, ListRow, Stat, TileFrame } from "../../../ui";
-import { disconnectAccount, makeConnect } from "../../finance/shared/account";
-import { AccountFooter, CardStatus, GlyphIcon, StatGrid, TileMarker, shortError, statusOf } from "../../finance/shared/kit";
-import { useAccountData } from "../../finance/shared/useAccount";
+import { disconnectAccount, makeConnect } from "../shared/account";
+import { AccountFooter, CardStatus, GlyphIcon, StatGrid, TileMarker, shortError, statusOf } from "../shared/kit";
+import { useAccountData } from "../shared/useAccount";
 import { githubAccount, loadOverview, sampleOverview } from "../shared/github";
 
 const REFRESH = 10 * 60_000;

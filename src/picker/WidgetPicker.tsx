@@ -13,11 +13,9 @@ import type { LucideIcon } from "lucide-react";
 import {
   AppWindow,
   Blocks,
-  ChartColumn,
   Check,
   Clock,
   CloudSun,
-  Code,
   Cpu,
   LayoutGrid,
   ListTodo,
@@ -26,8 +24,6 @@ import {
   Plus,
   Search,
   TrendingUp,
-  Users,
-  Wallet,
   X,
 } from "lucide-react";
 import { searchWidgets, useAllWidgets, widgetsByCategory } from "../core/registry";
@@ -46,13 +42,9 @@ type AnyWidget = WidgetDef<any>;
 
 export const CATEGORY_ICONS: Record<Category, LucideIcon> = {
   Productivity: ListTodo,
-  Finance: Wallet,
   System: Cpu,
   "Media & Audio": Music,
-  Analytics: ChartColumn,
-  Developer: Code,
   "Online & Mail": Mail,
-  Social: Users,
   "Apps & Files": AppWindow,
   Weather: CloudSun,
   Stocks: TrendingUp,

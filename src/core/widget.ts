@@ -12,13 +12,9 @@ export const SIZE_UNITS: Record<WidgetSize, number> = { s: 1, m: 2, l: 3, xl: 4 
 
 export const CATEGORIES = [
   "Productivity",
-  "Finance",
   "System",
   "Media & Audio",
-  "Analytics",
-  "Developer",
   "Online & Mail",
-  "Social",
   "Apps & Files",
   "Weather",
   "Stocks",

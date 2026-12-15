@@ -6,11 +6,11 @@ import { useDock } from "../dock/layout";
 import { POPOVER_GAP, useOverlaySize } from "../dock/overlay";
 import { useDockUi } from "../dock/ui";
 import { cx } from "../ui/cx";
-import { dismissAlert, useAlerts, type Alert } from "./alerts";
+import { useStored } from "../core/store";
+import { dismissAlert, TOAST_SECONDS, TOAST_SECONDS_KEY, toastSeconds, useAlerts, type Alert } from "./alerts";
 
+/** SparkDock's own alerts stay at least this long (longer if app notifications are set longer). */
 const AUTO_HIDE_MS = 9000;
-/** App notifications go quickly (hovering keeps them). */
-const APP_HIDE_MS = 3000;
 
 /** Only one host renders, even if the shell also mounts one. */
 let owners = 0;
@@ -38,17 +38,25 @@ function Stack({ alerts }: { alerts: Alert[] }) {
   // Auto-hidden or under a full-screen app: the toasts sit at the screen edge on their own.
   const hidden = useDockUi((s) => s.hidden);
   useOverlaySize("alerts", ref);
+  // The stack rests at the screen edge and is lifted above the bar with a transform, so it glides
+  // up and down with the dock (same timing as .g-dock-slide) instead of jumping.
+  const lift = hidden ? 0 : Math.max(0, thickness - POPOVER_GAP);
   return (
     <div
       ref={ref}
       data-sparkdock-panel="alerts"
-      className={cx("pointer-events-auto fixed left-1/2 z-40 flex w-[380px] -translate-x-1/2 max-w-[calc(100vw-24px)] gap-2", edge === "bottom" ? "flex-col-reverse" : "flex-col")}
-      style={{ [edge === "bottom" ? "bottom" : "top"]: hidden ? POPOVER_GAP * 2 : thickness + POPOVER_GAP }}
+      className={cx("g-toast-stack pointer-events-auto fixed left-1/2 z-40 flex w-[380px] -translate-x-1/2 max-w-[calc(100vw-24px)]", edge === "bottom" ? "flex-col-reverse" : "flex-col")}
+      style={{ [edge === "bottom" ? "bottom" : "top"]: POPOVER_GAP * 2, transform: `translateY(${edge === "bottom" ? -lift : lift}px)` }}
       role="status"
       aria-live="polite"
     >
       {[...alerts].reverse().map((a) => (
-        <Toast key={a.id} alert={a} edge={edge} />
+        // Each toast sits in a row that folds to nothing as it leaves, so the others close up smoothly.
+        <div key={a.id} className="g-toast-slot" data-leaving={a.leaving ? "" : undefined}>
+          <div className="min-h-0 py-1">
+            <Toast alert={a} edge={edge} />
+          </div>
+        </div>
       ))}
     </div>
   );
@@ -56,16 +64,19 @@ function Stack({ alerts }: { alerts: Alert[] }) {
 
 function Toast({ alert, edge }: { alert: Alert; edge: "top" | "bottom" }) {
   const [hover, setHover] = useState(false);
+  // App notifications stay as long as Settings > Dock > Notifications says (hovering keeps them).
+  const [seconds] = useStored<number>(TOAST_SECONDS_KEY, TOAST_SECONDS.fallback);
+  const appMs = toastSeconds(seconds) * 1000;
   useEffect(() => {
-    if (alert.sticky || hover) return;
-    const t = setTimeout(() => dismissAlert(alert.id), alert.source ? APP_HIDE_MS : AUTO_HIDE_MS);
+    if (alert.sticky || hover || alert.leaving) return;
+    const t = setTimeout(() => dismissAlert(alert.id), alert.source ? appMs : Math.max(AUTO_HIDE_MS, appMs));
     return () => clearTimeout(t);
-  }, [alert.id, alert.sticky, alert.source, hover]);
+  }, [alert.id, alert.sticky, alert.source, alert.leaving, hover, appMs]);
   if (alert.source) return <NotificationToast alert={alert} edge={edge} onHover={setHover} />;
   const Icon = alert.icon ?? Bell;
   return (
     <div
-      className={cx("g-panel flex gap-3 p-3 text-fg", edge === "bottom" ? "g-pop-up" : "g-pop-down")}
+      className={cx("g-panel flex gap-3 p-3 text-fg", popClass(edge, alert.leaving))}
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
     >
@@ -100,6 +111,12 @@ function Toast({ alert, edge }: { alert: Alert; edge: "top" | "bottom" }) {
       </div>
     </div>
   );
+}
+
+/** Slides in from the dock, or (leaving) fades back towards it. */
+function popClass(edge: "top" | "bottom", leaving?: boolean): string {
+  if (leaving) return edge === "bottom" ? "g-toast-out-down" : "g-toast-out-up";
+  return edge === "bottom" ? "g-pop-up" : "g-pop-down";
 }
 
 let mounted = false;
@@ -139,7 +156,7 @@ function NotificationToast({ alert, edge, onHover }: { alert: Alert; edge: "top"
   };
   return (
     <div
-      className={cx("g-panel cursor-default rounded-[28px] p-3.5 text-fg", edge === "bottom" ? "g-pop-up" : "g-pop-down")}
+      className={cx("g-panel cursor-default rounded-[28px] p-3.5 text-fg", popClass(edge, alert.leaving))}
       onPointerEnter={() => enter(true)}
       onPointerLeave={() => enter(false)}
     >

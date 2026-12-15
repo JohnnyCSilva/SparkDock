@@ -13,9 +13,7 @@ const DEMO = [
   "media.nowplaying",
   "system.cpu",
   "productivity.calendar",
-  "finance.stripe",
   "productivity.pomodoro",
-  "analytics.plausible",
   "productivity.todos",
 ];
 

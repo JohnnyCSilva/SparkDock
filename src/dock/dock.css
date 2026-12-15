@@ -2,7 +2,9 @@
 
 /* The bar slides off the edge while auto-hidden; nothing is drawn under a full-screen app. */
 .g-dock-slide {
-  transition: transform 220ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease;
+  /* The toasts above the dock glide with it (.g-toast-stack in styles.css). Rust waits SLIDE
+     (230 ms, services/shell/window.rs) before it shrinks the window, so keep this below that. */
+  transition: transform var(--g-dock-slide-ms, 220ms) cubic-bezier(0.2, 0.8, 0.2, 1), opacity 160ms ease;
 }
 .g-dock-slide[data-state="autohidden"][data-edge="bottom"] {
   transform: translateY(calc(100% + var(--g-dock-distance, 0px) + 6px));

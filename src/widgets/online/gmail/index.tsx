@@ -5,8 +5,8 @@ import { call } from "../../../core/backend";
 import { shortNumber } from "../../../core/format";
 import { defineWidget, type CardProps, type TileProps } from "../../../core/widget";
 import { Button, CardFrame, EmptyState, ErrorState, Segmented, Skeleton, TextInput, cx } from "../../../ui";
-import { AccountFooter, CardStatus, MetricTile, statusOf } from "../../finance/shared/kit";
-import { usePolled } from "../../finance/shared/poll";
+import { AccountFooter, CardStatus, MetricTile, statusOf } from "../shared/kit";
+import { usePolled } from "../shared/poll";
 import { makeOAuthConnect, signOut } from "../shared/oauth";
 import { gmailAccount, loadCounts, loadList, mailTime, sampleCounts, sampleMessages, type Mailbox } from "./api";
 

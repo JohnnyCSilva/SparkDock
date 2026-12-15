@@ -12,8 +12,8 @@ import { secretRef, secrets } from "../../../core/secrets";
 import { getStored, setStored } from "../../../core/store";
 import type { CardProps, ConnectField } from "../../../core/widget";
 import { Button, CardFrame, ErrorState, Spinner, TextInput } from "../../../ui";
-import { vendorDetail } from "../../finance/shared/account";
-import { PlainError, resetPolled } from "../../finance/shared/poll";
+import { vendorDetail } from "./account";
+import { PlainError, resetPolled } from "./poll";
 
 export interface OAuthAccount {
   /** "online.gmail": secrets "<ns>.clientId", "<ns>.clientSecret", "<ns>.token.access|refresh". */

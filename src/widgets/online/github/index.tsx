@@ -4,9 +4,9 @@ import { call } from "../../../core/backend";
 import { relativeTime } from "../../../core/format";
 import { defineWidget, type CardProps, type TileProps } from "../../../core/widget";
 import { CardFrame, EmptyState, ListRow } from "../../../ui";
-import { disconnectAccount, makeConnect } from "../../finance/shared/account";
-import { AccountFooter, CardHero, CardStatus, MetricTile, statusOf } from "../../finance/shared/kit";
-import { useAccountData } from "../../finance/shared/useAccount";
+import { disconnectAccount, makeConnect } from "../shared/account";
+import { AccountFooter, CardHero, CardStatus, MetricTile, statusOf } from "../shared/kit";
+import { useAccountData } from "../shared/useAccount";
 import { githubAccount, loadNotifications, sampleNotifications } from "../shared/github";
 
 const REFRESH = 5 * 60_000;

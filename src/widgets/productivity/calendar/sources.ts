@@ -4,10 +4,10 @@
  * engine read them next to the user's iCal calendars and local events.
  *
  *   import { calendarSources } from "../../productivity/calendar/sources";
- *   calendarSources.set("finance.stripe", [
+ *   calendarSources.set("online.gmail", [
  *     { id: "po_123", title: "Stripe payout", start: Date.parse("2026-11-20"), allDay: true, kind: "payout", source: "Stripe" },
  *   ]);
- *   calendarSources.clear("finance.stripe");   // e.g. on disconnect
+ *   calendarSources.clear("online.gmail");   // e.g. on disconnect
  *
  * `set` replaces everything that source added before. Items are persisted, so they survive a
  * restart even if the contributing tile is not on the dock.
@@ -52,7 +52,7 @@ function flatten(saved: Saved): CalendarItem[] {
 }
 
 export const calendarSources = {
-  /** Replaces the items contributed by `sourceId` (e.g. "finance.stripe"). */
+  /** Replaces the items contributed by `sourceId` (e.g. "online.gmail"). */
   set(sourceId: string, items: CalendarItem[]): void {
     const saved = { ...getStored<Saved>(KEY, {}) };
     saved[sourceId] = { updatedAt: Date.now(), items: items.slice(0, 500) };

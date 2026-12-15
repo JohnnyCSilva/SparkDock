@@ -295,6 +295,40 @@ body.sparkdock-preview {
   animation: g-pop-down 160ms ease-out;
 }
 
+/* Toasts above the dock (src/automations/AlertHost.tsx). The stack glides with the dock as it
+   shows and hides (same timing as .g-dock-slide); a dismissed toast fades back towards the dock
+   while its row folds away, so the others close up instead of jumping. */
+.g-toast-stack {
+  transition: transform var(--g-dock-slide-ms, 220ms) cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.g-toast-slot {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows 320ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+.g-toast-slot[data-leaving] {
+  grid-template-rows: 0fr;
+  pointer-events: none;
+}
+@keyframes g-toast-out-down {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+@keyframes g-toast-out-up {
+  to {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+}
+.g-toast-out-down {
+  animation: g-toast-out-down 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+.g-toast-out-up {
+  animation: g-toast-out-up 260ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

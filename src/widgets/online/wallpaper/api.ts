@@ -2,7 +2,7 @@ import { call } from "../../../core/backend";
 import { httpJson } from "../../../core/http";
 import { secretRef } from "../../../core/secrets";
 import { getStored, setStored } from "../../../core/store";
-import { guard, type Account } from "../../finance/shared/account";
+import { guard, type Account } from "../shared/account";
 
 export interface UnsplashPhoto {
   id: string;

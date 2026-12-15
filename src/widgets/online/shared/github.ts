@@ -1,9 +1,9 @@
 /** GitHub: one personal access token shared by GitHub Activity, GitHub and GitHub Overview. */
 import { reportReviewRequests, type ReviewRequestSignal } from "../../../automations/signals";
 import { HttpError, httpJson } from "../../../core/http";
-import { guard, type Account, type Ctx } from "../../finance/shared/account";
-import { PlainError } from "../../finance/shared/poll";
-import { dayKey, rng } from "../../finance/shared/sample";
+import { guard, type Account, type Ctx } from "./account";
+import { PlainError } from "./poll";
+import { dayKey, rng } from "./sample";
 
 const NAME = "GitHub";
 const GQL = "https://api.github.com/graphql";

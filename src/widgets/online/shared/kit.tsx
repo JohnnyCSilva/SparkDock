@@ -1,6 +1,6 @@
 /**
- * Shared tile and card pieces for the account widgets (finance, analytics, developer, online,
- * social). Theme colours only; everything scales from the tile height.
+ * Shared tile and card pieces for the account widgets (online
+ * and the like). Theme colours only; everything scales from the tile height.
  */
 import type { ReactNode } from "react";
 import { AlertTriangle, CloudOff, type LucideIcon } from "lucide-react";

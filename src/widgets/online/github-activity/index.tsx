@@ -2,9 +2,9 @@ import { Flame, GitCommitHorizontal } from "lucide-react";
 import { siGithub } from "simple-icons";
 import { defineWidget, type CardProps, type TileProps } from "../../../core/widget";
 import { CardFrame, Stat, TileFrame } from "../../../ui";
-import { disconnectAccount, makeConnect } from "../../finance/shared/account";
-import { AccountFooter, CardStatus, GlyphIcon, StatGrid, TileMarker, dayLabel, shortError, statusOf } from "../../finance/shared/kit";
-import { useAccountData } from "../../finance/shared/useAccount";
+import { disconnectAccount, makeConnect } from "../shared/account";
+import { AccountFooter, CardStatus, GlyphIcon, StatGrid, TileMarker, dayLabel, shortError, statusOf } from "../shared/kit";
+import { useAccountData } from "../shared/useAccount";
 import { ContributionGrid } from "../shared/ContributionGrid";
 import { githubAccount, loadContributions, sampleContributions } from "../shared/github";
 

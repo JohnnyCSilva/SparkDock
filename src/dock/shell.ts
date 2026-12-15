@@ -9,7 +9,7 @@
 import { useEffect } from "react";
 import { create } from "zustand";
 import { call, on } from "../core/backend";
-import { useDockPrefs, type DockPrefs } from "../settings/keys";
+import { followDelay, useDockPrefs, type DockPrefs } from "../settings/keys";
 import { dockActions, stripThickness, useDock, type DockState, type Edge } from "./layout";
 import { ui, useDockUi } from "./ui";
 import { WINDOW_LABEL, isMainWindow } from "../core/windowLabel";
@@ -71,6 +71,7 @@ export function geometryFor(d: DockState, p: DockPrefs) {
     screenFitRef: Number.isFinite(p.screenFitRef) && p.screenFitRef > 0 ? p.screenFitRef : 0,
     fitMin: fitMinFor(d),
     fitMax: fitMaxFor(d),
+    followDelayMs: followDelay(p.followDelayMs),
   };
 }
 

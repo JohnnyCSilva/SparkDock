@@ -1795,18 +1795,18 @@ fn ensure_follow_poller() {
         return;
     }
     tauri::async_runtime::spawn(async {
-        let mut ticker = tokio::time::interval(Duration::from_millis(300));
+        let mut ticker = tokio::time::interval(Duration::from_millis(FOLLOW_POLL_MS as u64));
         let mut dwell = 0u32;
         let mut target = String::new();
         loop {
             ticker.tick().await;
-            let (follow, edge, current, busy) = {
+            let (follow, edge, current, busy, delay_ms) = {
                 let s = state();
                 let main = s.docks.iter().find(|d| d.label == MAIN_LABEL);
                 let current = main.map(|d| d.monitor_id.clone()).unwrap_or_default();
                 // A card, menu or panel open in the dock keeps it where it is.
                 let busy = main.is_some_and(|d| d.popover_open);
-                (s.geo.displays == Displays::Follow, s.geo.edge, current, busy)
+                (s.geo.displays == Displays::Follow, s.geo.edge, current, busy, s.geo.follow_delay_ms)
             };
             if !follow {
                 break;
@@ -1835,8 +1835,8 @@ fn ensure_follow_poller() {
                 target = mon.id.clone();
                 dwell = 0;
             }
-            dwell += 1;
-            if dwell >= follow_ticks(at_edge) {
+            dwell += FOLLOW_POLL_MS;
+            if dwell >= follow_wait_ms(delay_ms, at_edge) {
                 dwell = 0;
                 let geo = {
                     let mut s = state();
@@ -1855,12 +1855,16 @@ fn ensure_follow_poller() {
     });
 }
 
-/// Polls (300 ms each) the pointer must stay on another screen before the dock moves there.
-fn follow_ticks(at_edge: bool) -> u32 {
+/// How often (ms) Follow reads the pointer: often enough that a short delay feels instant.
+const FOLLOW_POLL_MS: u32 = 100;
+
+/// How long (ms) the pointer must stay on another screen before the dock moves there: the
+/// Follow delay from Settings, half of it when the pointer rests at that screen's dock edge.
+fn follow_wait_ms(delay_ms: u32, at_edge: bool) -> u32 {
     if at_edge {
-        2
+        delay_ms / 2
     } else {
-        4
+        delay_ms
     }
 }
 

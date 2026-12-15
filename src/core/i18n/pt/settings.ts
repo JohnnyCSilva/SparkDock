@@ -85,6 +85,26 @@ export const SETTINGS: Record<string, string> = {
   Main: "Principal",
   All: "Todos",
   Follow: "Seguir",
+  "Follow delay": "Atraso ao seguir",
+  "How long the pointer stays on another display before the dock moves there. Instant moves it at once; resting at that display's dock edge takes half as long.":
+    "Quanto tempo o ponteiro fica noutro ecrã antes de a dock passar para lá. Instantâneo muda-a logo; encostar o ponteiro ao rebordo da dock nesse ecrã demora metade.",
+  Instant: "Instantâneo",
+  "Show for": "Mostrar durante",
+  "How long a new notification stays above the dock. Hovering it keeps it there; SparkDock's own alerts (timers, reminders) stay at least 9 s.":
+    "Quanto tempo uma notificação nova fica por cima da dock. Com o ponteiro em cima, fica; os alertas do próprio SparkDock (temporizadores, lembretes) ficam pelo menos 9 s.",
+  Sky: "Céu",
+  "Your city, the temperature, the conditions and today's high and low, on a sky that changes with the weather and the time of day.":
+    "A tua cidade, a temperatura, o estado do tempo e a máxima e mínima de hoje, num céu que muda com o tempo e a hora do dia.",
+  "H:": "Máx.:",
+  "L:": "Mín.:",
+  "Day Clock": "Dia e hora",
+  "Big hours and minutes inside a ring of ticks that light up with the seconds; the weekday and date can go above them.":
+    "Horas e minutos em grande dentro de um anel de traços que acendem com os segundos; o dia da semana e a data podem ir por cima.",
+  "Seconds ring": "Anel dos segundos",
+  "Sky Mini": "Céu mini",
+  "The small Sky: your city and the temperature, with the conditions' icon, on the same changing sky.":
+    "O Céu pequeno: a tua cidade e a temperatura, com o ícone do tempo, no mesmo céu que muda.",
+  "Show the day": "Mostrar o dia",
   "Stops the dock from being dragged to another edge. Widgets can be rearranged only with the Widgets picker open.":
     "Impede que a dock seja arrastada para outro rebordo. Os widgets só podem ser reorganizados com o painel de Widgets aberto.",
   Behaviour: "Comportamento",

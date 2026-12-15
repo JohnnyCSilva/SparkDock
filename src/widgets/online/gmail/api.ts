@@ -1,5 +1,5 @@
 import { relativeTime } from "../../../core/format";
-import { startOfDay } from "../../finance/shared/sample";
+import { startOfDay } from "../shared/sample";
 import { GOOGLE_AUTH_URL, GOOGLE_TOKEN_URL, googleGuide, oauthJson, type OAuthAccount } from "../shared/oauth";
 
 export const gmailAccount: OAuthAccount = {
