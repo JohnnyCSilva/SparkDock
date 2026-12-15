@@ -7,8 +7,8 @@ import { clockCardSize, ClockShellCard, FormatRow, useHour24, type HourFormat } 
 
 type DayClockConfig = { format: HourFormat; showDay: boolean; secondsRing: boolean };
 
-/** The lit ticks of the seconds ring. */
-const RING_COLOR = "#ff453a";
+/** The lit ticks of the seconds ring: the theme's accent. */
+const RING_COLOR = "var(--g-accent)";
 const TICKS = 60;
 
 /** "TER." and "15 dez." in the PC's language. */
@@ -94,7 +94,7 @@ function SecondsRing({ second, size }: { second: number; size: number }) {
       <svg width={box.w} height={box.h} className="block">
         {ticks.map((t, i) => {
           const lit = i <= second;
-          // The newest tick is brightest; a minute's trail fades to a faint red.
+          // The newest tick is brightest; a minute's trail fades out behind it.
           const opacity = lit ? Math.max(0.28, 1 - (second - i) / 48) : 1;
           return (
             <line
@@ -124,28 +124,46 @@ function DayClockTile({ config, size }: TileProps<DayClockConfig>) {
   const hh = hour24 ? String(h).padStart(2, "0") : String(h % 12 || 12);
   const mm = String(now.getMinutes()).padStart(2, "0");
   const day = dayParts(now);
-  const big = Math.round(size * (config.showDay ? 0.42 : 0.52));
-  const small = Math.max(9, Math.round(size * 0.17));
+  const big = Math.round(size * (config.showDay ? 0.34 : 0.42));
+  const small = Math.max(9, Math.round(size * 0.16));
+  // The tile is as wide as the time (fit: "content") plus room for the ring around it.
+  const content = useRef<HTMLDivElement>(null);
+  const [contentW, setContentW] = useState(0);
+  useLayoutEffect(() => {
+    const el = content.current;
+    if (!el) return;
+    const read = () => setContentW(el.offsetWidth);
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const pad = Math.round(size * (ring ? 0.3 : 0.2));
+  const width = Math.max(size, Math.ceil(contentW) + 2 * pad);
   return (
-    <TileFrame className="flex-col items-center justify-center leading-none" title={now.toLocaleString()}>
-      {ring && <SecondsRing second={now.getSeconds()} size={size} />}
-      {config.showDay && (
-        <div translate="no" className="mb-[calc(var(--tile-h)*0.04)] flex max-w-full items-baseline gap-[0.35em] truncate font-semibold" style={{ fontSize: small }}>
-          <span style={{ color: RING_COLOR }}>{day.weekday}</span>
-          <span className="text-dim">{day.date}</span>
+    <div className="h-full shrink-0" style={{ width }}>
+      <TileFrame padded={false} className="flex-col items-center justify-center leading-none" title={now.toLocaleString()}>
+        {ring && <SecondsRing second={now.getSeconds()} size={size} />}
+        <div ref={content} className="relative flex w-max flex-col items-center">
+          {config.showDay && (
+            <div translate="no" className="mb-[calc(var(--tile-h)*0.04)] flex items-baseline gap-[0.35em] whitespace-nowrap font-medium" style={{ fontSize: small }}>
+              <span className="text-accent">{day.weekday}</span>
+              <span className="text-dim">{day.date}</span>
+            </div>
+          )}
+          <div className="flex items-baseline font-medium tabular-nums" style={{ fontSize: big }}>
+            <span>{hh}</span>
+            <span>:</span>
+            <span>{mm}</span>
+            {!hour24 && (
+              <span className="ml-[0.2em] text-dim" style={{ fontSize: Math.round(big * 0.4) }}>
+                {h >= 12 ? "PM" : "AM"}
+              </span>
+            )}
+          </div>
         </div>
-      )}
-      <div className="relative flex items-baseline font-bold tracking-tight tabular-nums" style={{ fontSize: big }}>
-        <span>{hh}</span>
-        <span>:</span>
-        <span>{mm}</span>
-        {!hour24 && (
-          <span className="ml-[0.2em] font-medium text-dim" style={{ fontSize: Math.round(big * 0.4) }}>
-            {h >= 12 ? "PM" : "AM"}
-          </span>
-        )}
-      </div>
-    </TileFrame>
+      </TileFrame>
+    </div>
   );
 }
 
@@ -178,6 +196,7 @@ export default defineWidget<DayClockConfig>({
   keywords: ["time", "day", "date", "weekday", "clock", "seconds", "ring", "ios"],
   icon: CalendarClock,
   size: "m",
+  fit: "content",
   Tile: DayClockTile,
   Card: DayClockCard,
   get cardSize() {
