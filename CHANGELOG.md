@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.12
+
+- Launch at startup: SparkDock now opens as soon as you sign in, instead of a minute later with
+  the other startup apps. It no longer shows in Task Manager's Startup apps list; turn it on or
+  off in Settings, General.
+
 ## 0.1.11
 
 - Apps: Steam shows with its own logo and name (it used to show a plain "S" named Steam Client
