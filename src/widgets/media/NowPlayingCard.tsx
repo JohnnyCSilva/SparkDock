@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Music, Pause, Play, SkipBack, SkipForward } from "lucide-react";
 import type { CardProps } from "../../core/widget";
-import { CardFrame, cx, EmptyState, ListRow, Section, SettingRow, Slider, Toggle } from "../../ui";
+import { CardFrame, cx, EmptyState, ListRow, Section, Slider } from "../../ui";
+import { usePlayerMenuStyle } from "../../appearance/player";
 import { AppGlyph, artistLine, clock, Cover, Equalizer, hasTrack, isPlaying, mediaControl, useNowPlaying, usePosition } from "./shared";
 
 export type NowPlayingConfig = {
@@ -12,8 +13,9 @@ export type NowPlayingConfig = {
 export const NOW_PLAYING_DEFAULTS: NowPlayingConfig = { albumAccent: false };
 
 /** The card every now-playing tile opens: big cover, seek bar, controls, other players. */
-export function NowPlayingCard({ config, setConfig, isSample }: CardProps<NowPlayingConfig>) {
+export function NowPlayingCard({ isSample }: CardProps<NowPlayingConfig>) {
   const np = useNowPlaying(isSample);
+  const menuStyle = usePlayerMenuStyle(np);
   const { pos, dur } = usePosition(np);
   const playing = isPlaying(np);
   const [seek, setSeek] = useState<number | null>(null);
@@ -36,7 +38,7 @@ export function NowPlayingCard({ config, setConfig, isSample }: CardProps<NowPla
   };
 
   return (
-    <CardFrame title="Now Playing" subtitle={hasTrack(np) ? `From ${np.appName}` : "Media from any app Windows can control"} icon={Music}>
+    <CardFrame title="Now Playing" style={menuStyle} subtitle={hasTrack(np) ? `From ${np.appName}` : "Media from any app Windows can control"} icon={Music}>
       {!hasTrack(np) ? (
         <EmptyState
           icon={Music}
@@ -107,11 +109,6 @@ export function NowPlayingCard({ config, setConfig, isSample }: CardProps<NowPla
           )}
         </>
       )}
-      <Section title="This tile" className="mb-0">
-        <SettingRow label="Tint from album art" description="Colours the tile background using the album art.">
-          <Toggle checked={config.albumAccent} onChange={(albumAccent) => setConfig({ albumAccent })} />
-        </SettingRow>
-      </Section>
     </CardFrame>
   );
 }

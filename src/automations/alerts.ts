@@ -138,7 +138,7 @@ export function releaseHeld(): void {
   if (loud) sound(loud.kind);
 }
 
-/** Seconds an app notification stays above the dock (Settings > Dock > Notifications). */
+/** Seconds an app notification stays above the dock (Settings > Notifications). */
 export const TOAST_SECONDS_KEY = "automations.toastSeconds";
 export const TOAST_SECONDS = { min: 2, max: 30, fallback: 3 } as const;
 

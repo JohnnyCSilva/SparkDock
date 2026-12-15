@@ -3,16 +3,17 @@ import { defineWidget, type TileProps } from "../../../core/widget";
 import { TileFrame } from "../../../ui";
 import { TileSampleBadge } from "../../../ui/TileSampleBadge";
 import { NOW_PLAYING_DEFAULTS, NowPlayingCard, type NowPlayingConfig } from "../NowPlayingCard";
-import { accentStyle, artistLine, hasTrack, idleText, isPlaying, mediaControl, TileButton, useNowPlaying } from "../shared";
+import { useTileAccent, artistLine, hasTrack, idleText, isPlaying, mediaControl, TileButton, useNowPlaying } from "../shared";
 
 function CompactTile({ config, size, isSample }: TileProps<NowPlayingConfig>) {
   const np = useNowPlaying(isSample);
+  const tint = useTileAccent(np, config.albumAccent);
   const playing = isPlaying(np);
   const track = hasTrack(np);
   const btn = Math.round(size * 0.66);
   const idle = !track && np !== undefined && !isSample;
   return (
-    <TileFrame className="gap-[calc(var(--tile-h)*0.1)] pr-[calc(var(--tile-h)*0.12)]" style={accentStyle(np, config.albumAccent)} title={track ? `${np.title} - ${np.artist}` : "Now Playing"}>
+    <TileFrame className="gap-[calc(var(--tile-h)*0.1)] pr-[calc(var(--tile-h)*0.12)]" style={tint} title={track ? `${np.title} - ${np.artist}` : "Now Playing"}>
       <div className="min-w-0 flex-1 leading-tight">
         <div className="truncate font-semibold" style={{ fontSize: Math.max(10, Math.round(size * 0.27)) }}>
           {track ? np.title || np.appName : idleText(np)}

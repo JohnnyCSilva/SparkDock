@@ -3,6 +3,7 @@ import { isTauri, useTopic } from "../core/backend";
 import { updateSettings, useSettings } from "../core/store";
 import { useAppearancePrefs } from "../settings/keys";
 import { applyAppearance } from "./apply";
+import { parseHex, luminance } from "./color";
 import { LiveGlass } from "./glass/LiveGlass";
 import { showMockDesktop } from "./glass/mockDesktop";
 import { applyDemoParam } from "./devPreview";
@@ -61,8 +62,35 @@ export function AppearanceRoot() {
   }, []);
 
   useLayoutEffect(() => {
-    applyAppearance({ theme, widgetStyle: prefs.widgetStyle, accent: resolved });
-  }, [theme, prefs.widgetStyle, resolved]);
+    applyAppearance({ theme, widgetStyle: prefs.widgetStyle, clearIconColour: prefs.clearIconColour, clearWidgetColour: prefs.clearWidgetColour, accent: resolved });
+  }, [theme, prefs.widgetStyle, prefs.clearIconColour, prefs.clearWidgetColour, resolved]);
 
-  return <LiveGlass />;
+  return (
+    <>
+      {theme === "clear" && prefs.clearIconColour && <IconTint colour={prefs.clearIconColour} />}
+      <LiveGlass />
+    </>
+  );
+}
+
+// Preserve the light and dark details of bitmap icons instead of flattening them into silhouettes.
+function IconTint({ colour }: { colour: string }) {
+  const rgb = parseHex(colour);
+  if (!rgb) return null;
+  const light = luminance(rgb) > 0.4;
+  const ramp = (channel: number) => light ? `0.23 ${channel / 255}` : `${channel / 255} 0.77`;
+  return (
+    <svg aria-hidden className="pointer-events-none absolute size-0">
+      <defs>
+        <filter id="clear-icon-tint" colorInterpolationFilters="sRGB">
+          <feColorMatrix type="saturate" values="0" />
+          <feComponentTransfer>
+            <feFuncR type="table" tableValues={ramp(rgb.r)} />
+            <feFuncG type="table" tableValues={ramp(rgb.g)} />
+            <feFuncB type="table" tableValues={ramp(rgb.b)} />
+          </feComponentTransfer>
+        </filter>
+      </defs>
+    </svg>
+  );
 }

@@ -13,8 +13,8 @@ export function StartMark({ size }: { size: number }) {
     <svg width={s} height={s} viewBox={`0 0 ${s} ${s}`} aria-hidden>
       <defs>
         <linearGradient id="sparkdock-start" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" style={{ stopColor: "var(--g-accent)" }} />
-          <stop offset="1" style={{ stopColor: "var(--g-accent)", stopOpacity: 0.62 }} />
+          <stop offset="0" style={{ stopColor: "var(--clear-ink, var(--g-accent))" }} />
+          <stop offset="1" style={{ stopColor: "var(--clear-ink, var(--g-accent))", stopOpacity: 0.62 }} />
         </linearGradient>
       </defs>
       {[0, 1].map((r) =>

@@ -79,7 +79,7 @@ function drawWindow(ctx: CanvasRenderingContext2D, x: number, y: number, w: numb
   ctx.restore();
 }
 
-function paint(w: number, h: number): HTMLCanvasElement {
+function paint(w: number, h: number, windows = true): HTMLCanvasElement {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -154,6 +154,7 @@ function paint(w: number, h: number): HTMLCanvasElement {
     ctx.fillRect(x, y, len, 1.5 + rand() * 2);
   }
 
+  if (!windows) return c;
   // app windows reaching under the dock
   drawWindow(ctx, w * 0.05, h * 0.36, Math.min(w * 0.42, 720), h * 0.72, true, rand);
   drawWindow(ctx, w * 0.62, -h * 0.06, Math.min(w * 0.32, 520), h * 0.3, false, rand);
@@ -179,7 +180,7 @@ function paint(w: number, h: number): HTMLCanvasElement {
 let preview: string | null = null;
 /** A small desktop picture for the theme gallery (drawn once). */
 export function previewDesktopUrl(): string {
-  if (!preview) preview = paint(420, 240).toDataURL("image/jpeg", 0.85);
+  if (!preview) preview = paint(420, 240, false).toDataURL("image/jpeg", 0.85);
   return preview;
 }
 

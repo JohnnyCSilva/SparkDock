@@ -1,10 +1,10 @@
 /*
- * SparkDock themes: six complete token sets. Loaded after src/styles.css (imported by
+ * SparkDock themes. Loaded after src/styles.css (imported by
  * src/appearance/index.ts) so these rules win. Components only read --g-* variables (through the
  * Tailwind names bg-tile, text-fg, ... or var(--g-*)), so a theme is just a block of variables.
  *
  * Attributes on <html> (set by src/appearance/apply.ts), also usable on any preview container:
- *   data-theme="black|white|midnight|glass|ios-glass|clear"
+ *   data-theme="black|white|graphite|glass|ios-glass|clear"
  *   data-widget-style="black|white|frosted"      Clear only: what each widget looks like
  *   data-live-glass="on|off|fallback"            on = the WebGL glass draws under the bar
  *   data-glass-tone="dark|light"                 what is behind clear glass (picks text colour)
@@ -206,13 +206,13 @@
 [data-theme="glass"] {
   color-scheme: dark;
   --g-bar: rgba(30, 32, 46, 0.4);
-  --g-glass-tint: rgba(255, 255, 255, 0.045);
+  --g-glass-tint: rgba(12, 14, 23, 0.42);
   --g-glass-fallback: rgba(34, 36, 50, 0.62);
   --g-bar-line: rgba(255, 255, 255, 0.26);
   --g-bar-blur: blur(22px) saturate(170%);
   --g-bar-shadow: 0 12px 34px rgba(0, 0, 0, 0.28), 0 1px 3px rgba(0, 0, 0, 0.2);
   --g-bar-highlight: rgba(255, 255, 255, 0.3);
-  --g-tile: rgba(14, 16, 26, 0.26);
+  --g-tile: rgba(14, 16, 26, 0.32);
   --g-tile-hover: rgba(14, 16, 26, 0.34);
   --g-tile-line: rgba(255, 255, 255, 0.18);
   --g-tile-highlight: rgba(255, 255, 255, 0.22);
@@ -243,8 +243,7 @@
   --g-chart-6: #a0c4ff;
 }
 /* Clear glass over something bright: dark text, lighter chips. */
-[data-theme="glass"][data-glass-tone="light"],
-[data-theme="clear"][data-widget-style="frosted"][data-glass-tone="light"] {
+[data-theme="clear"][data-widget-style="frosted"][data-glass-tone="light"] .g-bar {
   --g-fg: #0b0b10;
   --g-dim: rgba(11, 11, 16, 0.68);
   --g-faint: rgba(11, 11, 16, 0.46);
@@ -260,13 +259,13 @@
 [data-theme="ios-glass"] {
   color-scheme: light;
   --g-bar: rgba(244, 244, 248, 0.6);
-  --g-glass-tint: rgba(246, 246, 250, 0.42);
+  --g-glass-tint: rgba(248, 249, 255, 0.48);
   --g-glass-fallback: rgba(244, 244, 248, 0.86);
   --g-bar-line: rgba(255, 255, 255, 0.6);
   --g-bar-blur: blur(30px) saturate(180%);
   --g-bar-shadow: 0 12px 32px rgba(10, 12, 30, 0.2), 0 1px 3px rgba(0, 0, 0, 0.08);
   --g-bar-highlight: rgba(255, 255, 255, 0.75);
-  --g-tile: rgba(255, 255, 255, 0.46);
+  --g-tile: rgba(255, 255, 255, 0.34);
   --g-tile-hover: rgba(255, 255, 255, 0.62);
   --g-tile-line: rgba(255, 255, 255, 0.62);
   --g-tile-highlight: rgba(255, 255, 255, 0.85);
@@ -407,6 +406,28 @@
 }
 [data-theme="clear"] .g-bar {
   box-shadow: none;
+}
+
+/* A fine reflective edge over the refracted desktop in both macOS modes. */
+[data-theme="glass"] > .g-bar,
+[data-theme="ios-glass"] > .g-bar,
+html:is([data-theme="glass"], [data-theme="ios-glass"]) [data-sparkdock-bar] {
+  background-image: linear-gradient(165deg, rgb(255 255 255 / 14%), transparent 40%, rgb(255 255 255 / 4%));
+  box-shadow: var(--g-bar-shadow), inset 0 1px 0 var(--g-bar-highlight),
+    inset 0 -1px 1px rgb(255 255 255 / 18%), inset 1px 0 2px rgb(255 255 255 / 24%);
+}
+
+/* Restrict Clear customisation to dock tiles, leaving menus and cover photos alone. */
+[data-theme="clear"][data-clear-widget] [data-sparkdock-bar] {
+  --g-tile: var(--clear-widget);
+  --g-tile-hover: color-mix(in srgb, var(--clear-widget) 90%, var(--g-fg));
+}
+[data-clear-icons="tinted"] [data-sparkdock-tile] .lucide {
+  color: var(--clear-ink);
+  filter: drop-shadow(0 0 1px color-mix(in srgb, var(--clear-outline) 65%, transparent));
+}
+[data-clear-icons="tinted"] [data-sparkdock-tile] .g-app-icon {
+  filter: url(#clear-icon-tint);
 }
 
 .g-tile {

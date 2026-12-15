@@ -68,7 +68,7 @@ function Stack({ alerts }: { alerts: Alert[] }) {
 
 function Toast({ alert, edge }: { alert: Alert; edge: "top" | "bottom" }) {
   const [hover, setHover] = useState(false);
-  // App notifications stay as long as Settings > Dock > Notifications says (hovering keeps them).
+  // App notifications stay as long as Settings > Notifications says (hovering keeps them).
   const [seconds] = useStored<number>(TOAST_SECONDS_KEY, TOAST_SECONDS.fallback);
   const appMs = toastSeconds(seconds) * 1000;
   useEffect(() => {

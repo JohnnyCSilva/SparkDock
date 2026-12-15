@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fitAccent, parseHex, textOn, toHex } from "./color";
-import { glassLook, isLightTheme, THEMES } from "./themes";
+import { galleryId, glassLook, isLightTheme, THEMES } from "./themes";
 import { parseSettingsFile } from "../settings/transfer";
 
 describe("colour helpers", () => {
@@ -22,8 +22,12 @@ describe("colour helpers", () => {
 });
 
 describe("themes", () => {
-  it("has the six styles", () => {
-    expect(THEMES.map((t) => t.id).sort()).toEqual(["black", "clear", "glass", "graphite", "ios-glass", "midnight", "white"]);
+  it("shows five styles and preserves old glass settings", () => {
+    expect(THEMES.map((t) => t.name)).toEqual(["White", "Graphite", "Black", "macOS", "Clear"]);
+    expect(galleryId("midnight")).toBe("glass");
+    expect(galleryId("ios-glass")).toBe("glass");
+    expect(isLightTheme("ios-glass", "black")).toBe(true);
+    expect(isLightTheme("glass", "black")).toBe(false);
   });
   it("only glass styles (and frosted Clear) get live glass", () => {
     expect(glassLook("black", "frosted")).toBeNull();

@@ -3,10 +3,11 @@ import { defineWidget, type TileProps } from "../../../core/widget";
 import { TileFrame } from "../../../ui";
 import { TileSampleBadge } from "../../../ui/TileSampleBadge";
 import { NOW_PLAYING_DEFAULTS, NowPlayingCard, type NowPlayingConfig } from "../NowPlayingCard";
-import { accentStyle, artistLine, Cover, Equalizer, hasTrack, idleText, isPlaying, mediaControl, TileButton, useNowPlaying, usePosition } from "../shared";
+import { useTileAccent, artistLine, Cover, Equalizer, hasTrack, idleText, isPlaying, mediaControl, TileButton, useNowPlaying, usePosition } from "../shared";
 
 function NowPlayingTile({ config, size, isSample }: TileProps<NowPlayingConfig>) {
   const np = useNowPlaying(isSample);
+  const tint = useTileAccent(np, config.albumAccent);
   const { frac } = usePosition(np);
   const playing = isPlaying(np);
   const track = hasTrack(np);
@@ -20,7 +21,7 @@ function NowPlayingTile({ config, size, isSample }: TileProps<NowPlayingConfig>)
     if (!isSample) mediaControl(a);
   };
   return (
-    <TileFrame className="gap-[calc(var(--tile-h)*0.16)] pr-[calc(var(--tile-h)*0.1)] pl-[calc(var(--tile-h)*0.14)]" style={accentStyle(np, config.albumAccent)} title={track ? `${np.title} - ${np.artist}` : "Now Playing"}>
+    <TileFrame className="gap-[calc(var(--tile-h)*0.16)] pr-[calc(var(--tile-h)*0.1)] pl-[calc(var(--tile-h)*0.14)]" style={tint} title={track ? `${np.title} - ${np.artist}` : "Now Playing"}>
       <Cover np={track ? np : undefined} size={cover} />
       <div className="min-w-0 flex-1 leading-tight">
         <div className="flex items-center gap-1">

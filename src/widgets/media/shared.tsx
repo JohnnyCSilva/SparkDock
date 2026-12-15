@@ -28,6 +28,8 @@ import {
   siWhatsapp,
 } from "simple-icons";
 import { call, useTopic } from "../../core/backend";
+import { playerColour, tileTint } from "../../appearance/player";
+import { useAppearancePrefs } from "../../settings/keys";
 import { useIsVisible, useNow } from "../../core/useVisible";
 import { cx } from "../../ui";
 import "./media.css";
@@ -208,8 +210,9 @@ export function Cover({ np, size, radius, className }: { np: NowPlaying | undefi
  * Album-art accent: tints the tile with the cover's colour and makes it the tile's accent.
  * Returns an empty style when off or when there is no colour.
  */
-export function accentStyle(np: NowPlaying | undefined, enabled: boolean): CSSProperties {
-  const a = enabled && np?.accent && /^#[0-9a-f]{6}$/i.test(np.accent) ? np.accent : null;
+export function useTileAccent(np: NowPlaying | undefined, legacy: boolean): CSSProperties {
+  const enabled = useAppearancePrefs((p) => tileTint(p, legacy));
+  const a = enabled && playerColour(np);
   if (!a) return {};
   return {
     background: `color-mix(in srgb, ${a} 26%, var(--g-tile))`,

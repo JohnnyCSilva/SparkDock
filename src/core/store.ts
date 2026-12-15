@@ -133,7 +133,7 @@ export interface Settings {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  theme: "midnight",
+  theme: "glass",
   accent: "",
   clock24h: !new Intl.DateTimeFormat(undefined, { hour: "numeric" }).resolvedOptions().hour12,
   showSeconds: true,

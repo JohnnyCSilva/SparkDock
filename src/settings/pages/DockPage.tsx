@@ -3,9 +3,6 @@ import { Segmented, Toggle } from "../../ui/controls";
 import { editDockMeasures, heightLabel, rebaseToScreen, useFit } from "../../dock/fit";
 import { dockAlign, FOLLOW_DELAY_RANGE, followDelay, updateDockPrefs, useDockPrefs, type DockAlign, type TaskbarMode } from "../keys";
 import { Group, RangeRow, Row } from "../parts";
-import { useStored } from "../../core/store";
-import { HIDE_POPUPS_KEY, TOASTS_KEY } from "../../widgets/system/notifications/toasts";
-import { TOAST_SECONDS, TOAST_SECONDS_KEY, toastSeconds } from "../../automations/alerts";
 
 /** "Instant", or the delay in seconds ("0.6 s"). */
 function followDelayLabel(ms: number): string {
@@ -152,29 +149,7 @@ export function DockPage() {
         <Row label="Only for maximized windows" info="Needs auto-hide. The dock stays up and hides only while the window in front is maximized; restore or switch away from it and the dock comes back." disabled={!d.autoHide}>
           <Toggle label="Only for maximized windows" checked={p.onlyWhenMaximized} onChange={(v) => updateDockPrefs({ onlyWhenMaximized: v })} />
         </Row>
-        <Row label="Magnification" info="App icons get bigger under the pointer as you move along the dock.">
-          <Toggle label="Magnification" checked={p.magnification} onChange={(v) => updateDockPrefs({ magnification: v })} />
-        </Row>
-        <RangeRow
-          label="Magnified size"
-          info="The largest size an icon reaches, as a percentage of its normal size."
-          value={Math.round(p.magnifyScale * 100)}
-          min={120}
-          max={200}
-          step={5}
-          format={(v) => `${v}%`}
-          disabled={!p.magnification}
-          onChange={(v) => updateDockPrefs({ magnifyScale: v / 100 })}
-        />
-        <Row label="Window previews" info="Hover over a running app to get a preview of each of its windows.">
-          <Toggle label="Window previews" checked={p.windowPreviews} onChange={(v) => updateDockPrefs({ windowPreviews: v })} />
-        </Row>
-        <Row label="Highlight the active app" info="The app whose window is in front gets a coloured background on the dock.">
-          <Toggle label="Highlight the active app" checked={p.highlightActive} onChange={(v) => updateDockPrefs({ highlightActive: v })} />
-        </Row>
       </Group>
-
-      <NotificationPopups />
 
       <Group title="Windows taskbar" footer="No Windows files are modified. When SparkDock quits, your taskbar returns to its previous state.">
         <Row label="Taskbar" info="Hidden: SparkDock hides the taskbar for as long as it runs. Auto-hide: SparkDock turns on the taskbar's built-in auto-hide. Leave it alone: no change to the taskbar.">
@@ -193,36 +168,5 @@ export function DockPage() {
         </Row>
       </Group>
     </>
-  );
-}
-
-/** New app notifications as cards above the dock, and Windows' own pop-ups for those apps. */
-function NotificationPopups() {
-  const [toasts, setToasts] = useStored<boolean>(TOASTS_KEY, true);
-  const [hidePopups, setHidePopups] = useStored<boolean>(HIDE_POPUPS_KEY, false);
-  const [seconds, setSeconds] = useStored<number>(TOAST_SECONDS_KEY, TOAST_SECONDS.fallback);
-  return (
-    <Group title="Notifications">
-      <Row label="Show above the dock" info="New notifications from apps pop up as a card over the dock for a few seconds. Hover it for Reply/Open and Clear.">
-        <Toggle label="Show above the dock" checked={toasts} onChange={setToasts} />
-      </Row>
-      <RangeRow
-        label="Show for"
-        info="How long a new notification stays above the dock. Hovering it keeps it there; SparkDock's own alerts (timers, reminders) stay at least 9 s."
-        value={toastSeconds(seconds)}
-        min={TOAST_SECONDS.min}
-        max={TOAST_SECONDS.max}
-        unit=" s"
-        onChange={setSeconds}
-        disabled={!toasts}
-      />
-      <Row
-        label="Hide Windows pop-ups"
-        info="Needs Show above the dock. Apps' notifications still reach the notification centre, without Windows' own pop-up; system alerts keep theirs. Put back when SparkDock closes."
-        disabled={!toasts}
-      >
-        <Toggle label="Hide Windows pop-ups" checked={toasts && hidePopups} onChange={setHidePopups} />
-      </Row>
-    </Group>
   );
 }

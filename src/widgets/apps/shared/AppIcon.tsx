@@ -30,7 +30,7 @@ export function AppIcon({
         src={url}
         alt=""
         draggable={false}
-        className={cx("pointer-events-none shrink-0 object-contain select-none", className)}
+        className={cx("g-app-icon pointer-events-none shrink-0 object-contain select-none", className)}
         style={{ width: size, height: size }}
       />
     );

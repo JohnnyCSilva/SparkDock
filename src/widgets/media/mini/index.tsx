@@ -3,10 +3,11 @@ import { defineWidget, type TileProps } from "../../../core/widget";
 import { Ring, TileFrame } from "../../../ui";
 import { TileSampleBadge } from "../../../ui/TileSampleBadge";
 import { NOW_PLAYING_DEFAULTS, NowPlayingCard, type NowPlayingConfig } from "../NowPlayingCard";
-import { accentStyle, hasTrack, isPlaying, mediaControl, TileButton, useNowPlaying, usePosition } from "../shared";
+import { useTileAccent, hasTrack, isPlaying, mediaControl, TileButton, useNowPlaying, usePosition } from "../shared";
 
 function MiniTile({ config, size, isSample }: TileProps<NowPlayingConfig>) {
   const np = useNowPlaying(isSample);
+  const tint = useTileAccent(np, config.albumAccent);
   const { frac } = usePosition(np);
   const playing = isPlaying(np);
   const track = hasTrack(np);
@@ -14,7 +15,7 @@ function MiniTile({ config, size, isSample }: TileProps<NowPlayingConfig>) {
   const stroke = Math.max(2, Math.round(size * 0.07));
   const inner = ring - stroke * 2 - 2;
   return (
-    <TileFrame padded={false} className="justify-center" style={accentStyle(np, config.albumAccent)} title={track ? `${np.title} - ${np.artist}` : "Nothing playing"}>
+    <TileFrame padded={false} className="justify-center" style={tint} title={track ? `${np.title} - ${np.artist}` : "Nothing playing"}>
       <Ring value={track ? frac * 100 : 0} size={ring} stroke={stroke}>
         <TileButton
           label={playing ? "Pause" : "Play"}

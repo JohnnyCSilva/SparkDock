@@ -26,7 +26,7 @@ export function LiveGlass() {
   const hidden = useDockUi((s) => s.hidden);
   const pageVisible = usePageVisible();
   const look = glassLook(theme, widgetStyle);
-  const toneAware = theme === "glass" || (theme === "clear" && widgetStyle === "frosted");
+  const toneAware = theme === "clear" && widgetStyle === "frosted";
 
   useEffect(() => {
     if (!look) {

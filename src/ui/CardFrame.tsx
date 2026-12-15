@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cx } from "./cx";
 
@@ -11,6 +11,7 @@ export function CardFrame({
   children,
   footer,
   className,
+  style,
 }: {
   title: ReactNode;
   subtitle?: ReactNode;
@@ -19,9 +20,10 @@ export function CardFrame({
   children: ReactNode;
   footer?: ReactNode;
   className?: string;
+  style?: CSSProperties;
 }) {
   return (
-    <div className={cx("flex min-h-0 flex-col", className)}>
+    <div className={cx("flex min-h-0 flex-col", className)} style={style}>
       <div className="flex items-center gap-2.5 px-4 pt-3.5 pb-2.5">
         {Icon && (
           <div className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-accent/15 text-accent">

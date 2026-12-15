@@ -4,13 +4,16 @@
  */
 import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
-import { Info, PanelBottom, Palette, Settings2, X, Zap } from "lucide-react";
+import { Bell, Disc3, Grid2X2, Info, PanelBottom, Palette, Settings2, X, Zap } from "lucide-react";
 import iconUrl from "../../assets/icon.svg";
 import { useService } from "../core/backend";
 import { Popover } from "../dock/Popover";
 import { useDockUi } from "../dock/ui";
 import { IconButton } from "../ui/controls";
 import { cx } from "../ui/cx";
+import { AppsPage } from "./pages/AppsPage";
+import { MediaPage } from "./pages/MediaPage";
+import { NotificationsPage } from "./pages/NotificationsPage";
 import { AboutPage } from "./pages/AboutPage";
 import { AppearancePage } from "./pages/AppearancePage";
 import { AutomationsPage } from "./pages/AutomationsPage";
@@ -30,6 +33,9 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: "general", label: "General", icon: Settings2, colour: "linear-gradient(180deg,#9a9aa2,#6e6e76)", Page: GeneralPage },
   { id: "dock", label: "Dock", icon: PanelBottom, colour: "linear-gradient(180deg,#3d9bff,#0a6cff)", Page: DockPage },
   { id: "appearance", label: "Appearance", icon: Palette, colour: "linear-gradient(180deg,#c56bff,#8a3ffc)", Page: AppearancePage },
+  { id: "apps", label: "Apps", icon: Grid2X2, colour: "linear-gradient(180deg,#42ceaa,#0b9877)", Page: AppsPage },
+  { id: "media", label: "Media", icon: Disc3, colour: "linear-gradient(180deg,#ff7295,#dc2356)", Page: MediaPage },
+  { id: "notifications", label: "Notifications", icon: Bell, colour: "linear-gradient(180deg,#ff7162,#e43329)", Page: NotificationsPage },
   { id: "automations", label: "Automations", icon: Zap, colour: "linear-gradient(180deg,#ffb340,#ff8a00)", Page: AutomationsPage },
   { id: "about", label: "About", icon: Info, colour: "linear-gradient(180deg,#8e9bb0,#5d6a80)", Page: AboutPage },
 ];
@@ -45,7 +51,7 @@ export function SettingsPanel() {
   return (
     <Popover id="panel" anchor="center" width={WIDTH} maxHeight={HEIGHT} className="h-[560px]">
       <div className="flex min-h-0 flex-1">
-        <nav className="flex w-[200px] shrink-0 flex-col gap-0.5 border-r border-card-line bg-[color-mix(in_srgb,var(--g-input)_60%,transparent)] p-2.5" aria-label="Settings sections">
+        <nav className="g-scroll-y flex w-[200px] shrink-0 flex-col overflow-y-auto gap-0.5 border-r border-card-line bg-[color-mix(in_srgb,var(--g-input)_60%,transparent)] p-2.5" aria-label="Settings sections">
           <div className="mb-2 flex items-center gap-2.5 rounded-[10px] px-1.5 pt-1.5 pb-2.5">
             <img src={iconUrl} alt="" className="h-9 w-9" draggable={false} />
             <div className="min-w-0">
@@ -61,7 +67,7 @@ export function SettingsPanel() {
                 type="button"
                 aria-current={on ? "page" : undefined}
                 onClick={() => useDockUi.setState({ settingsSection: s.id })}
-                className={cx("flex items-center gap-2.5 rounded-[8px] px-2 py-[7px] text-left text-[13px] transition-colors", on ? "bg-accent text-on-accent" : "text-fg hover:bg-hover")}
+                className={cx("flex shrink-0 items-center gap-2.5 rounded-[8px] px-2 py-[7px] text-left text-[13px] transition-colors", on ? "bg-accent text-on-accent" : "text-fg hover:bg-hover")}
               >
                 <IconTile icon={s.icon} colour={s.colour} />
                 {s.label}

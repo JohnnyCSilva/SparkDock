@@ -33,23 +33,29 @@ export interface ThemeMeta {
   glass: GlassLook | null;
 }
 
-const LIQUID: GlassLook = { bar: true, bend: 15, bevel: 20, frost: 2.2, dispersion: 0.45, rim: 0.95, saturation: 1.18, brightness: 1.05, tileBend: 5, tileRim: 0.55, tileFrost: 7 };
-const IOS: GlassLook = { bar: true, bend: 8, bevel: 15, frost: 10, dispersion: 0.18, rim: 0.75, saturation: 1.7, brightness: 1.08, tileBend: 3, tileRim: 0.5, tileFrost: 14 };
-const MIDNIGHT: GlassLook = { bar: true, bend: 11, bevel: 18, frost: 5, dispersion: 0.25, rim: 0.5, saturation: 1.25, brightness: 0.92, tileBend: 3, tileRim: 0.3, tileFrost: 9 };
+const LIQUID: GlassLook = {
+  bar: true, bend: 14, bevel: 19, frost: 4, dispersion: 0.26, rim: 0.86,
+  saturation: 1.32, brightness: 0.94, tileBend: 4, tileRim: 0.42, tileFrost: 8,
+};
+const LIGHT_LIQUID: GlassLook = { ...LIQUID, brightness: 1.09, saturation: 1.24, frost: 5, tileFrost: 10 };
 const CLEAR_FROSTED: GlassLook = { bar: false, bend: 0, bevel: 0, frost: 7, dispersion: 0.3, rim: 0, saturation: 1.35, brightness: 1.02, tileBend: 7, tileRim: 0.85, tileFrost: 9 };
 
+// Keep the stored IDs for older docks and imported settings.
 export const THEMES: ThemeMeta[] = [
-  { id: "glass", name: "Glass", blurb: "See-through glass with refracted edges.", light: false, glass: LIQUID },
-  { id: "ios-glass", name: "Frosted Glass", blurb: "Bright frosted glass with a soft blur.", light: true, glass: IOS },
-  { id: "midnight", name: "Midnight", blurb: "Glass with a dark tint.", light: false, glass: MIDNIGHT },
+  { id: "white", name: "White", blurb: "Opaque light bar, no glass.", light: true, glass: null },
   { id: "graphite", name: "Graphite", blurb: "Dark rounded tiles with a soft sheen and a fine light rim.", light: false, glass: null },
   { id: "black", name: "Black", blurb: "Opaque dark bar, no glass.", light: false, glass: null },
-  { id: "white", name: "White", blurb: "Opaque light bar, no glass.", light: true, glass: null },
+  { id: "glass", name: "macOS", blurb: "See-through glass with refracted edges.", light: false, glass: LIQUID },
   { id: "clear", name: "Clear", blurb: "Widgets float with no bar behind them.", light: false, glass: null },
 ];
 
+export function galleryId(id: ThemeId): ThemeId {
+  return id === "midnight" || id === "ios-glass" ? "glass" : id;
+}
+
 export function themeMeta(id: ThemeId): ThemeMeta {
-  return THEMES.find((t) => t.id === id) ?? THEMES[2];
+  const theme = THEMES.find((t) => t.id === galleryId(id)) ?? THEMES[0];
+  return id === "ios-glass" ? { ...theme, id, light: true, glass: LIGHT_LIQUID } : theme;
 }
 
 /** The glass look for a theme + Clear widget style, or null when nothing is glass. */

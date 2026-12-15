@@ -8,13 +8,13 @@
  * Who reads what (each preference has exactly one home; nothing keeps a private copy):
  *   - "settings.general"    units/temperature (weather, network), hoverNames (dock tiles and the
  *                           Apps tile)
- *   - "settings.appearance" src/appearance (theme, glass) and the Apps tile (appIconSize, appCards)
+ *   - "settings.appearance" theme, glass, media colours and app icons
  *   - "settings.dock"       src/dock/shell.ts -> shell.set_dock (displays, taskbar mode, show on
  *                           desktop, screenFitRef: the screen height the dock's sizes belong to;
  *                           Rust works out each dock's factor and reports it back, see
  *                           src/dock/fit.ts, which also sets it), lockDock (dock + menu), fullWidthAlign (src/dock/DockBar.tsx,
  *                           every dock window), and the Apps tile (magnification, magnifyScale,
- *                           windowPreviews). Settings > Dock writes "dock" and these.
+ *                           windowPreviews). The Dock and Apps pages edit these preferences.
  * Rust never reads these keys: it gets what it needs through shell.set_dock ("shell.geometry").
  */
 import { createPersistedStore, type ThemeId } from "../core/store";
@@ -49,6 +49,15 @@ export interface AppearancePrefs {
   accentSource: AccentSource;
   /** Tint the accent with the cover of what is playing (media/now_playing accent). */
   albumArtAccent: boolean;
+  /** Unset until edited, so existing players keep their per-tile tint. */
+  playerColour?: boolean;
+  playerTile: boolean;
+  playerMenu: boolean;
+  playerGradient: boolean;
+  macMode: "glass" | "ios-glass";
+  /** Empty values keep the preset widget background and the original icons. */
+  clearWidgetColour: string;
+  clearIconColour: string;
   widgetStyle: WidgetStyle;
   appIconSize: IconSize;
   /** Apps on their own cards (tiles) or just their icons. */
@@ -113,6 +122,12 @@ export const DEFAULT_GENERAL: GeneralPrefs = {
 export const DEFAULT_APPEARANCE: AppearancePrefs = {
   accentSource: "theme",
   albumArtAccent: false,
+  playerTile: true,
+  playerMenu: true,
+  playerGradient: true,
+  macMode: "glass",
+  clearWidgetColour: "",
+  clearIconColour: "",
   widgetStyle: "frosted",
   appIconSize: "m",
   appCards: true,
@@ -121,7 +136,7 @@ export const DEFAULT_APPEARANCE: AppearancePrefs = {
   glassSource: "auto",
   followSystem: false,
   lightTheme: "ios-glass",
-  darkTheme: "midnight",
+  darkTheme: "glass",
 };
 
 export const DEFAULT_DOCK_PREFS: DockPrefs = {

@@ -1,11 +1,13 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { Check, LayoutGrid, Lock, LogIn, LogOut, Power, Settings, Trash2 } from "lucide-react";
-import { call } from "../core/backend";
+import { call, useTopic } from "../core/backend";
+import { menuTint, PLAYER_IDS, usePlayerMenuStyle } from "../appearance/player";
+import type { NowPlaying } from "../widgets/media/types";
 import { disconnect as forgetKeys, needsConnection, setConnected, useIsConnected } from "../core/connections";
 import { useWidget } from "../core/registry";
 import type { WidgetDef } from "../core/widget";
-import { useDockPrefs } from "../settings/keys";
+import { useAppearancePrefs, useDockPrefs } from "../settings/keys";
 import { clamp, cx } from "../ui/cx";
 import { registerHit } from "./hitRegion";
 import { useStripThickness } from "./fit";
@@ -36,6 +38,10 @@ export function ContextMenu() {
 function MenuBody({ menu }: { menu: MenuState }) {
   const inst = useDock((s) => (menu.instanceId ? s.instances.find((i) => i.instanceId === menu.instanceId) : undefined));
   const locked = useDockPrefs((p) => p.lockDock);
+  const tint = useAppearancePrefs(menuTint);
+  const isPlayer = PLAYER_IDS.has(inst?.widgetId ?? "");
+  const np = useTopic<NowPlaying>("media", "now_playing", { enabled: isPlayer && tint });
+  const menuStyle = usePlayerMenuStyle(isPlayer ? np : undefined);
   const def = useWidget(inst?.widgetId ?? "");
   const connected = useIsConnected(def?.id ?? "");
 
@@ -67,7 +73,7 @@ function MenuBody({ menu }: { menu: MenuState }) {
   ]);
 
   const list = (
-    <div role="menu" className="py-1">
+    <div role="menu" className="py-1" style={menuStyle}>
       {groups.map((items, gi) => (
         <div key={gi} className={gi > 0 ? "mt-1 border-t border-card-line pt-1" : undefined}>
           {items.map((it) => (

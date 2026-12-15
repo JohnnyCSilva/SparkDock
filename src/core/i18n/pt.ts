@@ -15,6 +15,7 @@ export const PT: Record<string, string> = { ...ONLINE, ...MEDIA, ...PRODUCTIVITY
 
 /** Texts with numbers or names in them, tried in order when there is no exact match. */
 export const PT_PATTERNS: ReadonlyArray<Pattern> = [
+  [/^From (.+)$/, "De $1"],
   [/^(\d+)\.(\d) s$/, "$1,$2 s"],
   [/^(\d+)m ago$/, "há $1 min"],
   [/^(\d+)h ago$/, "há $1 h"],

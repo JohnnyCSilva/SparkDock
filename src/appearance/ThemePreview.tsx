@@ -7,23 +7,26 @@ import { textOn } from "./color";
  * A live miniature of a theme: the real theme tokens on a tiny bar with four widgets over a small
  * desktop picture. The glass themes frost/blur it with CSS (the real dock uses the WebGL glass).
  */
-export function ThemePreview({ theme, widgetStyle = "frosted", accent, height = 92 }: { theme: ThemeId; widgetStyle?: string; accent?: string; height?: number }) {
+export function ThemePreview({ theme, widgetStyle = "frosted", widgetColour, accent, height = 92 }: { theme: ThemeId; widgetStyle?: string; widgetColour?: string; accent?: string; height?: number }) {
   const style: CSSProperties = {
     height,
     backgroundImage: `url("${previewDesktopUrl()}")`,
     backgroundSize: "cover",
     backgroundPosition: "78% 96%",
   };
+  if (theme === "clear" && widgetColour) {
+    (style as Record<string, string>)["--g-tile"] = widgetColour;
+  }
   if (accent) {
     (style as Record<string, string>)["--g-accent"] = accent;
     (style as Record<string, string>)["--g-on-accent"] = textOn(accent);
   }
   const chip = "g-tile flex h-full items-center rounded-[7px] border border-line bg-tile";
   return (
-    <div data-theme={theme} data-widget-style={widgetStyle} className="relative overflow-hidden" style={style}>
+    <div aria-hidden data-theme={theme} data-widget-style={widgetStyle} className="relative overflow-hidden" style={style}>
       <div
-        className="g-bar absolute inset-x-[14px] bottom-[10px] flex h-[34px] items-center gap-[4px] rounded-[12px] p-[4px]"
-        style={{ "--g-radius-tile": "7px" } as CSSProperties}
+        className="g-bar absolute bottom-[10px] left-1/2 flex h-[34px] w-[184px] origin-bottom items-center gap-[4px] rounded-[12px] p-[4px]"
+        style={{ "--g-radius-tile": "7px", transform: `translateX(-50%) scale(${Math.min(1, height / 132)})` } as CSSProperties}
       >
         <div className={chip + " w-[54px] flex-col items-start justify-center px-[6px] leading-none"}>
           <span className="text-[11px] font-semibold tabular-nums text-fg">9:41</span>
