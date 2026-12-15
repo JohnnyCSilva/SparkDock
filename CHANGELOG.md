@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.17
+
+- Dock settings now have separate Media and Notifications tabs and updated glass styles.
+- Album artwork colours can be applied separately to the player and its context menu.
+- WhatsApp notifications now show sender photos when available.
+
 ## 0.1.16
 
 - Controls: the Bluetooth panel now lists paired devices, with connected devices first and
