@@ -1,12 +1,14 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it } from "vitest";
 import { radiusScale } from "../../../appearance/radius";
-import { loadMocks, setMockLatency } from "../../../core/mock";
+import { loadMocks, mockService, setMockLatency } from "../../../core/mock";
 import { getStored, setStored } from "../../../core/store";
 import { useDock } from "../../../dock/layout";
 import { layouts, toggleStart, useStart } from "../../../dock/start";
 import { ui, useDockUi } from "../../../dock/ui";
-import { fold, place } from "./model";
+import { place, resolvePins, savePins } from "./pins";
+import { SAMPLE_APPS } from "../shared/sample";
+import { fold } from "./model";
 import StartMenu from "./StartMenu";
 
 beforeAll(async () => {
@@ -50,12 +52,44 @@ it.each(layouts)("searches and manages independent pins in %s", async layout => 
 });
 
 it("reorders in either direction and accepts new pins without duplicates", () => {
-  const ids = ["a","b","c"];
-  expect(place(ids,"c","a")).toEqual(["c","a","b"]);
-  expect(place(ids,"a","c")).toEqual(["b","c","a"]);
-  expect(place(ids,"d","b")).toEqual(["a","d","b","c"]);
-  expect(place(ids,"a","a")).toBe(ids);
+  const [a,b,c,d] = SAMPLE_APPS;
+  const pins = [a,b,c];
+  expect(place(pins,c,a)).toEqual([c,a,b]);
+  expect(place(pins,a,c)).toEqual([b,c,a]);
+  expect(place(pins,d,b)).toEqual([a,d,b,c]);
+  expect(place(pins,a,a)).toBe(pins);
+  const grouped = place([], a, b, true, "Work");
+  const extended = place(grouped, c, grouped[0], true);
+  expect(extended[0]).toMatchObject({ name: "Work", items: [b,a,c] });
+  expect(resolvePins(savePins(extended), new Map(pins.map(e => [e.id, e])))).toEqual(extended);
+  expect(place(extended, b)).toEqual([expect.objectContaining({ items: [a,c] }), b]);
   expect(fold("Definições")).toBe("definicoes");
+});
+
+it("keeps Spotlight closed until a search or explicit browse request", async () => {
+  useStart.setState({ layout: "Spotlight" });
+  render(<StartMenu />);
+  expect(screen.queryByText("Google Chrome")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "All apps" }));
+  expect(await screen.findByText("Google Chrome")).toBeTruthy();
+});
+
+it("pages large libraries without mounting every launcher icon", async () => {
+  const installed = () => Array.from({ length: 130 }, (_, i) => ({ ...SAMPLE_APPS[0], id: String(i), name: "Sample " + i }));
+  mockService("apps", { installed });
+  try {
+    useStart.setState({ layout: "Launcher" });
+    render(<StartMenu />);
+    await screen.findByText("Sample 0");
+    expect(screen.getAllByText(/^Sample /)).toHaveLength(24);
+    fireEvent.click(screen.getByLabelText("Next"));
+    expect(screen.getByText("Sample 24")).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Sample 129" } });
+    expect(screen.getAllByText(/^Sample /)).toHaveLength(1);
+    expect(screen.getByText("Sample 129")).toBeTruthy();
+  } finally {
+    mockService("apps", { installed: () => SAMPLE_APPS });
+  }
 });
 
 it("clamps radius while retaining the original theme at 16", () => {

@@ -418,11 +418,11 @@ html:is([data-theme="glass"], [data-theme="ios-glass"]) [data-sparkdock-bar] {
 }
 
 /* Restrict Clear customisation to dock tiles, leaving menus and cover photos alone. */
-[data-theme="clear"][data-clear-widget] :is([data-sparkdock-bar], .start-dock) {
+[data-theme="clear"][data-clear-widget] :is([data-sparkdock-bar], [data-sparkdock-panel="start"]) {
   --g-tile: var(--clear-widget);
   --g-tile-hover: color-mix(in srgb, var(--clear-widget) 90%, var(--g-fg));
 }
-[data-clear-icons="tinted"] [data-sparkdock-tile] .lucide {
+[data-clear-icons="tinted"] :is([data-sparkdock-tile], .start-body) .lucide {
   color: var(--clear-ink);
   filter: drop-shadow(0 0 1px color-mix(in srgb, var(--clear-outline) 65%, transparent));
 }

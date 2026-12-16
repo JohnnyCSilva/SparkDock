@@ -11,7 +11,7 @@ interface Preferences {
   winKey: boolean;
   layout: Layout;
   names: boolean;
-  position: "left" | "center" | "right";
+  position: "left" | "center" | "right" | "screen";
   size: number;
 }
 

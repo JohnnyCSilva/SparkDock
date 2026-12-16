@@ -5,25 +5,33 @@ import { cx } from "../../ui/cx";
 import { Group, RangeRow, Row } from "../parts";
 
 function Preview({ layout }: { layout: Layout }) {
-  const list = layout === "Spotlight" || layout === "Compact";
+  const spotlight = layout === "Spotlight";
+  const glass = layout === "Windows Glass";
+  const compact = layout === "Compact";
+  const launcher = layout === "Launcher";
+  const classic = layout === "Classic";
+  const dots = (count: number, list = false) => Array.from({ length: count }, (_, i) =>
+    <span key={i} className={cx("flex items-center gap-1", !list && "justify-center")}>
+      <span className={cx("grid place-items-center rounded-[22%]", list ? "size-1.5" : "size-2.5",
+        glass || classic ? "border border-card-line bg-input shadow-sm" : i % 3 ? "bg-dim" : "bg-accent")}>
+        {(glass || classic) && <span className={cx("size-1 rounded-[22%]", i % 3 ? "bg-dim" : "bg-accent")} />}
+      </span>
+      {list && <span className="h-0.5 flex-1 bg-dim" />}
+    </span>);
   return (
     <div aria-hidden className="flex h-[76px] items-center justify-center bg-tile">
-      <div className={cx("rounded-lg border border-card-line bg-card p-1.5 shadow-sm",
-        layout === "Compact" ? "w-16" : layout === "Launcher" ? "w-36" : "w-28")}>
-        <div className="mb-1 flex items-center gap-1 rounded bg-input p-0.5">
+      <div className={cx("border border-card-line bg-card p-1.5 shadow-sm", glass ? "rounded-xl" : "rounded-lg",
+        compact ? "w-16" : launcher || glass ? "w-36" : "w-28")}>
+        <div className={cx("flex items-center gap-1 rounded p-0.5", !glass && "bg-input", launcher && "mx-auto w-1/2", !spotlight && "mb-1")}>
           <Search size={8} /><span className="h-0.5 w-1/3 bg-dim" />
+          {(spotlight || glass) && <span className="ml-auto size-1.5 rounded-full bg-accent" />}
         </div>
-        <div className="flex gap-1">
-          {layout === "Classic" && <div className="w-1/3 border-r border-line">{[1,2,3,4].map(i => <div key={i} className="my-1 h-1 w-3/4 rounded bg-dim" />)}</div>}
-          <div className={cx("grid flex-1 gap-1", list ? "grid-cols-1" : layout === "Launcher" ? "grid-cols-8" : "grid-cols-6")}>
-            {Array.from({ length: list ? layout === "Compact" ? 4 : 2 : layout === "Launcher" ? 24 : 12 }, (_, i) =>
-              <div key={i} className={cx("flex items-center gap-1", !list && "justify-center")}>
-                <span className={cx("rounded-[22%]", list ? "size-1.5" : "size-2.5", i % 3 === 0 ? "bg-accent" : "bg-dim")} />
-                {list && <span className="h-0.5 w-2/3 bg-dim" />}
-              </div>)}
+        {!spotlight && <div className="flex gap-1">
+          {classic && <div className="flex w-1/2 flex-col gap-0.5 border-r border-line pr-1">{dots(3, true)}</div>}
+          <div className={cx("grid flex-1 gap-1", compact ? "grid-cols-1" : launcher || glass ? "grid-cols-8" : classic ? "grid-cols-3" : "grid-cols-6")}>
+            {dots(compact ? 4 : launcher || glass ? 24 : classic ? 6 : 12, compact)}
           </div>
-        </div>
-        {layout === "Windows Glass" && <div className="mt-1 grid grid-cols-3 gap-1">{[1,2,3].map(i => <div key={i} className="h-2 rounded bg-track" />)}</div>}
+        </div>}
       </div>
     </div>
   );
@@ -48,7 +56,7 @@ export function StartPage() {
       <RangeRow label="Menu size" min={80} max={125} step={5} unit="%" value={s.size} onChange={size => set({ size })} />
       <Row label="Position">
         <Segmented value={s.position} onChange={position => set({ position })} options={[
-          { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" },
+          { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }, { value: "screen", label: "Screen center" },
         ]} />
       </Row>
       <Row label="Show app names"><Toggle label="Show app names" checked={s.names} onChange={names => set({ names })} /></Row>

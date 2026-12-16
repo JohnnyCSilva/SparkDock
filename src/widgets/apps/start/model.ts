@@ -26,12 +26,3 @@ export function search(index: ReturnType<typeof indexApps>, query: string, categ
   if (q) results.sort((a, b) => Number(b.name.startsWith(q)) - Number(a.name.startsWith(q)));
   return results.map(r => r.entry);
 }
-
-/** Insert new apps at the drop point. Existing pins swap into the target slot. */
-export function place(pins: string[], id: string, target?: string): string[] {
-  if (id === target) return pins;
-  const next = pins.filter(p => p !== id);
-  const at = target ? pins.indexOf(target) : -1;
-  next.splice(at < 0 ? next.length : at, 0, id);
-  return next;
-}
