@@ -1,7 +1,7 @@
 /** Calls the apps service for the things a dock icon does. Errors are logged, not thrown. */
 import { call } from "../../../core/backend";
 import type { AppEntry, WindowInfo } from "../types";
-import { clickAction, type DockApp } from "./grouping";
+import { clickAction, steamClientExe, type DockApp } from "./grouping";
 
 function quiet(p: Promise<unknown>) {
   p.catch((e) => console.warn("apps:", e));
@@ -36,6 +36,8 @@ export function relaunchTarget(app: DockApp): Pick<AppEntry, "target" | "args"> 
   if (app.pin && app.pin.kind !== "folder" && app.pin.kind !== "file") return app.pin;
   const w = app.windows[0];
   if (!w) return null;
+  const exe = steamClientExe(w);
+  if (exe) return { target: exe };
   if (w.aumid) return { target: `aumid:${w.aumid}` };
   if (w.exe) return { target: w.exe };
   return null;

@@ -173,7 +173,8 @@ function since(at: number, now: number): string {
  */
 function NotificationToast({ alert, edge, onHover }: { alert: Alert; edge: "top" | "bottom"; onHover: (h: boolean) => void }) {
   const [hover, setHover] = useState(false);
-  const hasActions = Boolean(alert.actions && alert.actions.length > 0);
+  const clear = alert.actions?.find((act) => act.label === "Clear");
+  const actions = alert.actions?.filter((act) => act !== clear);
   const enter = (h: boolean) => {
     setHover(h);
     onHover(h);
@@ -184,30 +185,44 @@ function NotificationToast({ alert, edge, onHover }: { alert: Alert; edge: "top"
       onPointerEnter={() => enter(true)}
       onPointerLeave={() => enter(false)}
     >
-      <div
-        role={alert.open ? "button" : undefined}
-        tabIndex={alert.open ? 0 : undefined}
-        className="flex items-center gap-3"
-        onClick={() => {
-          if (!alert.open) return;
-          dismissAlert(alert.id);
-          alert.open();
-        }}
-      >
+      <div className="relative flex items-center gap-3">
+        {alert.open && (
+          <button
+            type="button"
+            className="absolute inset-0 z-10 rounded-xl"
+            aria-label={alert.title}
+            onClick={() => {
+              dismissAlert(alert.id);
+              alert.open?.();
+            }}
+          />
+        )}
         <Avatar image={alert.image} logo={alert.logo} name={alert.source ?? ""} />
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline gap-2">
+          <div className="flex items-center gap-1.5">
             <div translate="no" className="min-w-0 flex-1 truncate text-[15px] leading-tight font-semibold">{alert.title}</div>
             <div className="shrink-0 text-[12px] text-faint">{since(alert.at, Date.now())}</div>
+            <button
+              type="button"
+              aria-label={clear?.label ?? "Dismiss"}
+              title={clear?.label ?? "Dismiss"}
+              className="g-press relative z-20 -my-0.5 -mr-1 grid h-6 w-6 shrink-0 place-items-center rounded-full text-dim hover:bg-hover hover:text-fg"
+              onClick={() => {
+                dismissAlert(alert.id);
+                clear?.run();
+              }}
+            >
+              <X size={14} />
+            </button>
           </div>
           {alert.body && <div translate="no" className="mt-0.5 line-clamp-2 text-[14px] leading-snug whitespace-pre-line text-dim">{alert.body}</div>}
         </div>
       </div>
-      {hasActions && (
+      {actions && actions.length > 0 && (
         <div className={cx("grid transition-[grid-template-rows,opacity] duration-200 ease-out", hover ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0")}>
           <div className="overflow-hidden">
             <div className="ml-[60px] flex items-center gap-1 pt-1.5">
-              {alert.actions!.map((act) => (
+              {actions.map((act) => (
                 <button
                   key={act.label}
                   type="button"
@@ -221,7 +236,7 @@ function NotificationToast({ alert, edge, onHover }: { alert: Alert; edge: "top"
                   }}
                 >
                   {act.label === "Reply" && <Reply size={14} />}
-                  {act.label === "Clear" ? <X size={14} /> : act.label}
+                  {act.label}
                 </button>
               ))}
             </div>

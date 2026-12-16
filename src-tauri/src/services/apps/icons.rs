@@ -80,6 +80,16 @@ fn extract(source: &str, size: u32) -> Option<Vec<u8>> {
     }
 }
 
+#[test]
+fn steam_client_icon_when_installed() {
+    let Some(dir) = std::env::var_os("ProgramFiles(x86)") else { return };
+    let path = Path::new(&dir).join(r"Steam\steam.exe");
+    if path.is_file() {
+        let bytes = extract(&path.to_string_lossy(), 48).expect("Steam executable icon");
+        assert!(bytes.starts_with(b"\x89PNG\r\n\x1a\n"));
+    }
+}
+
 fn modified(path: &Path) -> Option<SystemTime> {
     std::fs::metadata(path).ok().and_then(|m| m.modified().ok())
 }

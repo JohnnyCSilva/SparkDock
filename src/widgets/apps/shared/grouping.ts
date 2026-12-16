@@ -71,7 +71,29 @@ function summarize(wins: WindowInfo[]) {
   };
 }
 
+// Steam uses this ID to group windows, but AppsFolder need not contain a launchable item.
+export function steamClientExe(w: Pick<WindowInfo, "exe" | "aumid">): string | undefined {
+  if (eq(w.aumid, "Valve.Steam.Client") && w.exe && /[\\/]steam\.exe$/i.test(w.exe)) return w.exe;
+}
+
+function repairEntry(e: AppEntry): AppEntry {
+  if (e.kind !== "app") return e;
+  const exe = steamClientExe(e);
+  if (!exe) return e;
+  const target = /^(shell:AppsFolder\\|aumid:)Valve\.Steam\.Client$/i.test(e.target) ? exe : e.target;
+  const icon = eq(e.icon, "aumid:Valve.Steam.Client") ? exe : e.icon;
+  return target === e.target && icon === e.icon ? e : { ...e, target, icon };
+}
+
+export function repairPin(p: Pin): Pin {
+  if (!isGroup(p)) return repairEntry(p);
+  const items = p.items.map(repairEntry);
+  return items.some((e, i) => e !== p.items[i]) ? { ...p, items } : p;
+}
+
 export function windowIcon(w: WindowInfo): string {
+  const exe = steamClientExe(w);
+  if (exe) return exe;
   return w.aumid ? `aumid:${w.aumid}` : (w.exe ?? "");
 }
 
@@ -146,7 +168,7 @@ export function entryFromWindow(w: WindowInfo): AppEntry {
     id: w.aumid ? `aumid:${w.aumid.toLowerCase()}` : w.exe ? `exe:${w.exe.toLowerCase()}` : `hwnd:${w.hwnd}`,
     name: w.appName || w.title,
     kind: "app",
-    target: w.aumid ? `shell:AppsFolder\\${w.aumid}` : (w.exe ?? ""),
+    target: steamClientExe(w) ?? (w.aumid ? `shell:AppsFolder\\${w.aumid}` : (w.exe ?? "")),
     args: null,
     aumid: w.aumid ?? null,
     exe: w.exe ?? null,

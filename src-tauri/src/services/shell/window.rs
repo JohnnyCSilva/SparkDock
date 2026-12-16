@@ -25,7 +25,7 @@ use windows::core::w;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
     CombineRgn, CreateRectRgn, DeleteObject, GetWindowRgn, GetWindowRgnBox, SetWindowRgn, HGDIOBJ, HRGN, NULLREGION, RGN_DIFF,
-    RGN_ERROR, RGN_OR,
+    RedrawWindow, RDW_ALLCHILDREN, RDW_INVALIDATE, RDW_NOERASE, RGN_ERROR, RGN_OR,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
 use windows::Win32::UI::Shell::{
@@ -1166,8 +1166,8 @@ fn apply_region(label: &str) {
 }
 
 /// None = the whole window. The system owns the region after a successful SetWindowRgn.
-/// Redraws only when the region gains area: a full redraw of the software-drawn WebView on every
-/// change (a hover label, a card closing, auto-hide) showed as a flicker of the whole bar.
+/// A full background erase while the magnifier grows can leave a white strip behind
+/// the transparent WebView. Schedule paint only for newly exposed pixels, without erasing.
 unsafe fn set_region(h: HWND, rects: Option<&[Rect]>) -> bool {
     match rects {
         // The whole window: it gains area unless it had no region already.
@@ -1191,39 +1191,63 @@ unsafe fn set_region(h: HWND, rects: Option<&[Rect]>) -> bool {
                     let _ = DeleteObject(HGDIOBJ::from(part));
                 }
             }
-            let redraw = region_gains(h, rgn);
-            if SetWindowRgn(h, Some(rgn), redraw) == 0 {
+            let added = region_added(h, rgn);
+            let ok = SetWindowRgn(h, Some(rgn), added.is_err()) != 0;
+            if !ok {
                 let _ = DeleteObject(HGDIOBJ::from(rgn));
-                false
-            } else {
-                true
             }
+            if let Ok(Some(dirty)) = added {
+                if ok {
+                    let _ = RedrawWindow(Some(h), None, Some(dirty), RDW_INVALIDATE | RDW_NOERASE | RDW_ALLCHILDREN);
+                }
+                let _ = DeleteObject(HGDIOBJ::from(dirty));
+            }
+            ok
         },
     }
 }
 
-/// True when `new` covers some part the window's current region does not (no region = the whole
-/// window, so nothing is gained). A GDI failure counts as gaining, which redraws as before.
-unsafe fn region_gains(h: HWND, new: HRGN) -> bool {
+#[test]
+fn magnification_only_invalidates_the_exposed_band() {
+    use windows::Win32::Graphics::Gdi::PtInRegion;
+    use windows::Win32::UI::WindowsAndMessaging::{CreateWindowExW, DestroyWindow, WS_POPUP};
+    unsafe {
+        let h = CreateWindowExW(Default::default(), w!("STATIC"), None, WS_POPUP, 0, 0, 400, 200, None, None, None, None).unwrap();
+        let bar = Rect { left: 0, top: 140, right: 400, bottom: 200 };
+        let zoom = Rect { left: 40, top: 70, right: 320, bottom: 200 };
+        assert!(set_region(h, Some(&[bar])));
+        let expanded = CreateRectRgn(40, 70, 320, 200);
+        let dirty = region_added(h, expanded).unwrap().unwrap();
+        assert!(PtInRegion(dirty, 150, 100).as_bool());
+        assert!(!PtInRegion(dirty, 150, 150).as_bool());
+        assert!(!PtInRegion(dirty, 20, 100).as_bool());
+        let _ = DeleteObject(HGDIOBJ::from(dirty));
+        assert!(set_region(h, Some(&[bar, zoom])));
+        assert!(region_added(h, expanded).unwrap().is_none());
+        let _ = DeleteObject(HGDIOBJ::from(expanded));
+        assert!(set_region(h, Some(&[bar])));
+        DestroyWindow(h).unwrap();
+    }
+}
+
+/// Reuse the old region as the difference. Caller owns the returned HRGN.
+/// With no previous clip the entire window was visible. Fall back to a normal redraw on error.
+unsafe fn region_added(h: HWND, new: HRGN) -> Result<Option<HRGN>, ()> {
     unsafe {
         let old = CreateRectRgn(0, 0, 0, 0);
         if old.is_invalid() {
-            return true;
+            return Err(());
         }
         if GetWindowRgn(h, old) == RGN_ERROR {
             let _ = DeleteObject(HGDIOBJ::from(old));
-            return false;
+            return Ok(None);
         }
-        let diff = CreateRectRgn(0, 0, 0, 0);
-        let gains = if diff.is_invalid() {
-            true
-        } else {
-            let kind = CombineRgn(Some(diff), Some(new), Some(old), RGN_DIFF);
-            let _ = DeleteObject(HGDIOBJ::from(diff));
-            kind != NULLREGION
-        };
+        let kind = CombineRgn(Some(old), Some(new), Some(old), RGN_DIFF);
+        if kind != NULLREGION && kind != RGN_ERROR {
+            return Ok(Some(old));
+        }
         let _ = DeleteObject(HGDIOBJ::from(old));
-        gains
+        if kind == RGN_ERROR { Err(()) } else { Ok(None) }
     }
 }
 

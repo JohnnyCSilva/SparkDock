@@ -29,6 +29,21 @@ it.each([undefined, "broken-photo"])("shows WhatsApp when the photo is %s and Wi
   expect(reply).toHaveBeenCalledOnce();
 });
 
+it("clears from the time row without hovering, opening the notification or replying", () => {
+  const open = vi.fn(), clear = vi.fn(), reply = vi.fn();
+  notify({
+    kind: "system", source: "WhatsApp", title: "Ana", open, silent: true,
+    actions: [{ label: "Reply", run: reply }, { label: "Clear", run: clear }],
+  });
+  render(<AlertHost />);
+  const close = screen.getByRole("button", { name: "Clear" });
+  expect(screen.getByText("now").nextElementSibling).toBe(close);
+  fireEvent.click(close);
+  expect(clear).toHaveBeenCalledOnce();
+  expect(open).not.toHaveBeenCalled();
+  expect(reply).not.toHaveBeenCalled();
+});
+
 it("uses the Steam badge when Windows has no notification logo", () => {
   const steam = { ...SAMPLE_LIST.items[0], aumid: "", appName: "Steam" };
   expect(notificationLogo(steam, {})).toMatch(/^data:image\/svg/);

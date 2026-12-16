@@ -2516,6 +2516,26 @@ Invoke-Step 'magnification: the hovered app grows above the bar, shows on screen
         for ($k = 0; $k -lt $ys.Count; $k++) { $maxDiff = [Math]::Max($maxDiff, (Get-ColorDistance $on[$k] $off[$k])) }
         $ms2 = Send-Command -Action 'magnifyState'
         Save-Shot 'magnify-off'
+        # Empty space above the first pin must stay transparent while the middle pin
+        # grows. Compare against the same desktop pixels, including during the ramp.
+        $leftPin = @($ms.copies | Where-Object { $_.key -eq $pins[0].id })[0]
+        $sampleX = [int]($leftPin.rect.x + $leftPin.rect.width / 2)
+        $rows = @(12, 24, 36, 48 | ForEach-Object { [int]($barTop - $_ * $ms.scale) })
+        $baseline = @()
+        foreach ($row in $rows) { $baseline += , (Get-ScreenColor $sampleX $row) }
+        $white = 0
+        foreach ($delay in @(60, 170, 400)) {
+            Move-Mouse ([int]$mid.x) ([int]$mid.y)
+            Start-Sleep -Milliseconds $delay
+            for ($k = 0; $k -lt $rows.Count; $k++) {
+                $rgb = Get-ScreenColor $sampleX $rows[$k]
+                if ($rgb[0] -gt 220 -and $rgb[1] -gt 220 -and $rgb[2] -gt 220 -and (Get-ColorDistance $baseline[$k] $rgb) -gt 60) { $white++ }
+            }
+            Move-Mouse $away[0] $away[1]
+            Start-Sleep -Milliseconds 300
+        }
+        $ev += "; unexpected white pixels in the transparent band: $white/12"
+        if ($white -gt 0) { $bad += 'white background above the apps during magnification' }
         $ev += "; pixels above the bar at x $cx differ by up to $maxDiff (pointer on vs away); window under the raised part at $px,$($clickY): $($at.class) (sparkdock $($at.isSparkDock)); click there -> launch attempt $launched (shell.open blocked $opensBefore -> $opensAfter); pointer away: magnified layer $($ms2.layer)"
         if ($expected -lt 8) { $bad += "the expected rise ($expected px) is too small to judge" }
         if ($rise -lt [int]($expected * 0.8)) { $bad += "the icon rises $rise px above the bar, expected about $expected" }

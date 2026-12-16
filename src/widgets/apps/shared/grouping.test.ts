@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AppEntry, Pin, WindowInfo } from "../types";
-import { buildDockApps, clickAction, entryMatches, groupPins, movePin, parseBadge, removePin, withNotificationBadges } from "./grouping";
+import { buildDockApps, clickAction, entryFromWindow, entryMatches, groupPins, movePin, parseBadge, removePin, repairPin, withNotificationBadges } from "./grouping";
+import { relaunchTarget } from "./actions";
 
 const entry = (id: string, extra: Partial<AppEntry> = {}): AppEntry => ({ id, name: id, kind: "app", target: id, icon: id, ...extra });
 const win = (hwnd: number, extra: Partial<WindowInfo> = {}): WindowInfo => ({
@@ -16,6 +17,25 @@ const win = (hwnd: number, extra: Partial<WindowInfo> = {}): WindowInfo => ({
 });
 
 describe("apps grouping", () => {
+  it("uses Steam's executable for open windows, new pins, existing pins and groups", () => {
+    const exe = "c:\\program files (x86)\\steam\\steam.exe";
+    const w = win(7, { aumid: "Valve.Steam.Client", exe, appName: "Steam" });
+    const [running] = buildDockApps([], [w], { showRunning: true });
+    expect(running.icon).toBe(exe);
+    expect(relaunchTarget(running)?.target).toBe(exe);
+    const pin = entryFromWindow(w);
+    expect(pin).toMatchObject({ icon: exe, target: exe, id: "aumid:valve.steam.client" });
+    const old = { ...pin, icon: "aumid:Valve.Steam.Client", target: "shell:AppsFolder\\Valve.Steam.Client" };
+    expect(repairPin(old)).toEqual(pin);
+    expect(repairPin({ kind: "group", id: "games", name: "Games", items: [old] })).toMatchObject({ items: [pin] });
+    expect(buildDockApps([repairPin(old)], [w], { showRunning: true })).toHaveLength(1);
+    expect(clickAction(buildDockApps([repairPin(old)], [], { showRunning: true })[0]).type).toBe("launch");
+    const game = { ...old, kind: "url" as const, target: "steam://rungameid/123" };
+    expect(repairPin(game)).toBe(game);
+    const shortcut = { ...old, target: "C:\\Games\\Steam.lnk", icon: "custom.ico" };
+    expect(repairPin(shortcut)).toBe(shortcut);
+  });
+
   it("matches by app id, else by program", () => {
     const chrome = entry("chrome", { aumid: "Chrome", exe: "c:\\chrome.exe" });
     expect(entryMatches(chrome, win(1, { aumid: "chrome", exe: "c:\\chrome.exe" }))).toBe(true);

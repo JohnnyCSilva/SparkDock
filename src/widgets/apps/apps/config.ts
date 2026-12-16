@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { WidgetConfig } from "../../../core/widget";
 import { useAppearancePrefs, useDockPrefs, useGeneralPrefs } from "../../../settings/keys";
 import type { Pin } from "../types";
+import { repairPin } from "../shared/grouping";
 
 export type IconSize = "small" | "medium" | "large";
 export type AppStyle = "cards" | "icons";
@@ -62,7 +63,8 @@ export function useAppsLook(): AppsLook {
 /** The tile's own config with the app-wide look merged in. */
 export function useAppsView(config: AppsConfig): AppsView {
   const look = useAppsLook();
-  return useMemo(() => ({ ...config, ...look }), [config, look]);
+  const pins = useMemo(() => config.pins?.map(repairPin), [config.pins]);
+  return useMemo(() => ({ ...config, ...look, pins }), [config, look, pins]);
 }
 
 const ICON_SHARE: Record<AppStyle, Record<IconSize, number>> = {
