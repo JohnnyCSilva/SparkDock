@@ -125,12 +125,6 @@ struct HoverArgs {
 
 #[cfg(windows)]
 #[derive(Deserialize)]
-struct StartKeyArgs {
-    enabled: bool,
-}
-
-#[cfg(windows)]
-#[derive(Deserialize)]
 struct HotkeyArgs {
     #[serde(default)]
     hotkeys: Vec<hotkeys::HotkeyDef>,
@@ -196,13 +190,6 @@ pub fn register(reg: &mut Registrar) {
             check_label(&a.label)?;
             multi::close_ready(&a.label);
             Ok::<_, SvcError>(())
-        });
-        reg.add("shell", "start_key", |_app: AppHandle, a: StartKeyArgs| async move {
-            let (tx, rx) = tokio::sync::oneshot::channel();
-            window::on_main(move || {
-                let _ = tx.send(watch::set_start_key(a.enabled));
-            });
-            rx.await.map_err(|_| SvcError::Internal("no reply from the dock window".into()))
         });
         reg.add("shell", "hotkeys_set", |_app: AppHandle, a: HotkeyArgs| async move {
             let (tx, rx) = tokio::sync::oneshot::channel::<Vec<hotkeys::HotkeyResult>>();

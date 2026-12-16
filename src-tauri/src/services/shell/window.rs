@@ -3,12 +3,12 @@
 //! following the pointer between screens.
 //!
 //! Every dock window ("main", plus "dock-..." windows in Displays = All) is the dock strip plus
-//! an overlay area that grows away from the edge for cards and menus. The overlay is sticky: it
-//! grows once and stays while cards are in use, so opening a card never resizes the window (no
-//! flicker). Once nothing has been open for SHRINK_AFTER the window goes back to the strip plus the
-//! room hover panels (tile names, window previews) have needed, which frees the large transparent
-//! surface WebView2 keeps for cards. Hover room is never given back: a window that grows shows its
-//! old frame at its new top for a moment, so the bar would jump up and back on a mere pass. A window
+//! an overlay area that grows away from the edge for cards and menus. A window that grows shows its
+//! old frame at its new top for a moment (the bar jumps up and back, sometimes with a white band),
+//! so every dock starts with CARD_ROOM above the strip and never gives that room back: ordinary
+//! cards and menus open without a resize. Only a taller panel (Settings, the picker) grows it
+//! further; once nothing has been open for SHRINK_AFTER the window goes back to CARD_ROOM (or the
+//! hover room, if larger) and WebView2 returns to its low memory target. A window
 //! region limits drawing and clicks to what the UI reports as visible (the bar, open cards), so
 //! the transparent rest of the window never eats clicks.
 //!
@@ -55,6 +55,12 @@ const SUBCLASS_ID: usize = 0x676c_6e74;
 const SLIVER_PX: i32 = 2;
 /// How long the pointer must be away before an auto-hide dock slides away.
 const HIDE_DELAY: Duration = Duration::from_millis(650);
+/// No sliding away this soon after the dock was used (pointer over it, a card or menu open):
+/// a click in the dock often brings another window to the front a moment later, and hiding in
+/// between made the dock flash away and straight back.
+const AFTER_USE: Duration = Duration::from_millis(1500);
+/// Nor this soon after the front window changed (switching apps passes through other windows).
+const AFTER_FRONT_CHANGE: Duration = Duration::from_millis(1000);
 /// The UI's slide-out animation; the region shrinks to the sliver after it.
 const SLIDE: Duration = Duration::from_millis(230);
 /// A programmatic reveal (hotkey) keeps the dock up at least this long.
@@ -115,6 +121,8 @@ struct Dock {
     page_ready: bool,
     reloaded: bool,
     created: Instant,
+    /// Last time the pointer entered or left it, or a card or menu opened or closed.
+    used_at: Option<Instant>,
 }
 
 impl Dock {
@@ -135,7 +143,7 @@ impl Dock {
             overlay: 0.0,
             popover_open: false,
             toast: false,
-            sticky: 0.0,
+            sticky: CARD_ROOM,
             hover_room: 0.0,
             mem_low: true,
             overlay_empty_since: None,
@@ -155,13 +163,14 @@ impl Dock {
             page_ready: false,
             reloaded: false,
             created: Instant::now(),
+            used_at: None,
         }
     }
 
     fn set_monitor(&mut self, m: &MonitorInfo) {
         if self.monitor_id != m.id {
             self.reserved = None;
-            self.sticky = self.overlay;
+            self.sticky = self.overlay.max(CARD_ROOM);
             self.fullscreen_hwnd = 0;
         }
         self.monitor_id = m.id.clone();
@@ -184,6 +193,8 @@ struct State {
     maximized_monitor: String,
     /// Label of the dock being dragged.
     drag: Option<String>,
+    /// When the front window (maximised or not, desktop, Start) last changed.
+    front_changed: Option<Instant>,
 }
 
 #[derive(Serialize)]
@@ -642,6 +653,9 @@ pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool,
         let was_open = d.popover_open;
         let open = popover.unwrap_or(h > 0.5) && h > 0.5;
         d.popover_open = open;
+        if was_open != open {
+            d.used_at = Some(Instant::now());
+        }
         let toast_changed = d.toast != toast;
         d.toast = toast;
         d.overlay = h;
@@ -664,7 +678,7 @@ pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool,
         if h > d.sticky + 0.5 {
             d.sticky = h;
             grow = true;
-        } else if !d.region_ok && h + 0.5 < d.sticky {
+        } else if !d.region_ok && h + 0.5 < d.sticky && d.sticky > 0.0 {
             // Without a working region the transparent overlay would eat clicks: shrink back.
             d.sticky = h;
             grow = true;
@@ -694,6 +708,14 @@ pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool,
     }
 }
 
+/// CSS px every dock keeps above its strip, so cards and menus open without resizing the window.
+const CARD_ROOM: f64 = 560.0;
+
+/// The room an idle dock goes back to.
+fn idle_room(d: &Dock) -> f64 {
+    d.hover_room.max(CARD_ROOM)
+}
+
 /// How long the overlay must stay empty before the window gives its overlay area back.
 const SHRINK_AFTER: Duration = Duration::from_secs(20);
 
@@ -703,7 +725,7 @@ const SHRINK_AFTER: Duration = Duration::from_secs(20);
 fn schedule_shrink(label: &str) {
     let waiting = {
         let s = state();
-        s.docks.iter().any(|d| d.label == label && (d.sticky > d.hover_room + 0.5 || !d.mem_low) && d.overlay_empty_since.is_some())
+        s.docks.iter().any(|d| d.label == label && (d.sticky > idle_room(d) + 0.5 || !d.mem_low) && d.overlay_empty_since.is_some())
     };
     if !waiting {
         return;
@@ -714,10 +736,10 @@ fn schedule_shrink(label: &str) {
         let shrink = {
             let mut s = state();
             match s.docks.iter_mut().find(|d| d.label == l) {
-                Some(d) if (d.sticky > d.hover_room + 0.5 || !d.mem_low) && d.overlay <= 0.5 && !d.toast && !d.popover_open => {
+                Some(d) if (d.sticky > idle_room(d) + 0.5 || !d.mem_low) && d.overlay <= 0.5 && !d.toast && !d.popover_open => {
                     match d.overlay_empty_since {
                         Some(t) if t.elapsed() >= SHRINK_AFTER => {
-                            d.sticky = d.hover_room;
+                            d.sticky = d.sticky.min(idle_room(d));
                             Some(!std::mem::replace(&mut d.mem_low, true))
                         }
                         _ => None,
@@ -761,7 +783,10 @@ pub fn set_hover(label: &str, inside: bool) {
     {
         let mut s = state();
         match s.docks.iter_mut().find(|d| d.label == label) {
-            Some(d) if d.hover != inside => d.hover = inside,
+            Some(d) if d.hover != inside => {
+                d.hover = inside;
+                d.used_at = Some(Instant::now());
+            }
             _ => return,
         }
     }
@@ -1570,20 +1595,32 @@ pub(super) fn update_visibility(label: &str) {
     let l = label.to_string();
     if desired == Visibility::Autohidden && current == Visibility::Shown {
         tauri::async_runtime::spawn(async move {
-            tokio::time::sleep(HIDE_DELAY).await;
-            let still = {
-                let s = state();
-                match s.docks.iter().find(|d| d.label == l) {
-                    Some(d) => {
-                        d.hide_generation == generation
-                            && d.visibility == Visibility::Shown
-                            && desired_visibility(&inputs_for(&s, d)) == Visibility::Autohidden
+            let mut wait = HIDE_DELAY;
+            loop {
+                tokio::time::sleep(wait).await;
+                // How much longer to wait for things to settle (None = stop: something changed).
+                let more = {
+                    let s = state();
+                    match s.docks.iter().find(|d| d.label == l) {
+                        Some(d)
+                            if d.hide_generation == generation
+                                && d.visibility == Visibility::Shown
+                                && desired_visibility(&inputs_for(&s, d)) == Visibility::Autohidden =>
+                        {
+                            let left = |at: Option<Instant>, need: Duration| at.map(|t| need.saturating_sub(t.elapsed())).unwrap_or_default();
+                            Some(left(d.used_at, AFTER_USE).max(left(s.front_changed, AFTER_FRONT_CHANGE)))
+                        }
+                        _ => None,
                     }
-                    None => false,
+                };
+                match more {
+                    None => return,
+                    Some(rest) if rest > Duration::from_millis(10) => wait = rest,
+                    Some(_) => {
+                        on_main(move || apply_visibility(&l, Visibility::Autohidden));
+                        return;
+                    }
                 }
-            };
-            if still {
-                on_main(move || apply_visibility(&l, Visibility::Autohidden));
             }
         });
     } else {
@@ -1678,6 +1715,9 @@ pub(super) fn set_watch_result(
         s.start_monitor = start_monitor;
         s.desktop_in_front = desktop;
         s.maximized_monitor = maximized_monitor;
+        if global {
+            s.front_changed = Some(Instant::now());
+        }
         let mut out = Vec::new();
         for d in s.docks.iter_mut() {
             let fs = fullscreen.iter().find(|(l, _)| *l == d.label).map(|(_, h)| *h).unwrap_or(0);

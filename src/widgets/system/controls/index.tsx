@@ -1,13 +1,13 @@
 import { radiusScale, useRadius } from "../../../appearance/radius";
 import { Bell, BellRing, Pencil, Plug, Power, SlidersHorizontal, Sun, Moon, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode, type WheelEvent } from "react";
-import { call, useService, useTopic } from "../../../core/backend";
+import { call, useService, useTopicSelect } from "../../../core/backend";
 import { defineWidget, type CardProps, type TileProps } from "../../../core/widget";
 import { ui, useDockUi } from "../../../dock/ui";
 import { clamp, cx, TileFrame } from "../../../ui";
 import { useAudio } from "../../media/shared";
 import { setVolume, useOptimistic, volumeIcon } from "../../media/volume";
-import { SAMPLE_LIST, type NotificationList } from "../notifications/types";
+import { hasNotifications, type NotificationList } from "../notifications/types";
 import { viewOf, type ToggleId } from "./toggles";
 import { Customize } from "./Customize";
 import { useToggles } from "./useToggles";
@@ -205,17 +205,6 @@ function Btn({
   );
 }
 
-function Badge({ ctx, count }: { ctx: Ctx; count: number }) {
-  return (
-    <span
-      className="absolute grid place-items-center rounded-full bg-bad px-[3px] font-semibold text-white tabular-nums ring-2 ring-[var(--g-bar)]"
-      style={{ top: ctx.btn * 0.02, right: ctx.btn * 0.02, minWidth: ctx.badge, height: ctx.badge, fontSize: Math.max(8.5, ctx.badge * 0.62), lineHeight: 1 }}
-    >
-      {count > 99 ? "99+" : count}
-    </span>
-  );
-}
-
 function Dot({ ctx, className }: { ctx: Ctx; className: string }) {
   const d = Math.round(ctx.badge * 0.62);
   return <span className={cx("absolute rounded-full ring-2 ring-[var(--g-bar)]", className)} style={{ top: ctx.btn * 0.1, right: ctx.btn * 0.1, width: d, height: d }} />;
@@ -280,12 +269,12 @@ function TrayButton({ ctx }: { ctx: Ctx }) {
 }
 
 function NotificationsButton({ ctx }: { ctx: Ctx }) {
-  const live = useTopic<NotificationList>("system", "notifications", { enabled: !ctx.isSample });
-  const list = ctx.isSample ? SAMPLE_LIST : live;
-  const count = list?.access === "allowed" ? list.items.length : 0;
+  // Only "is there something?": the button stays still while the list itself changes.
+  const live = useTopicSelect<NotificationList, boolean>("system", "notifications", hasNotifications, { enabled: !ctx.isSample });
+  const any = ctx.isSample || live;
   return (
-    <Btn ctx={ctx} label={count > 0 ? `${count} notification${count === 1 ? "" : "s"}` : "Notifications"} icon={count > 0 ? BellRing : Bell} onClick={(e) => ctx.open("notifications", e)}>
-      {count > 0 && <Badge ctx={ctx} count={count} />}
+    <Btn ctx={ctx} label={any ? "You have notifications" : "Notifications"} icon={any ? BellRing : Bell} onClick={(e) => ctx.open("notifications", e)}>
+      {any && <Dot ctx={ctx} className="bg-bad" />}
     </Btn>
   );
 }

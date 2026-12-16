@@ -58,6 +58,19 @@ interface WindowLite {
   appName: string;
 }
 
+/**
+ * Screenshot tools (Snipping Tool's "copied to clipboard", ShareX, Greenshot...): kept in the
+ * Notifications panel, but they never pop up a toast nor light a badge.
+ */
+export function isQuiet(n: { aumid: string; appName: string }): boolean {
+  return /screensketch|snippingtool|sharex|greenshot|lightshot|snagit/i.test(n.aumid) || /snipping tool|ferramenta de recorte|sharex|greenshot|lightshot|snagit/i.test(n.appName);
+}
+
+/** Some notification that is not a quiet one: the bell shows its red dot. */
+export function hasNotifications(list: NotificationList | undefined): boolean {
+  return list?.access === "allowed" && list.items.some((n) => !isQuiet(n));
+}
+
 /** True for WhatsApp's notifications (they get Reply instead of Open). */
 export function isWhatsApp(n: { aumid: string; appName: string }): boolean {
   return /whatsapp/i.test(n.aumid || n.appName);

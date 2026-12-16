@@ -1,9 +1,9 @@
-import { toggleStart } from "../../../dock/start";
 import { useImperativeHandle, type RefObject, type HTMLAttributes, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { registerHit } from "../../../dock/hitRegion";
 import { setOverlayHeight } from "../../../dock/overlay";
 import { createPortal } from "react-dom";
-import { call, useTopic } from "../../../core/backend";
+import { call, useTopicSelect } from "../../../core/backend";
+import { isQuiet } from "../../system/notifications/types";
 import type { TileProps } from "../../../core/widget";
 import { useBarMetrics } from "../../../dock/fit";
 import { useDock } from "../../../dock/layout";
@@ -25,9 +25,14 @@ import {
 } from "../shared/grouping";
 import { anchorOf, closePopup, openPopup, usePopup, type PopupKind } from "../shared/popups";
 import { SAMPLE_PINS } from "../shared/sample";
-import { useWindows } from "../shared/useWindows";
+import { useWindowsShape } from "../shared/useWindows";
 import { isGroup, type AppEntry, type Pin, type PinGroup } from "../types";
 import { AppMenu } from "./AppMenu";
+
+/** The Start button opens Windows' own Start menu (styled by the SparkDock Complete mod). */
+function openWindowsStart() {
+  void call("apps", "start_menu").catch(console.warn);
+}
 import { AppVisual } from "./AppVisual";
 import { metrics, useAppsView, type AppsConfig, type AppsView, type Metrics } from "./config";
 import { GroupPanel } from "./GroupPanel";
@@ -65,6 +70,19 @@ function HoverLabel({ anchor, text }: { anchor: Anchor; text: string }) {
   );
 }
 
+/** The apps that have (non-quiet) notifications, as a stable JSON string ("" = none). */
+function noteSenders(list: { access: string; items: NotificationRef[] } | undefined): string {
+  if (list?.access !== "allowed") return "";
+  const seen = new Map<string, NotificationRef>();
+  for (const n of list.items) {
+    if (isQuiet(n)) continue;
+    const key = `${n.aumid.toLowerCase()}|${n.appName.toLowerCase()}`;
+    if (!seen.has(key)) seen.set(key, { aumid: n.aumid, appName: n.appName });
+  }
+  if (seen.size === 0) return "";
+  return JSON.stringify([...seen.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v));
+}
+
 export function AppsTile({ instanceId, config: own, setConfig, size, openCard, isSample }: TileProps<AppsConfig>) {
   const config = useAppsView(own);
   // The bar's gap at this window's screen fit (`size` already is).
@@ -72,7 +90,8 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   const edge = useDock((s) => s.edge);
   const { style, iconSize } = config;
   const m = useMemo(() => metrics(size, { style, iconSize }, style === "cards" ? spacing : 0), [size, style, iconSize, spacing]);
-  const windows = useWindows(isSample);
+  // Not every title tick: a terminal's spinner would re-render the whole bar many times a second.
+  const windows = useWindowsShape(isSample);
   const pins: Pin[] = isSample ? SAMPLE_PINS : (config.pins ?? []);
 
   // First run: start from the Windows taskbar's own pins.
@@ -88,8 +107,9 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   const seen = useRef(new Map<string, number>());
   // Notification counts for open apps (the same live list the Notifications widget reads).
   const noteBadges = !isSample && config.notificationBadges !== false;
-  const notes = useTopic<{ access: string; items: NotificationRef[] }>("system", "notifications", { enabled: noteBadges });
-  const noteItems = noteBadges && notes?.access === "allowed" ? notes.items : undefined;
+  // Only which apps have notifications, as one string: new text or photos don't re-render the bar.
+  const noteKey = useTopicSelect("system", "notifications", noteSenders, { enabled: noteBadges });
+  const noteItems = useMemo(() => (noteBadges && noteKey ? (JSON.parse(noteKey) as NotificationRef[]) : undefined), [noteBadges, noteKey]);
   const apps = useMemo(
     () => withNotificationBadges(buildDockApps(pins, windows ?? [], { showRunning: config.showRunning, seen: seen.current }), noteItems ?? []),
     [pins, windows, config.showRunning, noteItems],
@@ -538,7 +558,7 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
         onClick: (e) => {
           e.stopPropagation();
           setLabelFor(null);
-          toggleStart();
+          openWindowsStart();
         },
         onContextMenu: (e) => {
           e.preventDefault();

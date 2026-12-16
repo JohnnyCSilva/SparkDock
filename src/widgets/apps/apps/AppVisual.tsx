@@ -24,19 +24,10 @@ export function StartMark({ size }: { size: number }) {
   );
 }
 
-function Badge({ value, size }: { value: number; size: number }) {
-  const h = Math.max(12, Math.round(size * 0.3));
-  if (value === 0) {
-    return <span className="absolute rounded-full bg-bad ring-2 ring-[var(--g-bar)]" style={{ top: size * 0.08, right: size * 0.08, width: h * 0.6, height: h * 0.6 }} />;
-  }
-  return (
-    <span
-      className="absolute grid place-items-center rounded-full bg-bad px-[3px] font-semibold text-white tabular-nums ring-2 ring-[var(--g-bar)]"
-      style={{ top: size * 0.04, right: size * 0.04, minWidth: h, height: h, fontSize: Math.max(8.5, h * 0.62), lineHeight: 1 }}
-    >
-      {value > 99 ? "99+" : value}
-    </span>
-  );
+/** Unread or notifications: a red dot. The number itself isn't shown (it only adds noise). */
+function Badge({ size }: { size: number }) {
+  const d = Math.max(12, Math.round(size * 0.3)) * 0.6;
+  return <span className="absolute rounded-full bg-bad ring-2 ring-[var(--g-bar)]" style={{ top: size * 0.08, right: size * 0.08, width: d, height: d }} />;
 }
 
 function GroupGrid({ app, icon }: { app: DockApp; icon: number }) {
@@ -108,7 +99,7 @@ export const AppVisual = memo(function AppVisual({
           style={{ bottom: Math.max(2, Math.round(m.height * 0.06)), width: dotW, height: dotH }}
         />
       )}
-      {app && app.badge !== null && <Badge value={app.badge} size={m.height} />}
+      {app && app.badge !== null && <Badge size={m.height} />}
     </div>
   );
 });

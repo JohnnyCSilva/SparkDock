@@ -7,12 +7,15 @@ import { AppIcon } from "../shared/AppIcon";
 import type { DockApp } from "../shared/grouping";
 import { FloatingPanel, usePopup } from "../shared/popups";
 import type { WindowInfo } from "../types";
+import { useWindows } from "../shared/useWindows";
 
 const THUMB_W = 208;
 
 function WindowCard({ w, icon, name }: { w: WindowInfo; icon: string; name: string }) {
   // Refreshes every 2 s while the previews are open (Rust throttles the captures too).
   const shot = useService<string | null>("apps", "preview", { hwnd: w.hwnd, width: THUMB_W * 2 }, { refreshMs: 2000, enabled: !w.minimized });
+  // The bar keeps titles only as they were when its windows last changed shape: show the live one.
+  const title = useWindows(false)?.find((x) => x.hwnd === w.hwnd)?.title ?? w.title;
   return (
     <div
       role="button"
@@ -25,7 +28,7 @@ function WindowCard({ w, icon, name }: { w: WindowInfo; icon: string; name: stri
     >
       <div className="flex items-center gap-1.5 px-0.5">
         <AppIcon source={icon} name={name} size={14} />
-        <div className="min-w-0 flex-1 truncate text-[11.5px] text-fg">{w.title || name}</div>
+        <div className="min-w-0 flex-1 truncate text-[11.5px] text-fg">{title || name}</div>
         <button
           type="button"
           aria-label="Close window"

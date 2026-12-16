@@ -1,7 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { on } from "../core/backend";
-import { useStartKey } from "./start";
 import { CardHost } from "./CardHost";
 import { ContextMenu } from "./ContextMenu";
 import { DockStrip } from "./DockBar";
@@ -14,7 +13,6 @@ import "./dock.css";
 // A failed React.lazy promise stays rejected. Give each new opening a fresh
 // wrapper while import() continues to cache successfully loaded modules.
 const loaders = {
-  start: () => import("../widgets/apps/start/StartMenu"),
   widgets: () => import("../picker/WidgetPicker").then(m => ({ default: m.WidgetPicker })),
   settings: () => import("../settings/SettingsPanel").then(m => ({ default: m.SettingsPanel })),
 };
@@ -109,7 +107,6 @@ function Panels() {
 export function Dock() {
   useShellBridge();
   useHotkeys();
-  useStartKey();
   useKeyboardNav();
   useDismissal();
   useShellEvents();

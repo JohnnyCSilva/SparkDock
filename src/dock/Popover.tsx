@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { clamp, cx } from "../ui/cx";
 import { useStripThickness } from "./fit";
 import { useDock } from "./layout";
-import { refreshHits } from "./hitRegion";
 import { maxPopoverHeight, POPOVER_GAP, useOverlaySize } from "./overlay";
 import type { Anchor } from "./ui";
 
@@ -57,7 +56,6 @@ export function Popover({
   const vw = useViewportWidth();
   // Grows the window and makes the popover clickable (see overlay.ts / hitRegion.ts).
   useOverlaySize(id, ref, offset);
-  useEffect(() => { if (id === "start") refreshHits(); }, [id, radius]);
 
   const w = Math.min(width, vw - MARGIN * 2);
   let left: number;
@@ -72,7 +70,7 @@ export function Popover({
       ref={ref}
       data-sparkdock-panel={id}
       data-sparkdock-instance={instanceId}
-      className={cx("g-panel pointer-events-auto fixed z-30 flex flex-col overflow-hidden text-fg", (id === "menu" || id === "apps-menu") ? "g-menu-in" : id !== "start" && (edge === "bottom" ? "g-pop-up" : "g-pop-down"), className)}
+      className={cx("g-panel pointer-events-auto fixed z-30 flex flex-col overflow-hidden text-fg", (id === "menu" || id === "apps-menu") ? "g-menu-in" : (edge === "bottom" ? "g-pop-up" : "g-pop-down"), className)}
       style={{ left, borderRadius: radius, ["--g-radius-scale" as string]: radiusScale, width: w, maxHeight: maxH, [edge === "bottom" ? "bottom" : "top"]: thickness + POPOVER_GAP + offset }}
     >
       {children}

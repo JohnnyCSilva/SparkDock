@@ -1,4 +1,5 @@
-import { memo, useMemo, type CSSProperties } from "react";
+import { memo, Profiler, useMemo, type CSSProperties } from "react";
+import { onTileRender } from "./renderStats";
 import type { WidgetConfig, WidgetDef } from "../core/widget";
 import { VisibleProvider } from "../core/useVisible";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
@@ -35,7 +36,13 @@ export const TileHost = memo(function TileHost({
       <TileSizeContext.Provider value={height}>
       <ErrorBoundary name={def.id}>
         <div className={fitContent ? "h-full w-max" : "h-full w-full"} style={{ "--tile-h": `${height}px` } as CSSProperties}>
-          <Tile instanceId={instanceId} config={merged} setConfig={setConfig} size={height} openCard={openCard} isSample={isSample} />
+          {import.meta.env.DEV ? (
+            <Profiler id={def.id} onRender={onTileRender}>
+              <Tile instanceId={instanceId} config={merged} setConfig={setConfig} size={height} openCard={openCard} isSample={isSample} />
+            </Profiler>
+          ) : (
+            <Tile instanceId={instanceId} config={merged} setConfig={setConfig} size={height} openCard={openCard} isSample={isSample} />
+          )}
         </div>
       </ErrorBoundary>
       </TileSizeContext.Provider>

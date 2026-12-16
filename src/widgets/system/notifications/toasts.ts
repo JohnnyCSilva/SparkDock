@@ -9,7 +9,7 @@ import { listenBluetooth } from "./bluetooth";
 import { listenCharging } from "./charging";
 import { getStored, setStored, subscribeKey } from "../../../core/store";
 import { dismissKey, notify, updateAlertImage } from "../../../alerts";
-import { isWhatsApp, notificationLogo, openNotification, type NotificationItem, type NotificationList } from "./types";
+import { isQuiet, isWhatsApp, notificationLogo, openNotification, type NotificationItem, type NotificationList } from "./types";
 
 export const TOASTS_KEY = "system.notificationToasts";
 
@@ -85,7 +85,7 @@ function watchForeground(latest: () => NotificationItem[]): { update: () => void
       return;
     }
     if (!w) return;
-    const mine = latest().filter((n) => sameApp(n, w));
+    const mine = latest().filter((n) => sameApp(n, w) && !isQuiet(n));
     if (mine.length === 0) return;
     for (const n of mine) dismissKey(`notification:${n.id}`);
     timer = setTimeout(() => {
@@ -147,7 +147,7 @@ function listen(): () => void {
     seen = ids;
     const newest = Math.max(0, ...list.items.map((n) => n.at));
     if (newest > getStored<number>(LAST_AT_KEY, 0)) setStored(LAST_AT_KEY, newest);
-    for (const n of fresh.slice(0, MAX_PER_BATCH).reverse()) {
+    for (const n of fresh.filter((n) => !isQuiet(n)).slice(0, MAX_PER_BATCH).reverse()) {
       notify({
         kind: "system",
         source: n.appName,

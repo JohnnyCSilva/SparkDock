@@ -191,6 +191,25 @@ export function useTopic<T>(service: string, topic: string, opts: { enabled?: bo
   return value;
 }
 
+/**
+ * Like useTopic, but re-renders only when `select(payload)` changes (compared with Object.is):
+ * a tile that needs one flag from a big snapshot stays still while the rest of it changes.
+ * `select` must be a stable function (module level or memoised).
+ */
+export function useTopicSelect<T, S>(service: string, topic: string, select: (payload: T | undefined) => S, opts: { enabled?: boolean } = {}): S {
+  const visible = useIsVisible();
+  const enabled = (opts.enabled ?? true) && visible;
+  const [value, setValue] = useState<S>(() => select(peekTopic<T>(service, topic)));
+  useEffect(() => {
+    if (!enabled) return;
+    return on<T>(service, topic, (p) => {
+      const next = select(p);
+      setValue((prev) => (Object.is(prev, next) ? prev : next));
+    });
+  }, [service, topic, enabled, select]);
+  return value;
+}
+
 export interface ServiceState<T> {
   data: T | undefined;
   error: BackendError | undefined;

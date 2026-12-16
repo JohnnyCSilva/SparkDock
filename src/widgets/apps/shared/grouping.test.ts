@@ -62,7 +62,7 @@ describe("apps grouping", () => {
     expect(parseBadge("Notes (draft)")).toBe(null);
   });
 
-  it("counts notifications on open apps only", () => {
+  it("marks open apps with notifications (a dot, no number)", () => {
     const pins: Pin[] = [entry("wa", { aumid: "WhatsApp!App" }), entry("mail", { aumid: "Outlook!App" })];
     const wins = [win(1, { aumid: "whatsapp!app", title: "(1) WhatsApp" }), win(2, { exe: "spotify.exe", appName: "Spotify" })];
     const apps = buildDockApps(pins, wins, { showRunning: true });
@@ -73,10 +73,11 @@ describe("apps grouping", () => {
       { aumid: "", appName: "Spotify" },
     ];
     const out = withNotificationBadges(apps, notes);
-    expect(out.find((a) => a.key === "wa")?.badge).toBe(2);
+    // The title badge (1) is kept: it is drawn as the same dot.
+    expect(out.find((a) => a.key === "wa")?.badge).toBe(1);
     // Outlook has notifications but no window open: no badge.
     expect(out.find((a) => a.key === "mail")?.badge).toBe(null);
-    expect(out.find((a) => a.name === "Spotify")?.badge).toBe(1);
+    expect(out.find((a) => a.name === "Spotify")?.badge).toBe(0);
     expect(withNotificationBadges(apps, [])).toBe(apps);
   });
 

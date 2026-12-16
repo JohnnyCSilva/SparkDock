@@ -32,6 +32,26 @@ mod wnd;
 
 use crate::registry::Registrar;
 
+/// An app's icon as a PNG data URL, for other services (notification logos): its Start entry by
+/// AppUserModelID, else the program of one of its open windows (matched on the id, then the name).
+#[cfg(windows)]
+pub(crate) fn app_icon(aumid: &str, app_name: &str, size: u32) -> Option<String> {
+    if !aumid.is_empty() {
+        if let Ok(Some(url)) = icons::icon(&format!("aumid:{aumid}"), size) {
+            return Some(url);
+        }
+    }
+    let id = aumid.to_lowercase();
+    let name = app_name.to_lowercase();
+    let windows = wnd::list_windows();
+    let window = windows
+        .iter()
+        .find(|w| !id.is_empty() && w.aumid.as_deref().map(str::to_lowercase).as_deref() == Some(id.as_str()))
+        .or_else(|| windows.iter().find(|w| !name.is_empty() && w.app_name.to_lowercase() == name))?;
+    let exe = window.exe.as_deref()?;
+    icons::icon(exe, size).ok().flatten()
+}
+
 #[cfg(not(windows))]
 pub fn register(_reg: &mut Registrar) {}
 

@@ -66,8 +66,10 @@ const MAX_ITEMS: u32 = 200;
 const ICON_PX: f32 = 32.0;
 const MAX_ICON_BYTES: u64 = 256 * 1024;
 
-/// App key -> logo data URL (None = Windows had no logo). Logos don't change while we run.
-static ICONS: Mutex<Option<HashMap<String, Option<String>>>> = Mutex::new(None);
+/// App key -> (logo data URL, when it was looked up). Logos don't change while we run; a miss is
+/// tried again after ICON_RETRY (the app's window may open later and give its icon).
+static ICONS: Mutex<Option<HashMap<String, (Option<String>, std::time::Instant)>>> = Mutex::new(None);
+const ICON_RETRY: std::time::Duration = std::time::Duration::from_secs(60);
 
 fn with_access(access: &str, message: &str) -> NotificationList {
     NotificationList { access: access.to_string(), message: Some(message.to_string()), ..Default::default() }
@@ -159,20 +161,24 @@ fn logo(n: &UserNotification) -> Option<String> {
     Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(&buf)))
 }
 
-fn icon_for(key: &str, n: &UserNotification) -> Option<String> {
+/// The sender's logo: the one Windows keeps for the notification (packaged apps), else the app's
+/// own icon (unpackaged apps such as Claude, Codex or Grok give Windows no logo).
+fn icon_for(key: &str, n: &UserNotification, item: &NotificationItem) -> Option<String> {
     {
         let g = ICONS.lock().unwrap_or_else(|p| p.into_inner());
-        if let Some(found) = g.as_ref().and_then(|m| m.get(key)) {
-            return found.clone();
+        if let Some((found, at)) = g.as_ref().and_then(|m| m.get(key)) {
+            if found.is_some() || at.elapsed() < ICON_RETRY {
+                return found.clone();
+            }
         }
     }
-    let url = logo(n);
+    let url = logo(n).or_else(|| crate::services::apps::app_icon(&item.aumid, &item.app_name, ICON_PX as u32));
     let mut g = ICONS.lock().unwrap_or_else(|p| p.into_inner());
     let map = g.get_or_insert_with(HashMap::new);
     if map.len() > 300 {
         map.clear();
     }
-    map.insert(key.to_string(), url.clone());
+    map.insert(key.to_string(), (url.clone(), std::time::Instant::now()));
     url
 }
 
@@ -232,7 +238,7 @@ pub fn list() -> SvcResult<NotificationList> {
         }
         let key = app_key(&item.aumid, &item.app_name);
         if !icons.contains_key(&key) {
-            if let Some(url) = icon_for(&key, n) {
+            if let Some(url) = icon_for(&key, n, &item) {
                 icons.insert(key, url);
             }
         }

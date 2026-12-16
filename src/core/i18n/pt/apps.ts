@@ -4,8 +4,6 @@ export const APPS: Record<string, string> = {
   "Turn off to use Windows Start.": "Desative para usar o menu Iniciar do Windows.",
   "Menu size": "Tamanho do menu",
   "Show app names": "Mostrar nomes das aplicações",
-  "Open with the Windows key": "Abrir com a tecla Windows",
-  "Windows shortcuts stay available.": "Os atalhos do Windows continuam disponíveis.",
   "Corner radius": "Raio dos cantos",
   "Restore default corners": "Repor arredondamento predefinido",
   "Your account": "A sua conta",

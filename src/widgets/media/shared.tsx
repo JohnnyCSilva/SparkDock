@@ -191,12 +191,13 @@ export function AppGlyph({ icon, appId, appName, size, mono }: { icon?: string |
 }
 
 /** Cover art, or the app's glyph on a soft square when the track has none. */
-export function Cover({ np, size, radius, className }: { np: NowPlaying | undefined; size: number; radius?: number; className?: string }) {
+/** `radiusCss` overrides `radius` with a CSS length (e.g. one concentric with the tile's corner). */
+export function Cover({ np, size, radius, radiusCss, className }: { np: NowPlaying | undefined; size: number; radius?: number; radiusCss?: string; className?: string }) {
   const [failed, setFailed] = useState<string | null>(null);
   const r = radius ?? Math.round(size * 0.18);
   const cover = np?.cover && np.cover !== failed ? np.cover : null;
   return (
-    <div className={cx("relative grid shrink-0 place-items-center overflow-hidden bg-input", className)} style={{ width: size, height: size, borderRadius: `calc(${r}px * var(--g-radius-scale))` }}>
+    <div className={cx("relative grid shrink-0 place-items-center overflow-hidden bg-input", className)} style={{ width: size, height: size, borderRadius: radiusCss ?? `calc(${r}px * var(--g-radius-scale))` }}>
       {cover ? (
         <img src={cover} alt="" className="h-full w-full object-cover" draggable={false} onError={() => setFailed(cover)} />
       ) : (

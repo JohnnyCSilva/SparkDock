@@ -141,7 +141,8 @@ export interface NotificationRef {
 }
 
 /**
- * Raises the badge of every open app to its number of notifications. An app matches on its
+ * Gives every open app with notifications a badge (a red dot: no number).
+ * An app matches on its
  * windows' app id, else (when the notification has none) on the app name. Closed apps keep
  * their badge as it was.
  */
@@ -156,9 +157,9 @@ export function withNotificationBadges(apps: DockApp[], notes: NotificationRef[]
       if (w.appName) names.add(w.appName.toLowerCase());
     }
     if (app.pin?.aumid) ids.add(app.pin.aumid.toLowerCase());
-    const count = notes.filter((n) => (n.aumid ? ids.has(n.aumid.toLowerCase()) : false) || names.has(n.appName.toLowerCase())).length;
-    if (count === 0) return app;
-    return { ...app, badge: Math.max(app.badge ?? 0, count) };
+    const any = notes.some((n) => (n.aumid ? ids.has(n.aumid.toLowerCase()) : false) || names.has(n.appName.toLowerCase()));
+    if (!any) return app;
+    return { ...app, badge: app.badge ?? 0 };
   });
 }
 

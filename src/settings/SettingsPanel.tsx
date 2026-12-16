@@ -4,14 +4,13 @@
  */
 import type { ComponentType } from "react";
 import type { LucideIcon } from "lucide-react";
-import { LayoutGrid, Bell, Disc3, Grid2X2, Info, PanelBottom, Palette, Settings2, X } from "lucide-react";
+import { Bell, Disc3, Grid2X2, Info, PanelBottom, Palette, Settings2, X } from "lucide-react";
 import iconUrl from "../../assets/icon.svg";
 import { useService } from "../core/backend";
 import { Popover } from "../dock/Popover";
 import { useDockUi } from "../dock/ui";
 import { IconButton } from "../ui/controls";
 import { cx } from "../ui/cx";
-import { StartPage } from "./pages/StartPage";
 import { AppsPage } from "./pages/AppsPage";
 import { MediaPage } from "./pages/MediaPage";
 import { NotificationsPage } from "./pages/NotificationsPage";
@@ -33,7 +32,6 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
   { id: "general", label: "General", icon: Settings2, colour: "linear-gradient(180deg,#9a9aa2,#6e6e76)", Page: GeneralPage },
   { id: "dock", label: "Dock", icon: PanelBottom, colour: "linear-gradient(180deg,#3d9bff,#0a6cff)", Page: DockPage },
   { id: "appearance", label: "Appearance", icon: Palette, colour: "linear-gradient(180deg,#c56bff,#8a3ffc)", Page: AppearancePage },
-  { id: "start", label: "Start menu", icon: LayoutGrid, colour: "linear-gradient(180deg,#52b7ff,#236be0)", Page: StartPage },
   { id: "apps", label: "Apps", icon: Grid2X2, colour: "linear-gradient(180deg,#42ceaa,#0b9877)", Page: AppsPage },
   { id: "media", label: "Media", icon: Disc3, colour: "linear-gradient(180deg,#ff7295,#dc2356)", Page: MediaPage },
   { id: "notifications", label: "Notifications", icon: Bell, colour: "linear-gradient(180deg,#ff7162,#e43329)", Page: NotificationsPage },

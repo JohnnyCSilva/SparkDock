@@ -8,13 +8,13 @@ import { activate } from "../shared/actions";
 import { buildDockApps } from "../shared/grouping";
 import { anchorOf, closePopup, openPopup, usePopup } from "../shared/popups";
 import { SAMPLE_DOWNLOADS } from "../shared/sample";
-import { useWindows } from "../shared/useWindows";
+import { useWindowsShape } from "../shared/useWindows";
 import type { ShortcutConfig } from "./index";
 
 export function ShortcutTile({ instanceId, config, size, openCard, isSample }: TileProps<ShortcutConfig>) {
   const entry = isSample ? SAMPLE_DOWNLOADS : config.entry;
   const root = useRef<HTMLDivElement>(null);
-  const windows = useWindows(isSample, !!entry && entry.kind !== "file");
+  const windows = useWindowsShape(isSample, !!entry && entry.kind !== "file");
   const app = useMemo(() => (entry ? buildDockApps([entry], windows ?? [], { showRunning: false })[0] : undefined), [entry, windows]);
   const popup = usePopup((s) => (s.open?.owner === instanceId ? s.open : null));
   if (!entry || !app) {

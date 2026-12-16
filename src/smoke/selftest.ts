@@ -119,7 +119,6 @@ export const DENY: Record<string, string> = {
   "secrets.set": "Credential Manager write",
   "shell.begin_drag": "moves the dock with the mouse",
   "shell.close_ready": "tells Rust a closing dock window may go",
-  "shell.start_key": "changes Windows key handling",
   "shell.hotkeys_set": "registers global hotkeys (the dock does this itself)",
   "shell.open": "launches a program / URL",
   "shell.reveal": "changes auto-hide state",

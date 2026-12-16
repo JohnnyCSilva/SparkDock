@@ -100,9 +100,7 @@ export function useOverlaySize(id: string, ref: RefObject<HTMLElement | null>, o
     ro?.observe(el);
     // 36 px: panel shadows (--g-card-shadow) reach at most 26 px sideways and 36 px below, so the
     // window region never cuts one off (a cut shadow shows as a grey box over a bright window).
-    // Start has no outside shadow. Its frame stays fixed while only its
-    // contents animate, so the first native clip is also the final one.
-    const unhit = registerHit(`overlay:${id}`, el, { pad: id === "start" ? 0 : 36 });
+    const unhit = registerHit(`overlay:${id}`, el, { pad: 36 });
     return () => {
       ro?.disconnect();
       unhit();
