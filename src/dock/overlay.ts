@@ -49,12 +49,15 @@ function send(state: OverlayState) {
 
 useOverlay.subscribe((s) => {
   const ids = Object.keys(s.heights);
+  // Reuse a small context menu's room like a hover preview, but always
+  // release tall menus with the rest of the panel area when idle.
+  const retained = ids.filter(id => HOVER_IDS.has(id) || (MENU_IDS.has(id) && s.heights[id] <= 256));
   const want: OverlayState = {
     lightweight: ids.every(id => MENU_IDS.has(id) || HOVER_IDS.has(id) || TOAST_IDS.has(id)),
     height: Math.max(0, ...Object.values(s.heights)),
     popover: ids.some((id) => !TOAST_IDS.has(id)),
     toast: ids.some((id) => TOAST_IDS.has(id)),
-    hover: Math.max(0, ...ids.filter((id) => HOVER_IDS.has(id)).map((id) => s.heights[id])),
+    hover: Math.max(0, ...retained.map(id => s.heights[id])),
   };
   // A popover opened or closed: a text field that went away with it gives the keyboard back.
   scheduleFocusCheck();

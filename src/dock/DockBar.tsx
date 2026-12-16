@@ -1,4 +1,5 @@
 import {
+  memo,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -72,11 +73,14 @@ export function DockStrip() {
   }, []);
 
   // While auto-hidden only the edge under the bar brings it back (Rust clips the window the same way).
-  const [sliverSpan, setSliverSpan] = useState<{ left: number; width: number } | null>(null);
+  const sliver = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (visibility !== "autohidden") return;
     const r = barRef.current?.getBoundingClientRect();
-    setSliverSpan(r && r.width > 0 ? { left: r.left, width: r.width } : null);
+    if (sliver.current && r && r.width > 0) {
+      sliver.current.style.left = r.left + "px";
+      sliver.current.style.width = r.width + "px";
+    }
   }, [visibility]);
 
   const vars = {
@@ -145,8 +149,8 @@ export function DockStrip() {
         // The edge sliver under the bar: touching it brings the dock back (in Windows the window
         // region is just this line while hidden). The rest of the edge does nothing.
         <div
-          className={cx("pointer-events-auto absolute h-[4px]", sliverSpan ? "" : "inset-x-0", edge === "bottom" ? "bottom-0" : "top-0")}
-          style={sliverSpan ? { left: sliverSpan.left, width: sliverSpan.width } : undefined}
+          ref={sliver}
+          className={cx("pointer-events-auto absolute inset-x-0 h-[4px]", edge === "bottom" ? "bottom-0" : "top-0")}
           onPointerEnter={() => reportHover(true)}
         />
       )}
@@ -233,7 +237,9 @@ interface Settle {
   phase: 0 | 1;
 }
 
-function DockTiles({ height, spacing, scroller, align }: { height: number; spacing: number; scroller: RefObject<HTMLDivElement | null>; align: DockAlign }) {
+const DockTiles = memo(DockTileList);
+
+function DockTileList({ height, spacing, scroller, align }: { height: number; spacing: number; scroller: RefObject<HTMLDivElement | null>; align: DockAlign }) {
   const instances = useDock((s) => s.instances);
   const edge = useDock((s) => s.edge);
   const editMode = useDockUi((s) => s.panel === "widgets");

@@ -392,113 +392,146 @@ pub fn set_start_key(enabled: bool) -> bool {
 
 #[derive(Clone, Copy, Default)]
 struct WinTap {
-    down: u8,
-    single: bool,
+    held: Option<u32>,
+    // After forwarding a shortcut, let Windows handle repeats and the real release.
+    forwarded: Option<u32>,
+}
+
+#[derive(Debug, PartialEq)]
+enum WinAction {
+    Pass,
+    Hold,
+    Toggle,
+    Shortcut(u32),
 }
 
 thread_local! {
-    static TAP: std::cell::Cell<WinTap> = const { std::cell::Cell::new(WinTap { down: 0, single: false }) };
+    static TAP: std::cell::Cell<WinTap> = const { std::cell::Cell::new(WinTap { held: None, forwarded: None }) };
 }
 
 impl WinTap {
-    // Track physical edges ourselves. The injected Win-up from the previous tap
-    // can still be queued when the next physical down reaches the hook.
-    fn event(&mut self, key: u32, up: bool, modified: bool) -> bool {
-        let bit = match key {
-            0x5B => 1,
-            0x5C => 2,
-            _ => {
-                self.single = false;
-                return false;
+    fn event(&mut self, key: u32, up: bool, modified: bool) -> WinAction {
+        use WinAction::*;
+        if let Some(win) = self.forwarded {
+            if key == win && up {
+                self.forwarded = None;
             }
-        };
-        if up {
-            let toggle = self.down == bit && self.single && !modified;
-            self.down &= !bit;
-            self.single = false;
-            return toggle;
+            return Pass;
         }
-        if self.down & bit == 0 {
-            self.single = self.down == 0 && !modified;
-            self.down |= bit;
+        if let Some(win) = self.held {
+            if key == win {
+                if !up {
+                    return Hold;
+                }
+                self.held = None;
+                return Toggle;
+            }
+            if up {
+                return Pass;
+            }
+            self.held = None;
+            self.forwarded = Some(win);
+            return Shortcut(win);
         }
-        false
+        if !up && matches!(key, 0x5B | 0x5C) {
+            if modified {
+                self.forwarded = Some(key);
+            } else {
+                self.held = Some(key);
+                return Hold;
+            }
+        }
+        Pass
     }
 }
 
 fn start_key(info: &KBDLLHOOKSTRUCT) -> bool {
     use windows::Win32::UI::Input::KeyboardAndMouse::{
         GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT,
-        KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, VIRTUAL_KEY,
+        KEYEVENTF_EXTENDEDKEY, VIRTUAL_KEY,
     };
-    use windows::Win32::UI::WindowsAndMessaging::{LLKHF_INJECTED, LLKHF_UP};
+    use windows::Win32::UI::WindowsAndMessaging::{LLKHF_EXTENDED, LLKHF_INJECTED, LLKHF_UP};
     if info.flags.contains(LLKHF_INJECTED) {
         return false;
     }
     let key = info.vkCode;
     let up = info.flags.contains(LLKHF_UP);
-    let held = |vk| unsafe { GetAsyncKeyState(vk) < 0 };
-    let modified = matches!(key, 0x5B | 0x5C) && [0x10, 0x11, 0x12].into_iter().any(held);
-    let tap = TAP.with(|cell| {
+    let modified = !up && matches!(key, 0x5B | 0x5C)
+        && [0x10, 0x11, 0x12].into_iter().any(|vk| unsafe { GetAsyncKeyState(vk) < 0 });
+    let action = TAP.with(|cell| {
         let mut state = cell.get();
-        let fire = state.event(key, up, modified);
+        let action = state.event(key, up, modified);
         cell.set(state);
-        fire
+        action
     });
-    if !tap {
-        return false;
-    }
-    // Win-down and all chords pass through. On a lone release, mask Explorer's
-    // menu with an unassigned virtual key and release Win in the same batch.
-    let input = |vk, flags| INPUT {
-        r#type: INPUT_KEYBOARD,
-        Anonymous: INPUT_0 {
-            ki: KEYBDINPUT { wVk: VIRTUAL_KEY(vk), dwFlags: flags, ..Default::default() },
-        },
-    };
-    let batch = [
-        input(0xE8, Default::default()),
-        input(0xE8, KEYEVENTF_KEYUP),
-        input(key as u16, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP),
-    ];
-    if unsafe { SendInput(&batch, std::mem::size_of::<INPUT>() as i32) } != 3 {
-        return false;
-    }
-    tauri::async_runtime::spawn(async {
-        let label = window::label_at_cursor();
-        window::reveal(&label);
-        window::emit("start", label);
-    });
-    true
-}
-
-#[test]
-fn consecutive_win_taps_toggle_once_per_physical_release() {
-    let mut tap = WinTap::default();
-    for key in [0x5B, 0x5C] {
-        for _ in 0..2 {
-            assert!(!tap.event(key, false, false));
-            assert!(!tap.event(key, false, false)); // auto-repeat
-            assert!(tap.event(key, true, false));
-            assert!(!tap.event(key, true, false));
+    match action {
+        WinAction::Pass => false,
+        WinAction::Hold => true,
+        WinAction::Toggle => {
+            // Neither half of a lone Win press reaches Explorer, even during focus changes.
+            tauri::async_runtime::spawn(async {
+                let label = window::label_at_cursor();
+                window::reveal(&label);
+                window::emit("start", label);
+            });
+            true
+        }
+        WinAction::Shortcut(win) => {
+            // Send the two downs in order. All subsequent events, including both
+            // releases, are physical. Injected events bypass this hook above.
+            let input = |vk, scan, extended| INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 {
+                    ki: KEYBDINPUT {
+                        wVk: VIRTUAL_KEY(vk),
+                        wScan: scan,
+                        dwFlags: if extended { KEYEVENTF_EXTENDEDKEY } else { Default::default() },
+                        ..Default::default()
+                    },
+                },
+            };
+            let batch = [
+                input(win as u16, win as u16, true),
+                input(key as u16, info.scanCode as u16, info.flags.contains(LLKHF_EXTENDED)),
+            ];
+            let sent = unsafe { SendInput(&batch, std::mem::size_of::<INPUT>() as i32) };
+            if sent != 2 {
+                tracing::warn!("Could not forward Windows shortcut");
+            }
+            sent == 2
         }
     }
 }
 
 #[test]
-fn shortcuts_never_rearm_on_repeat() {
+fn consecutive_win_taps_do_not_reach_explorer() {
+    use WinAction::*;
     let mut tap = WinTap::default();
-    for other in [0x45, 0x44, 0x5C] {
-        assert!(!tap.event(0x5B, false, false));
-        assert!(!tap.event(other, false, false));
-        assert!(!tap.event(other, true, false));
-        assert!(!tap.event(0x5B, false, false));
-        assert!(!tap.event(0x5B, true, false));
+    for win in [0x5B, 0x5C] {
+        for _ in 0..2 {
+            assert_eq!(tap.event(win, false, false), Hold);
+            assert_eq!(tap.event(win, false, false), Hold);
+            assert_eq!(tap.event(win, true, false), Toggle);
+        }
     }
-    assert!(!tap.event(0x5B, false, true));
-    assert!(!tap.event(0x5B, true, false));
-    assert!(!tap.event(0x5B, false, false));
-    assert!(tap.event(0x5B, true, false));
+}
+
+#[test]
+fn win_shortcuts_forward_once_and_never_toggle_on_release() {
+    use WinAction::*;
+    let mut tap = WinTap::default();
+    for key in [0x45, 0x44, 0x10, 0x25, 0x5C] {
+        assert_eq!(tap.event(0x5B, false, false), Hold);
+        assert_eq!(tap.event(key, false, false), Shortcut(0x5B));
+        assert_eq!(tap.event(key, false, false), Pass);
+        assert_eq!(tap.event(key, true, false), Pass);
+        assert_eq!(tap.event(0x5B, false, false), Pass);
+        assert_eq!(tap.event(0x5B, true, false), Pass);
+    }
+    assert_eq!(tap.event(0x5B, false, true), Pass);
+    assert_eq!(tap.event(0x5B, true, false), Pass);
+    assert_eq!(tap.event(0x5B, false, false), Hold);
+    assert_eq!(tap.event(0x5B, true, false), Toggle);
 }
 
 unsafe extern "system" fn key_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
