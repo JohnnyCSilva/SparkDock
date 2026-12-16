@@ -356,7 +356,7 @@ fn schedule_relayout() {
 
 /// After sleep/resume (or anything that may have made the shell forget us): register every
 /// app bar from scratch, hide the taskbar again and place every dock.
-fn schedule_rebuild(reason: &'static str, forget_only: bool) {
+fn schedule_rebuild(reason: &'static str) {
     if REBUILD_PENDING.swap(true, Ordering::SeqCst) {
         return;
     }
@@ -378,10 +378,10 @@ fn schedule_rebuild(reason: &'static str, forget_only: bool) {
                 }
                 out
             };
-            if !forget_only {
-                for raw in bars {
-                    unsafe { appbar::unregister(hwnd_of(raw)) };
-                }
+            // TaskbarCreated also comes from our tray host when it requests icons.
+            // Explorer may still own the reservation and rejects a duplicate ABM_NEW.
+            for raw in bars {
+                unsafe { appbar::unregister(hwnd_of(raw)) };
             }
             apply_all();
             multi::schedule_reconcile();
@@ -1895,8 +1895,7 @@ unsafe extern "system" fn subclass_proc(
     }
     let created = TASKBAR_CREATED_MSG.load(Ordering::Relaxed);
     if created != 0 && msg == created {
-        // Explorer restarted: our app bar registrations and the hidden taskbar are gone.
-        schedule_rebuild("explorer-restart", true);
+        schedule_rebuild("taskbar-created");
         return unsafe { DefSubclassProc(hwnd, msg, wparam, lparam) };
     }
     match msg {
@@ -1936,7 +1935,7 @@ unsafe extern "system" fn subclass_proc(
         WM_POWERBROADCAST => {
             let event = wparam.0 as u32;
             if event == PBT_APMRESUMEAUTOMATIC || event == PBT_APMRESUMESUSPEND {
-                schedule_rebuild("resume", false);
+                schedule_rebuild("resume");
             }
         }
         WM_HOTKEY => {

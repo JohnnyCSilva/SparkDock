@@ -2406,7 +2406,7 @@ Invoke-Step 'displays all on one screen; the watchdog shows a hidden dock again 
         $mark = Get-LogMark 'dock watchdog'
         $wasVisible = [SparkDockSmoke.Win]::Visible($h)
         [void][SparkDockSmoke.Guard]::Hide($h)
-        Start-Sleep -Milliseconds 150
+        # Sample immediately after the synchronous call, before the watchdog can repair it.
         $hiddenNow = -not [SparkDockSmoke.Win]::Visible($h)
         $clock = [System.Diagnostics.Stopwatch]::StartNew()
         $back = $false
@@ -2425,7 +2425,6 @@ Invoke-Step 'displays all on one screen; the watchdog shows a hidden dock again 
 
         $mark = Get-LogMark 'dock watchdog'
         [void][SparkDockSmoke.Guard]::DropTopmost($h)
-        Start-Sleep -Milliseconds 150
         $dropped = -not [SparkDockSmoke.Guard]::IsTopmost($h)
         $clock = [System.Diagnostics.Stopwatch]::StartNew()
         $top = $false
