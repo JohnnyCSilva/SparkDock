@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.19
+
+- Fixed a white strip behind magnified dock icons.
+- Fixed missing Steam icons and pinned shortcuts that failed to open Steam.
+- Moved the notification close button beside the timestamp.
+
 ## 0.1.18
 
 - Open Command Center from its own widget or add its icon to Controls.
