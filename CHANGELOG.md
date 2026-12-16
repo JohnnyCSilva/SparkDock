@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.18
+
+- Open Command Center from its own widget or add its icon to Controls.
+- Right-click widgets to edit them. Reorder controls and choose icon shapes and active indicators.
+- Resize Clock and Day and Time with a live preview. Choose Normal, Compact, Bar or Mini in the Now Playing editor.
+- Simplified the widget catalog and removed automations. WhatsApp notifications still show contact photos when available.
+- Improved sound panel buttons, reduced background updates and fixed screen space reservation when moving or hiding the dock.
+
 ## 0.1.17
 
 - Dock settings now have separate Media and Notifications tabs and updated glass styles.
