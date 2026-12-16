@@ -111,7 +111,9 @@ namespace SparkDockSmoke {
         [DllImport("user32.dll")] static extern bool SetCursorPos(int x, int y);
         [DllImport("user32.dll")] static extern bool GetCursorPos(out POINT p);
         [DllImport("user32.dll")] static extern void mouse_event(uint flags, int dx, int dy, uint data, UIntPtr extra);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowW(string cls, string title);
+        [DllImport("user32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+        static extern IntPtr FindWindowExW(IntPtr parent, IntPtr after, string cls, string title);
+        [DllImport("user32.dll")] static extern IntPtr GetShellWindow();
         [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] static extern IntPtr WindowFromPoint(POINT p);
         [DllImport("user32.dll")] static extern IntPtr GetAncestor(IntPtr h, uint flags);
@@ -201,11 +203,32 @@ namespace SparkDockSmoke {
 
         public static IntPtr Foreground() { return GetForegroundWindow(); }
 
-        public static IntPtr Taskbar() { return FindWindowW("Shell_TrayWnd", null); }
+        public static IntPtr Taskbar() {
+            // SparkDock's zero-sized tray host also uses Shell_TrayWnd. Only inspect Explorer.
+            uint shell = PidOf(GetShellWindow());
+            if (shell == 0) return IntPtr.Zero;
+            IntPtr h = IntPtr.Zero;
+            while ((h = FindWindowExW(IntPtr.Zero, h, "Shell_TrayWnd", null)) != IntPtr.Zero) {
+                if (PidOf(h) == shell) return h;
+            }
+            return IntPtr.Zero;
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        struct MONITORINFO { public int size; public RECT monitor, work; public uint flags; }
+        [DllImport("user32.dll")] static extern IntPtr MonitorFromPoint(POINT point, uint flags);
+        [DllImport("user32.dll")] static extern bool GetMonitorInfoW(IntPtr monitor, ref MONITORINFO info);
 
         public static int[] WorkArea() {
-            RECT r = new RECT();
-            SystemParametersInfoW(0x0030, 0, ref r, 0);
+            // Read the same primary monitor work rectangle used by the native dock.
+            MONITORINFO info = new MONITORINFO { size = Marshal.SizeOf(typeof(MONITORINFO)) };
+            RECT r;
+            if (GetMonitorInfoW(MonitorFromPoint(new POINT(), 1), ref info)) {
+                r = info.work;
+            } else {
+                r = new RECT();
+                SystemParametersInfoW(0x0030, 0, ref r, 0);
+            }
             return new int[] { r.Left, r.Top, r.Right, r.Bottom };
         }
 
@@ -460,7 +483,6 @@ namespace SparkDockSmoke {
         [DllImport("shell32.dll")] static extern UIntPtr SHAppBarMessage(uint dwMessage, ref APPBARDATA pData);
         [DllImport("user32.dll")] static extern bool EnumWindows(EnumWindowsProc callback, IntPtr lParam);
         [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassNameW(IntPtr h, StringBuilder sb, int max);
-        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowW(string cls, string title);
         [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
         [DllImport("user32.dll")] static extern bool IsWindow(IntPtr h);
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
@@ -527,10 +549,10 @@ namespace SparkDockSmoke {
         public static int AppBarDataSize() { return Marshal.SizeOf(typeof(APPBARDATA)); }
 
         // ABM_GETSTATE of the primary taskbar: 1 = ABS_AUTOHIDE, 2 = ABS_ALWAYSONTOP; -1 when there is none.
-        public static long TaskbarState() {
+        public static long TaskbarState(IntPtr tray) {
             APPBARDATA d = new APPBARDATA();
             d.cbSize = (uint)Marshal.SizeOf(typeof(APPBARDATA));
-            d.hWnd = FindWindowW("Shell_TrayWnd", null);
+            d.hWnd = tray;
             if (d.hWnd == IntPtr.Zero) return -1;
             return (long)SHAppBarMessage(4, ref d).ToUInt64();
         }
@@ -922,7 +944,7 @@ function Get-TaskbarState {
     if ($found) { $visible = [SparkDockSmoke.Native]::IsWindowVisible($h) }
     $wa = [SparkDockSmoke.Native]::WorkArea()
     $abm = -1
-    if ($script:ExtraOk) { try { $abm = [long][SparkDockSmoke.Win]::TaskbarState() } catch { $abm = -1 } }
+    if ($script:ExtraOk) { try { $abm = [long][SparkDockSmoke.Win]::TaskbarState($h) } catch { $abm = -1 } }
     return [ordered]@{ found = $found; visible = [bool]$visible; workArea = @($wa[0], $wa[1], $wa[2], $wa[3]); abm = $abm }
 }
 
@@ -1446,7 +1468,7 @@ Invoke-Step 'service self-test' {
 $cardGroups = @(
     @('apps.recycle', 'system.cpu', 'media.nowplaying', 'system.command-center'),
     @('clocks.clock', 'productivity.timer', 'productivity.todos', 'system.controls'),
-    @('productivity.notes', 'system.ram', 'system.network', 'stocks.crypto')
+    @('productivity.notes', 'system.ram', 'system.network', 'clocks.dayclock')
 )
 $gi = 0
 foreach ($group in $cardGroups) {
@@ -1462,7 +1484,12 @@ foreach ($group in $cardGroups) {
             $l = Get-Layout
             $t = Find-Tile $l $wid
             if ($null -eq $t) { throw "$wid is not on the dock" }
-            if ($null -eq $t.click) {
+            if ($wid -eq 'system.controls') {
+                # Only the individual buttons open panels. The first default button is Volume.
+                $offset = [int]($t.rect.height / 2)
+                Invoke-Click ($t.rect.x + $offset) ($t.rect.y + $offset)
+                $how = 'mouse on Volume'
+            } elseif ($null -eq $t.click) {
                 [void](Send-Command -Action 'openCard' -CmdArgs @{ widgetId = $wid })
                 $how = 'command (no safe spot to click)'
             } else {
