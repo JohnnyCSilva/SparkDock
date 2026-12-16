@@ -383,26 +383,47 @@ pub fn set_start_key(enabled: bool) -> bool {
         KEY_HOOK.store(h.0 as isize, Ordering::SeqCst);
     }
     START_KEY.store(enabled, Ordering::SeqCst);
-    TAP.with(|tap| tap.set(None));
+    TAP.with(|tap| tap.set(WinTap::default()));
     if !enabled && MOUSE_HOOK.load(Ordering::SeqCst) == 0 {
         remove_hooks();
     }
     true
 }
 
-thread_local! {
-    static TAP: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+#[derive(Clone, Copy, Default)]
+struct WinTap {
+    down: u8,
+    single: bool,
 }
 
-fn win_tap(pending: &mut Option<u32>, key: u32, up: bool, modified: bool) -> bool {
-    if !matches!(key, 0x5B | 0x5C) || modified {
-        *pending = None;
-    } else if up {
-        return pending.take() == Some(key);
-    } else {
-        *pending = Some(key);
+thread_local! {
+    static TAP: std::cell::Cell<WinTap> = const { std::cell::Cell::new(WinTap { down: 0, single: false }) };
+}
+
+impl WinTap {
+    // Track physical edges ourselves. The injected Win-up from the previous tap
+    // can still be queued when the next physical down reaches the hook.
+    fn event(&mut self, key: u32, up: bool, modified: bool) -> bool {
+        let bit = match key {
+            0x5B => 1,
+            0x5C => 2,
+            _ => {
+                self.single = false;
+                return false;
+            }
+        };
+        if up {
+            let toggle = self.down == bit && self.single && !modified;
+            self.down &= !bit;
+            self.single = false;
+            return toggle;
+        }
+        if self.down & bit == 0 {
+            self.single = self.down == 0 && !modified;
+            self.down |= bit;
+        }
+        false
     }
-    false
 }
 
 fn start_key(info: &KBDLLHOOKSTRUCT) -> bool {
@@ -417,13 +438,11 @@ fn start_key(info: &KBDLLHOOKSTRUCT) -> bool {
     let key = info.vkCode;
     let up = info.flags.contains(LLKHF_UP);
     let held = |vk| unsafe { GetAsyncKeyState(vk) < 0 };
-    let modified = matches!(key, 0x5B | 0x5C)
-        && ([0x10, 0x11, 0x12, 0x5B, 0x5C].into_iter().any(|vk| vk != key as i32 && held(vk))
-            || (!up && held(key as i32)));
+    let modified = matches!(key, 0x5B | 0x5C) && [0x10, 0x11, 0x12].into_iter().any(held);
     let tap = TAP.with(|cell| {
-        let mut pending = cell.get();
-        let fire = win_tap(&mut pending, key, up, modified);
-        cell.set(pending);
+        let mut state = cell.get();
+        let fire = state.event(key, up, modified);
+        cell.set(state);
         fire
     });
     if !tap {
@@ -454,17 +473,32 @@ fn start_key(info: &KBDLLHOOKSTRUCT) -> bool {
 }
 
 #[test]
-fn only_unmodified_win_release_opens_start() {
-    let mut pending = None;
+fn consecutive_win_taps_toggle_once_per_physical_release() {
+    let mut tap = WinTap::default();
     for key in [0x5B, 0x5C] {
-        assert!(!win_tap(&mut pending, key, false, false));
-        assert!(win_tap(&mut pending, key, true, false));
-        assert!(!win_tap(&mut pending, key, false, true));
-        assert!(!win_tap(&mut pending, key, true, false));
-        win_tap(&mut pending, key, false, false);
-        assert!(!win_tap(&mut pending, 0x45, false, false));
-        assert!(!win_tap(&mut pending, key, true, false));
+        for _ in 0..2 {
+            assert!(!tap.event(key, false, false));
+            assert!(!tap.event(key, false, false)); // auto-repeat
+            assert!(tap.event(key, true, false));
+            assert!(!tap.event(key, true, false));
+        }
     }
+}
+
+#[test]
+fn shortcuts_never_rearm_on_repeat() {
+    let mut tap = WinTap::default();
+    for other in [0x45, 0x44, 0x5C] {
+        assert!(!tap.event(0x5B, false, false));
+        assert!(!tap.event(other, false, false));
+        assert!(!tap.event(other, true, false));
+        assert!(!tap.event(0x5B, false, false));
+        assert!(!tap.event(0x5B, true, false));
+    }
+    assert!(!tap.event(0x5B, false, true));
+    assert!(!tap.event(0x5B, true, false));
+    assert!(!tap.event(0x5B, false, false));
+    assert!(tap.event(0x5B, true, false));
 }
 
 unsafe extern "system" fn key_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {

@@ -1,10 +1,10 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it } from "vitest";
 import { radiusScale } from "../../../appearance/radius";
-import { loadMocks, mockService, setMockLatency } from "../../../core/mock";
+import { loadMocks, mockEmit, mockService, setMockLatency } from "../../../core/mock";
 import { getStored, setStored } from "../../../core/store";
 import { useDock } from "../../../dock/layout";
-import { layouts, toggleStart, useStart } from "../../../dock/start";
+import { layouts, toggleStart, useStart, useStartKey } from "../../../dock/start";
 import { ui, useDockUi } from "../../../dock/ui";
 import { place, resolvePins, savePins } from "./pins";
 import { SAMPLE_APPS } from "../shared/sample";
@@ -33,6 +33,17 @@ it("keeps Windows as default and toggles only the custom panel when enabled", ()
   expect(useDockUi.getState().panel).toBe("start");
   toggleStart();
   expect(useDockUi.getState().panel).toBeNull();
+});
+
+it("closes Start on the second consecutive Windows key event, even before the menu mounts", () => {
+  useStart.setState({ enabled: true, winKey: true });
+  renderHook(useStartKey);
+  act(() => {
+    mockEmit("shell", "start", "main");
+    expect(useDockUi.getState().panel).toBe("start");
+    mockEmit("shell", "start", "main");
+    expect(useDockUi.getState().panel).toBeNull();
+  });
 });
 
 it.each(layouts)("searches and manages independent pins in %s", async layout => {
