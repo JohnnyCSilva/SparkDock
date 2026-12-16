@@ -130,8 +130,35 @@ pub fn active_topics() -> Vec<String> {
 }
 
 pub(crate) fn remember(key: &str, value: Value) {
-    if key.len() > MAX_TOPIC_LEN {
-        return;
+    if key.len() <= MAX_TOPIC_LEN {
+        topics().entry(key.to_string()).or_default().last = Some(value);
     }
-    topics().entry(key.to_string()).or_default().last = Some(value);
+}
+
+/// Compare against the same snapshot used for new subscribers. Keep no second
+/// copy of the notification logos and photos between polls.
+pub(crate) fn remember_changed(key: &str, value: &Value) -> bool {
+    if key.len() > MAX_TOPIC_LEN {
+        return true;
+    }
+    let mut map = topics();
+    let state = map.entry(key.to_string()).or_default();
+    if state.last.as_ref() == Some(value) {
+        return false;
+    }
+    state.last = Some(value.clone());
+    true
+}
+
+#[test]
+fn unchanged_snapshots_are_silent_but_late_images_are_delivered() {
+    let key = "test/notification-snapshot";
+    let first = serde_json::json!({"items":[{"id":42,"image":null}],"icons":{}});
+    assert!(remember_changed(key, &first));
+    assert!(!remember_changed(key, &first));
+    let mut updated = first;
+    updated["items"][0]["image"] = Value::String("photo".into());
+    assert!(remember_changed(key, &updated));
+    assert!(!remember_changed(key, &updated));
+    assert!(remember_changed(key, &serde_json::json!({"items":[]})));
 }

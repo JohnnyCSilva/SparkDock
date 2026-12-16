@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeAll, expect, it } from "vitest";
 import { radiusScale } from "../../../appearance/radius";
 import { loadMocks, mockService, setMockLatency } from "../../../core/mock";
@@ -20,6 +20,7 @@ afterEach(() => {
   cleanup();
   ui.closeAll();
   setStored("apps.startPins", []);
+  setStored("settings.radius", 16);
   useStart.setState(useStart.getInitialState(), true);
 });
 
@@ -64,6 +65,38 @@ it("reorders in either direction and accepts new pins without duplicates", () =>
   expect(resolvePins(savePins(extended), new Map(pins.map(e => [e.id, e])))).toEqual(extended);
   expect(place(extended, b)).toEqual([expect.objectContaining({ items: [a,c] }), b]);
   expect(fold("Definições")).toBe("definicoes");
+});
+
+it("inherits the app radius, including zero, unless Start has its own override", () => {
+  useStart.setState({ layout: "Windows Glass" });
+  setStored("settings.radius", 12);
+  const { container } = render(<StartMenu />);
+  const panel = container.querySelector<HTMLElement>('[data-sparkdock-panel="start"]')!;
+  expect(panel.style.borderRadius).toBe("12px");
+  expect(panel.classList.contains("g-pop-up")).toBe(false);
+  act(() => useStart.setState({ radius: 0 }));
+  act(() => setStored("settings.radius", 32));
+  expect(panel.style.borderRadius).toBe("0px");
+  act(() => useStart.setState({ radius: null }));
+  expect(panel.style.borderRadius).toBe("32px");
+  expect(document.activeElement).toBe(screen.getByRole("textbox"));
+});
+
+it("shows three shortcuts and opens the complete category with the plus button", async () => {
+  useStart.setState({ layout: "Windows Glass" });
+  const { container } = render(<StartMenu />);
+  await screen.findByText("Folders");
+  const more = container.querySelector<HTMLButtonElement>('[data-more="Other apps"]')!;
+  expect(more.parentElement?.querySelectorAll("[data-entry]")).toHaveLength(3);
+  fireEvent.click(more);
+  expect(screen.getByText("Settings")).toBeTruthy();
+  expect(screen.queryByText("Spotify")).toBeNull();
+  expect(container.querySelector(".start-folder-enter")).toBeTruthy();
+  fireEvent.click(screen.getByTitle("Back"));
+  expect(container.querySelector(".start-folders")).toBeTruthy();
+  act(() => useStart.setState({ folderLayouts: [] }));
+  expect(container.querySelector(".start-folders")).toBeNull();
+  expect(screen.getByText("Spotify")).toBeTruthy();
 });
 
 it("keeps Spotlight closed until a search or explicit browse request", async () => {

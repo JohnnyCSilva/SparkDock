@@ -34,7 +34,7 @@ use windows::Win32::UI::Shell::{
 use windows::Win32::UI::WindowsAndMessaging::{
     GetCursorPos, GetForegroundWindow, GetSystemMetrics, GetWindowDisplayAffinity, GetWindowLongPtrW, GetWindowRect,
     IsWindowVisible, RegisterWindowMessageW, SetForegroundWindow, SetWindowDisplayAffinity, SetWindowLongPtrW, SetWindowPos, ShowWindow, GWL_EXSTYLE, HWND_TOPMOST, PBT_APMRESUMEAUTOMATIC, PBT_APMRESUMESUSPEND, SM_SWAPBUTTON,
-    SPI_SETWORKAREA, STYLESTRUCT, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE,
+    SPI_SETWORKAREA, STYLESTRUCT, SWP_FRAMECHANGED, SWP_NOACTIVATE, SWP_NOCOPYBITS, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER, SW_HIDE,
     SW_SHOWNOACTIVATE, WDA_NONE, WM_ACTIVATE, WM_DISPLAYCHANGE, WM_DPICHANGED, WM_ENDSESSION, WM_HOTKEY, WM_NCDESTROY,
     WM_POWERBROADCAST, WM_SETTINGCHANGE, WM_STYLECHANGING, WM_WINDOWPOSCHANGED, WS_EX_APPWINDOW, WS_EX_TOOLWINDOW,
 };
@@ -1085,7 +1085,14 @@ fn apply_window_rect(label: &str, force: bool) {
     let rect = grown_window(strip, monitor, edge, extra);
     if force || rect != current {
         let h = hwnd_of(raw);
-        let result = unsafe { SetWindowPos(h, Some(HWND_TOPMOST), rect.left, rect.top, rect.width(), rect.height(), SWP_NOACTIVATE) };
+        // When growing away from the edge the old client pixels belong to a
+        // different part of the screen. Let WebView2 repaint the resized surface.
+        let flags = if rect.height() != current.height() || rect.width() != current.width() {
+            SWP_NOACTIVATE | SWP_NOCOPYBITS
+        } else {
+            SWP_NOACTIVATE
+        };
+        let result = unsafe { SetWindowPos(h, Some(HWND_TOPMOST), rect.left, rect.top, rect.width(), rect.height(), flags) };
         match result {
             Ok(()) => {
                 let mut s = state();

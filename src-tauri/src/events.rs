@@ -23,7 +23,16 @@ pub fn emit<P: Serialize + ?Sized>(app: &AppHandle, service: &str, topic: &str, 
             return;
         }
     };
-    subscriptions::remember(&topic_key(service, topic), value.clone());
+    let key = topic_key(service, topic);
+    // Notification snapshots include base64 images and are shared by all
+    // displays. Commands, repeated hotkeys and time series must still fire.
+    if key == "system/notifications" {
+        if !subscriptions::remember_changed(&key, &value) {
+            return;
+        }
+    } else {
+        subscriptions::remember(&key, value.clone());
+    }
     if let Err(e) = app.emit(&event_name(service, topic), value) {
         tracing::warn!(%service, %topic, "emit failed: {e}");
     }

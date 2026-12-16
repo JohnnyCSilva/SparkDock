@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { memo, type CSSProperties } from "react";
 import { cx } from "../../../ui";
 import { AppIcon } from "../shared/AppIcon";
 import type { DockApp } from "../shared/grouping";
@@ -52,7 +52,7 @@ function GroupGrid({ app, icon }: { app: DockApp; icon: number }) {
 }
 
 /** One dock slot: the card or bare icon, its open dot, badge and attention glow. */
-export function AppVisual({
+export const AppVisual = memo(function AppVisual({
   app,
   start,
   m,
@@ -111,4 +111,4 @@ export function AppVisual({
       {app && app.badge !== null && <Badge value={app.badge} size={m.height} />}
     </div>
   );
-}
+});

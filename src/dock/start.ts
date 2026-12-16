@@ -13,9 +13,13 @@ interface Preferences {
   names: boolean;
   position: "left" | "center" | "right" | "screen";
   size: number;
+  /** Null inherits Appearance. Each layout can keep its own library view. */
+  radius: number | null;
+  folderLayouts: Layout[];
 }
 
 export const useStart = createPersistedStore<Preferences>("settings.start", {
+  radius: null, folderLayouts: ["Windows Glass"],
   enabled: false, winKey: false, layout: "Dock", names: true, position: "center", size: 100,
 });
 

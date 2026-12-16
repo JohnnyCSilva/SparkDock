@@ -1,5 +1,6 @@
 .start-menu {
   --start-radius: calc(12px * var(--g-radius-scale));
+  --g-radius-card: calc(16px * var(--g-radius-scale));
   --start-line: var(--g-card-line);
   --start-surface: var(--g-card);
   background: var(--start-surface);
@@ -17,7 +18,6 @@
   background: var(--g-bar);
   border-color: var(--g-bar-line);
   backdrop-filter: var(--g-bar-blur);
-  box-shadow: var(--g-bar-shadow), inset 0 1px 0 var(--g-bar-highlight);
 }
 :is([data-theme="glass"],[data-theme="ios-glass"],[data-theme="clear"]) .start-menu.start-dock {
   background: linear-gradient(165deg, var(--g-bar-highlight), transparent 40%), var(--start-surface);
@@ -113,7 +113,6 @@
 .start-options button { display: flex; gap: 8px; align-items: center; padding: 8px; border-radius: var(--start-radius); }
 
 /* Glass library: a single command strip above eight cards per row at 100%. */
-.start-menu.start-glass { border-radius: calc(34px * var(--g-radius-scale)); }
 .start-glass .start-body { padding: 0; }
 .start-glass header {
   height: 55px;
@@ -190,3 +189,58 @@
   border-radius: calc(5px * var(--g-radius-scale));
 }
 .start-tile:hover { background: var(--g-tile-hover); }
+
+/* Only the contents move. The native window keeps a stable, shadow-free clip. */
+.start-menu.g-panel { box-shadow: none; }
+.start-folders {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+}
+.start-category {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border-radius: calc(16px * var(--g-radius-scale));
+  background: var(--g-input);
+  border: 1px solid var(--start-line);
+  padding: 10px 8px 0;
+}
+.start-preview-grid {
+  display: grid;
+  grid-template: repeat(2, 48px) / repeat(2, 48px);
+  justify-content: center;
+  gap: 7px;
+}
+.start-body .start-app.start-preview, .start-more {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  min-height: 0;
+  border-radius: var(--start-radius);
+}
+.start-preview .start-art { width: 100%; height: 100%; }
+.start-more {
+  grid-area: 2 / 2;
+  background: var(--g-accent-soft);
+  color: var(--g-accent);
+  border: 1px solid color-mix(in srgb, var(--g-accent) 24%, transparent);
+}
+.start-more:hover, .start-more:focus-visible { background: var(--g-accent); color: var(--g-on-accent); }
+.start-category-name { font-weight: 500; padding: 9px 0; overflow-wrap: anywhere; }
+.start-category-name:hover { color: var(--g-accent); }
+.start-glass .start-overview { padding-top: 6px; }
+.start-glass .start-folders { grid-template-columns: repeat(auto-fill, minmax(min(168px, 100%), 1fr)); }
+[data-layout="Compact"] .start-folders { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+[data-layout="Compact"] .start-preview-grid { grid-template: repeat(2, 37px) / repeat(2, 37px); gap: 3px; }
+[data-layout="Launcher"] .start-preview .start-art { height: 44px; }
+@media (prefers-reduced-motion: no-preference) {
+  .start-folder-enter { animation: start-folder-in 165ms ease-out; }
+  .start-overview .start-folders { animation: start-library-in 140ms ease-out; }
+}
+@keyframes start-folder-in {
+  from { opacity: 0; transform: translateY(5px) scale(.975); }
+}
+@keyframes start-library-in {
+  from { opacity: 0; transform: translateY(-4px); }
+}

@@ -608,8 +608,12 @@ const NAME_DELAY_MS = 450;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function useHoverName(def: WidgetDef<any> | undefined, instanceId: string, off: boolean) {
   const enabled = useGeneralPrefs((p) => p.hoverNames) && def !== undefined && def.hoverName !== false && !off;
-  const busy = useDockUi((s) => Boolean(s.menu || s.panel || s.card?.instanceId === instanceId || s.hidden));
   const [anchor, setAnchor] = useState<{ left: number; width: number } | null>(null);
+  // Only a visible label needs to render when a panel opens. Pending
+  // labels check the current state when the delay expires.
+  const blocked = (s: ReturnType<typeof useDockUi.getState>) =>
+    Boolean(s.menu || s.panel || s.card?.instanceId === instanceId || s.hidden);
+  const busy = useDockUi(s => !!anchor && blocked(s));
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
@@ -619,10 +623,11 @@ function useHoverName(def: WidgetDef<any> | undefined, instanceId: string, off: 
     }
   }, [enabled, busy]);
   const enter = (e: ReactPointerEvent<HTMLDivElement>) => {
-    if (!enabled || busy || e.pointerType === "touch") return;
+    if (!enabled || blocked(useDockUi.getState()) || e.pointerType === "touch") return;
     const el = e.currentTarget;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
+      if (blocked(useDockUi.getState())) return;
       const r = el.getBoundingClientRect();
       setAnchor({ left: r.left, width: r.width });
     }, NAME_DELAY_MS);

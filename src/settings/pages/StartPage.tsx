@@ -1,3 +1,4 @@
+import { useRadius } from "../../appearance/radius";
 import { Search } from "lucide-react";
 import { layouts, useStart, type Layout } from "../../dock/start";
 import { Segmented, Toggle } from "../../ui/controls";
@@ -40,6 +41,8 @@ function Preview({ layout }: { layout: Layout }) {
 export function StartPage() {
   const s = useStart();
   const set = useStart.setState;
+  const [radius] = useRadius();
+  const grouped = s.folderLayouts.includes(s.layout);
   return <>
     <Group>
       <Row label="Use SparkDock Start menu" description="Turn off to use Windows Start.">
@@ -59,6 +62,15 @@ export function StartPage() {
           { value: "left", label: "Left" }, { value: "center", label: "Center" }, { value: "right", label: "Right" }, { value: "screen", label: "Screen center" },
         ]} />
       </Row>
+      <Row label="Group apps in folders" description="Applies to the selected layout.">
+        <Toggle label="Group apps in folders" checked={grouped} onChange={enabled => set({
+          folderLayouts: enabled ? [...s.folderLayouts, s.layout] : s.folderLayouts.filter(l => l !== s.layout),
+        })} />
+      </Row>
+      <Row label="Use app corner radius">
+        <Toggle label="Use app corner radius" checked={s.radius == null} onChange={inherit => set({ radius: inherit ? null : radius })} />
+      </Row>
+      {s.radius != null && <RangeRow label="Start menu corner radius" min={0} max={32} value={s.radius} onChange={radius => set({ radius })} />}
       <Row label="Show app names"><Toggle label="Show app names" checked={s.names} onChange={names => set({ names })} /></Row>
       <Row label="Open with the Windows key" description="Windows shortcuts stay available.">
         <Toggle label="Open with the Windows key" checked={s.enabled && s.winKey} disabled={!s.enabled} onChange={winKey => set({ winKey })} />

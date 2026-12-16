@@ -248,6 +248,9 @@ pub fn set_focusable(app: &AppHandle, label: &str, focusable: bool) -> SvcResult
     w.set_focusable(focusable)?;
     if focusable {
         w.set_focus()?;
+        // A Win-key invocation has no mouse click to focus the child WebView.
+        #[cfg(windows)]
+        tauri::Webview::set_focus(w.as_ref())?;
     }
     #[cfg(windows)]
     {

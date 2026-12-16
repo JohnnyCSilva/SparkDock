@@ -24,7 +24,7 @@ const TOAST_IDS = new Set(["alerts"]);
 /** Shown on a mere hover (names, labels, window previews). Rust keeps their room in the window, so
  *  a pass over the dock never grows it (a window that grows shows its old frame for a moment, with
  *  the bar drawn too high). */
-const HOVER_IDS = new Set(["tile-name", "apps-label", "apps-preview"]);
+const HOVER_IDS = new Set(["tile-name", "apps-label", "apps-preview", "apps-magnify"]);
 
 interface OverlayState {
   height: number;
@@ -68,9 +68,11 @@ if (isTauri) send(sent);
 
 export function setOverlayHeight(id: string, height: number | null): void {
   useOverlay.setState((s) => {
+    const next = height === null || height <= 0 ? undefined : Math.ceil(height);
+    if (s.heights[id] === next) return s;
     const heights = { ...s.heights };
-    if (height === null || height <= 0) delete heights[id];
-    else heights[id] = Math.ceil(height);
+    if (next === undefined) delete heights[id];
+    else heights[id] = next;
     return { heights };
   });
 }
@@ -91,7 +93,9 @@ export function useOverlaySize(id: string, ref: RefObject<HTMLElement | null>, o
     ro?.observe(el);
     // 36 px: panel shadows (--g-card-shadow) reach at most 26 px sideways and 36 px below, so the
     // window region never cuts one off (a cut shadow shows as a grey box over a bright window).
-    const unhit = registerHit(`overlay:${id}`, el, { pad: 36 });
+    // Start has no outside shadow. Its frame stays fixed while only its
+    // contents animate, so the first native clip is also the final one.
+    const unhit = registerHit(`overlay:${id}`, el, { pad: id === "start" ? 0 : 36 });
     return () => {
       ro?.disconnect();
       unhit();

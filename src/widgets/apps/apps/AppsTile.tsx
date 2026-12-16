@@ -1,5 +1,5 @@
 import { toggleStart } from "../../../dock/start";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
+import { useImperativeHandle, type RefObject, type HTMLAttributes, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { registerHit } from "../../../dock/hitRegion";
 import { setOverlayHeight } from "../../../dock/overlay";
 import { createPortal } from "react-dom";
@@ -29,7 +29,7 @@ import { useWindows } from "../shared/useWindows";
 import { isGroup, type AppEntry, type Pin, type PinGroup } from "../types";
 import { AppMenu } from "./AppMenu";
 import { AppVisual } from "./AppVisual";
-import { metrics, useAppsView, type AppsConfig } from "./config";
+import { metrics, useAppsView, type AppsConfig, type AppsView, type Metrics } from "./config";
 import { GroupPanel } from "./GroupPanel";
 import { Magnifier, magnifyRamp, magnifyRoom, magnifySpread, padShare, type ItemHandlers, type MagnifyItem } from "./Magnifier";
 import { Previews } from "./Previews";
@@ -70,7 +70,8 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   // The bar's gap at this window's screen fit (`size` already is).
   const spacing = useBarMetrics().spacing;
   const edge = useDock((s) => s.edge);
-  const m = metrics(size, config, config.style === "cards" ? spacing : 0);
+  const { style, iconSize } = config;
+  const m = useMemo(() => metrics(size, { style, iconSize }, style === "cards" ? spacing : 0), [size, style, iconSize, spacing]);
   const windows = useWindows(isSample);
   const pins: Pin[] = isSample ? SAMPLE_PINS : (config.pins ?? []);
 
@@ -137,7 +138,7 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   useEffect(() => () => ["label", "preview", "close"].forEach((k) => clearTimer(k as "label")), []);
 
   const enter = (app: DockApp | null, key: string) => {
-    setHovered(key);
+    if (!config.magnify && config.hoverNames) setHovered(key);
     clearTimer("label");
     clearTimer("preview");
     clearTimer("close");
@@ -165,7 +166,12 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   // The strength eases from 0 to 1 when the pointer comes onto the tile and back to 0 when it
   // leaves; the scale and the tile's extra room follow it. Frames run only during those ramps; at
   // full strength each pointer move schedules one frame, and nothing runs while the pointer rests.
-  const [mag, setMag] = useState<{ x: number; items: MagnifyItem[]; strength: number; contentLeft: number } | null>(null);
+  const [magOn, setMagOn] = useState(false);
+  const updateFrame = useRef<((frame: Frame | null) => void) | null>(null);
+  const setMag = useCallback((frame: Frame | null) => {
+    updateFrame.current?.(frame);
+    setMagOn(frame !== null);
+  }, []);
   const raf = useRef(0);
   const ramp = useRef({ from: 0, to: 0, start: 0, value: 0 });
   // Where the icons sat when magnification started (client x plus the scroll offsets above the
@@ -225,7 +231,7 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
     ramp.current = { from: 0, to: 0, start: 0, value: 0 };
     anchor.current = null;
     setMag(null);
-  }, []);
+  }, [setMag]);
   useEffect(() => () => cancelAnimationFrame(raf.current), []);
   const lastPoint = useRef<{ x: number; y: number } | null>(null);
   const onRootMove = (e: RPointerEvent) => {
@@ -234,6 +240,7 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
     // React sends moves inside a preview or menu here too (they are portals of this tile). Those
     // are not moves along the dock: the magnified icons stay as they are.
     if ((e.target as Element | null)?.closest?.("[data-sparkdock-panel]")) return;
+    if (pointerX.current === e.clientX && ramp.current.to === 1) return;
     pointerX.current = e.clientX;
     aim(1);
   };
@@ -250,7 +257,6 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
     if (open?.owner === instanceId && (open.kind === "menu" || open.kind === "preview")) return;
     aim(0); // keeps the last pointer x while it fades
   };
-  const magOn = !!mag;
   useEffect(() => {
     if (popup || !magOn) return;
     // A preview or menu that closes under the pointer (a click in it) sends no leave event, so
@@ -266,14 +272,12 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   }, [popup, magOn, instanceId]);
   // The window or the bar changing size can move the tile: check the padding split and measure
   // the icons again.
-  const [, setLayoutGen] = useState(0);
   useEffect(() => {
     const bar = rootRef.current?.closest("[data-sparkdock-bar]");
     if (!magOn) return;
-    const recheck = () => {
-      setLayoutGen((n) => n + 1);
-      kick();
-    };
+    // The animation frame already measures each slot and updates React.
+    // Avoid a second render from ResizeObserver on every frame of the ramp.
+    const recheck = () => kick();
     window.addEventListener("resize", recheck);
     const ro = bar && typeof ResizeObserver !== "undefined" ? new ResizeObserver(recheck) : undefined;
     if (bar) ro?.observe(bar);
@@ -285,28 +289,11 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   useEffect(() => {
     if (!config.magnify) stopMag();
   }, [config.magnify, stopMag]);
-  // Room for the magnified icons: 2 x pad of extra width, growing with the strength so the
-  // neighbours part as the icons grow. How much of it goes on the left is measured (the dock's
-  // alignment, Fill, scrolling and the tile's place all change how far the tile's left edge moves),
-  // so the icons stay where they were when magnification started.
-  const pad = config.magnify && mag ? Math.ceil(magnifySpread(config.magnifyScale) * m.slot) * mag.strength : 0;
-  const [share, setShare] = useState(0.5);
-  const padLeft = 2 * pad * share;
-  const padRight = 2 * pad - padLeft;
-  // After every render while padded (so also after the last frame of a ramp): the tile's left edge
-  // depends only on its outer width, not on the split, so one correction before paint is exact.
-  useLayoutEffect(() => {
-    const el = rootRef.current;
-    if (!el || pad <= 0 || anchor.current === null) return;
-    const moved = anchor.current - scrollOffset(el) - el.getBoundingClientRect().left;
-    const next = padShare(moved, 2 * pad);
-    if (Math.abs(next - share) * 2 * pad > 0.25) setShare(next);
-  });
   // While the pointer is on the tile the window keeps room above the strip for the biggest icon
   // (the window only ever grows, so this never resizes it twice), and the window region takes in
   // that band over the tile so the enlarged icons are drawn and clickable. Released on leave.
   const magRoom = magnifyRoom(config.magnifyScale, m.height, config.hoverNames);
-  const reserveMag = config.magnify && !isSample && (inside || !!mag);
+  const reserveMag = config.magnify && !isSample && (inside || magOn);
   useEffect(() => {
     if (!reserveMag) return;
     setOverlayHeight("apps-magnify", magRoom);
@@ -513,7 +500,7 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
     if (el) els.current.set(key, el);
     else els.current.delete(key);
   };
-  const magnifying = !!mag && config.magnify && !drag?.started;
+  const magnifying = magOn && config.magnify && !drag?.started;
 
   /** Pointer and click handlers of one app; the magnified copy of the app gets the same ones. */
   const itemHandlers = (app: DockApp, index: number): ItemHandlers =>
@@ -638,18 +625,20 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
   const labelEl = labelFor ? els.current.get(labelFor) : undefined;
 
   return (
-    <div
-      ref={rootRef}
+    <AnimatedStrip
+      rootRef={rootRef}
+      updateFrame={updateFrame}
+      anchor={anchor}
+      isSample={isSample}
+      width={width}
+      m={m}
+      config={config}
+      owner={instanceId}
+      edge={edge}
+      magnifying={magnifying}
+      bind={bindMagnified}
       data-sparkdock-drop={`apps:${instanceId}`}
       className={cx("sparkdock-apps-root relative h-full", dropOver !== undefined && "rounded-tile ring-2 ring-accent/70")}
-      style={{
-        width: isSample ? "100%" : width + pad * 2,
-        paddingLeft: padLeft,
-        paddingRight: padRight,
-        // Never animate the width or padding: with "reduce motion" on, styles.css gives every
-        // element a 1 ms transition, and the layout read right after a change would be stale.
-        transitionProperty: "none",
-      }}
       onPointerMove={onRootMove}
       onPointerEnter={onRootEnter}
       onPointerLeave={onRootLeave}
@@ -665,22 +654,6 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
       )}
       {isSample && <TileSampleBadge />}
 
-      {magnifying && mag && (
-        <Magnifier
-          owner={instanceId}
-          items={mag.items}
-          x={mag.x}
-          max={1 + (config.magnifyScale - 1) * mag.strength}
-          // Also on screen: in a dock scrolled to its end the extra room can lie past the edge.
-          bounds={{ left: Math.max(0, mag.contentLeft - padLeft), right: Math.min(window.innerWidth, mag.contentLeft + width + padRight) }}
-          m={m}
-          style={config.style}
-          edge={edge}
-          label={config.hoverNames}
-          showActive={config.highlightActive}
-          bind={bindMagnified}
-        />
-      )}
       {labelText && labelEl && !popup && !drag?.started && hovered === labelFor && <HoverLabel anchor={anchorOf(labelEl)} text={labelText} />}
 
       {popup?.kind === "menu" && popupApp && (
@@ -710,6 +683,81 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
           onRename={(name) => renameGroup(popupApp.group!, name)}
           onUngroup={() => ungroup(popupApp.group!)}
           onStack={(a) => a.pin && launchEntry(a.pin)}
+        />
+      )}
+    </AnimatedStrip>
+  );
+}
+
+interface Frame {
+  x: number;
+  items: MagnifyItem[];
+  strength: number;
+  contentLeft: number;
+}
+
+// Only the padding and the portal change during a ramp. React can reuse the
+// children (the dock icons and popovers) until the owning tile actually changes.
+function AnimatedStrip({
+  rootRef, updateFrame, anchor, isSample, width, m, config, owner, edge, magnifying, bind, children, ...rest
+}: HTMLAttributes<HTMLDivElement> & {
+  rootRef: RefObject<HTMLDivElement | null>;
+  updateFrame: RefObject<((frame: Frame | null) => void) | null>;
+  anchor: RefObject<number | null>;
+  isSample: boolean;
+  width: number;
+  m: Metrics;
+  config: AppsView;
+  owner: string;
+  edge: "top" | "bottom";
+  magnifying: boolean;
+  bind: (key: string) => ItemHandlers;
+}) {
+  const [mag, setFrame] = useState<Frame | null>(null);
+  useImperativeHandle(updateFrame, () => setFrame, []);
+  // Room for the magnified icons: 2 x pad of extra width, growing with the strength so the
+  // neighbours part as the icons grow. How much of it goes on the left is measured (the dock's
+  // alignment, Fill, scrolling and the tile's place all change how far the tile's left edge moves),
+  // so the icons stay where they were when magnification started.
+  const pad = config.magnify && mag ? Math.ceil(magnifySpread(config.magnifyScale) * m.slot) * mag.strength : 0;
+  const [share, setShare] = useState(0.5);
+  const padLeft = 2 * pad * share;
+  const padRight = 2 * pad - padLeft;
+  // After every render while padded (so also after the last frame of a ramp): the tile's left edge
+  // depends only on its outer width, not on the split, so one correction before paint is exact.
+  useLayoutEffect(() => {
+    const el = rootRef.current;
+    if (!el || pad <= 0 || anchor.current === null) return;
+    const moved = anchor.current - scrollOffset(el) - el.getBoundingClientRect().left;
+    const next = padShare(moved, 2 * pad);
+    if (Math.abs(next - share) * 2 * pad > 0.25) setShare(next);
+  });
+  return (
+    <div ref={rootRef} {...rest}
+      style={{
+        width: isSample ? "100%" : width + pad * 2,
+        paddingLeft: padLeft,
+        paddingRight: padRight,
+        // Never animate the width or padding: with "reduce motion" on, styles.css gives every
+        // element a 1 ms transition, and the layout read right after a change would be stale.
+        transitionProperty: "none",
+      }}
+    >
+      {children}
+      {magnifying && mag && (
+        <Magnifier
+          owner={owner}
+          items={mag.items}
+          x={mag.x}
+          max={1 + (config.magnifyScale - 1) * mag.strength}
+          // Also on screen: in a dock scrolled to its end the extra room can lie past the edge.
+          bounds={{ left: Math.max(0, mag.contentLeft - padLeft), right: Math.min(window.innerWidth, mag.contentLeft + width + padRight) }}
+          m={m}
+          style={config.style}
+          edge={edge}
+          label={config.hoverNames}
+          showActive={config.highlightActive}
+          bind={bind}
         />
       )}
     </div>

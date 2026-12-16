@@ -80,6 +80,18 @@ function GeometrySync() {
   return null;
 }
 
+// Switching popovers must not reconcile the strip and its widgets.
+function Panels() {
+  const panel = useDockUi((s) => s.panel);
+  return (
+    <Suspense fallback={null}>
+      {panel === "start" && <StartMenu />}
+      {panel === "widgets" && <WidgetPicker />}
+      {panel === "settings" && <SettingsPanel />}
+    </Suspense>
+  );
+}
+
 export function Dock() {
   useShellBridge();
   useHotkeys();
@@ -87,7 +99,6 @@ export function Dock() {
   useKeyboardNav();
   useDismissal();
   useShellEvents();
-  const panel = useDockUi((s) => s.panel);
   const closing = useShell((s) => s.closing);
   // This window is being closed (Displays changed): unmount every widget first.
   if (closing) return null;
@@ -98,11 +109,7 @@ export function Dock() {
       <CardHost />
       <ContextMenu />
       <WelcomeHint />
-      <Suspense fallback={null}>
-        {panel === "start" && <StartMenu />}
-        {panel === "widgets" && <WidgetPicker />}
-        {panel === "settings" && <SettingsPanel />}
-      </Suspense>
+      <Panels />
     </div>
   );
 }

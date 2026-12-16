@@ -19,6 +19,17 @@ export function indexApps(entries: AppEntry[]) {
   });
 }
 
+/** Preserve the catalogue order, retaining only three references per preview. */
+export function folderPreviews(index: ReturnType<typeof indexApps>) {
+  const groups = new Map<string, AppEntry[]>();
+  for (const { category, entry } of index) {
+    const group = groups.get(category);
+    if (!group) groups.set(category, [entry]);
+    else if (group.length < 3) group.push(entry);
+  }
+  return Array.from(groups, ([name, apps]) => ({ name, apps }));
+}
+
 export function search(index: ReturnType<typeof indexApps>, query: string, category: string) {
   const q = fold(query);
   const words = q.split(/\s+/);

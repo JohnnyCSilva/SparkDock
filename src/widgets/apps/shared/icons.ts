@@ -10,6 +10,33 @@ import { sampleIcon } from "./sample";
 const cache = new Map<string, string | null>();
 const pending = new Map<string, Promise<string | null>>();
 
+// Browsing every app and file preview should not retain every PNG for the
+// lifetime of each monitor. Mounted icons keep their own reference, and Rust
+// still has the disk cache. Bound both the payload and the negative entries.
+const MAX_CHARS = 4 * 1024 * 1024;
+const MAX_ENTRIES = 512;
+let chars = 0;
+
+function remember(key: string, url: string | null) {
+  chars += url?.length ?? 0;
+  cache.set(key, url);
+  while (cache.size > MAX_ENTRIES || chars > MAX_CHARS) {
+    const oldest = cache.keys().next().value;
+    if (oldest === undefined) break;
+    chars -= cache.get(oldest)?.length ?? 0;
+    cache.delete(oldest);
+  }
+}
+
+function cached(key: string) {
+  const value = cache.get(key);
+  if (value !== undefined) {
+    cache.delete(key);
+    cache.set(key, value);
+  }
+  return value;
+}
+
 /** Icon pixel sizes we ask Rust for (keeps the cache small). */
 const BUCKETS = [32, 48, 64, 96, 128, 256];
 
@@ -22,13 +49,14 @@ export function iconBucket(cssPx: number): number {
 export function loadIcon(source: string, size: number): Promise<string | null> {
   if (source.startsWith("sample:")) return Promise.resolve(sampleIcon(source));
   const key = `${size}|${source}`;
-  if (cache.has(key)) return Promise.resolve(cache.get(key) ?? null);
+  const hit = cached(key);
+  if (hit !== undefined) return Promise.resolve(hit);
   let p = pending.get(key);
   if (!p) {
     p = call<string | null>("apps", "icon", { source, size })
       .catch(() => null)
       .then((url) => {
-        cache.set(key, url);
+        remember(key, url);
         pending.delete(key);
         return url;
       });
@@ -50,7 +78,8 @@ export function useIcon(source: string | undefined, cssPx: number): string | nul
       return;
     }
     let live = true;
-    if (cache.has(key)) setUrl(cache.get(key) ?? null);
+    const hit = cached(key);
+    if (hit !== undefined) setUrl(hit);
     else void loadIcon(source, size).then((u) => live && setUrl(u));
     return () => {
       live = false;
