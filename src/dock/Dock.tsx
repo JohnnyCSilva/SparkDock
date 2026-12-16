@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, type MouseEvent as ReactMouseEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type MouseEvent as ReactMouseEvent } from "react";
+import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { on } from "../core/backend";
 import { useStartKey } from "./start";
 import { CardHost } from "./CardHost";
@@ -10,10 +11,29 @@ import { ui, useDockUi, type PanelId } from "./ui";
 import { WelcomeHint } from "./WelcomeHint";
 import "./dock.css";
 
-// The picker and Settings load on first use, so the bar itself comes up fast.
-const StartMenu = lazy(() => import("../widgets/apps/start/StartMenu"));
-const WidgetPicker = lazy(() => import("../picker/WidgetPicker").then((m) => ({ default: m.WidgetPicker })));
-const SettingsPanel = lazy(() => import("../settings/SettingsPanel").then((m) => ({ default: m.SettingsPanel })));
+// A failed React.lazy promise stays rejected. Give each new opening a fresh
+// wrapper while import() continues to cache successfully loaded modules.
+const loaders = {
+  start: () => import("../widgets/apps/start/StartMenu"),
+  widgets: () => import("../picker/WidgetPicker").then(m => ({ default: m.WidgetPicker })),
+  settings: () => import("../settings/SettingsPanel").then(m => ({ default: m.SettingsPanel })),
+};
+
+function FailedPanel({ id }: { id: PanelId }) {
+  useEffect(() => {
+    if (useDockUi.getState().panel === id) useDockUi.setState({ panel: null });
+  }, [id]);
+  return null;
+}
+
+function OpenPanel({ id }: { id: PanelId }) {
+  const [Panel] = useState(() => lazy(loaders[id]));
+  return (
+    <ErrorBoundary name={id} fallback={<FailedPanel id={id} />}>
+      <Suspense fallback={null}><Panel /></Suspense>
+    </ErrorBoundary>
+  );
+}
 
 /** Esc closes the top-most popover; a press outside every panel and tile closes them all. */
 function useDismissal() {
@@ -83,13 +103,7 @@ function GeometrySync() {
 // Switching popovers must not reconcile the strip and its widgets.
 function Panels() {
   const panel = useDockUi((s) => s.panel);
-  return (
-    <Suspense fallback={null}>
-      {panel === "start" && <StartMenu />}
-      {panel === "widgets" && <WidgetPicker />}
-      {panel === "settings" && <SettingsPanel />}
-    </Suspense>
-  );
+  return panel ? <OpenPanel key={panel} id={panel} /> : null;
 }
 
 export function Dock() {
