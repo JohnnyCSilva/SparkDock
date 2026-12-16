@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.20
+
+- Windows' own Start menu is back on the Windows key and the Start button. The new SparkDock Complete Windhawk mod (windhawk/) styles it, and the volume and brightness pop-ups, with SparkDock's themes.
+- The dock no longer jumps or flashes when cards open or windows change, and stays calmer while terminals update their titles.
+- Notifications show the app's icon and a red dot instead of a count. Screenshot notifications stay in the notification list instead of popping up.
+- The large music player has an even cover margin and a better placed progress bar.
+
 ## 0.1.19
 
 - Fixed a white strip behind magnified dock icons.
