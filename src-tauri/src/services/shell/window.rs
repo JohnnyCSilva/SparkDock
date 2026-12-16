@@ -24,7 +24,7 @@ use tauri::{AppHandle, Emitter, Manager, WebviewWindow};
 use windows::core::w;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
-    CombineRgn, CreateRectRgn, DeleteObject, GetWindowRgn, GetWindowRgnBox, SetWindowRgn, HGDIOBJ, HRGN, NULLREGION, RGN_DIFF,
+    CombineRgn, CreateRectRgn, CreateRoundRectRgn, DeleteObject, GetWindowRgn, GetWindowRgnBox, SetWindowRgn, HGDIOBJ, HRGN, NULLREGION, RGN_DIFF,
     RedrawWindow, RDW_ALLCHILDREN, RDW_INVALIDATE, RDW_NOERASE, RGN_ERROR, RGN_OR,
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON, VK_RBUTTON};
@@ -96,10 +96,10 @@ struct Dock {
     hits: Vec<HitRect>,
     hit_full: bool,
     /// None = never applied; Some(None) = whole window; Some(Some(list)) = these rects.
-    applied_region: Option<Option<Vec<Rect>>>,
+    applied_region: Option<Option<Vec<RegionPart>>>,
     region_ok: bool,
     /// Clickable rects in screen coordinates (for the outside-click hook).
-    screen_hits: Vec<Rect>,
+    screen_hits: Vec<RegionPart>,
     hover: bool,
     held_until: Option<Instant>,
     visibility: Visibility,
@@ -630,7 +630,7 @@ pub fn set_geometry(geo: DockGeometry) {
 }
 
 /// `popover`: something interactive is open (None = anything that takes room). `toast`: toasts show.
-pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool, hover: f64) {
+pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool, hover: f64, lightweight: bool) {
     let h = if height.is_finite() { height.clamp(0.0, 4000.0) } else { 0.0 };
     let hover = if hover.is_finite() { hover.clamp(0.0, h.max(0.0)) } else { 0.0 };
     let (grow, popover_changed, toast_changed, became_empty, wake) = {
@@ -656,7 +656,7 @@ pub fn set_overlay(label: &str, height: f64, popover: Option<bool>, toast: bool,
             d.overlay_empty_since = Some(Instant::now());
         }
         // A card or menu, not just hover labels (those are exactly the hover height).
-        let wake = open && h > hover + 0.5 && d.mem_low;
+        let wake = open && !lightweight && h > hover + 0.5 && d.mem_low;
         if wake {
             d.mem_low = false;
         }
@@ -709,8 +709,8 @@ fn schedule_shrink(label: &str) {
         return;
     }
     let l = label.to_string();
-    std::thread::spawn(move || {
-        std::thread::sleep(SHRINK_AFTER + Duration::from_millis(200));
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(SHRINK_AFTER + Duration::from_millis(200)).await;
         let shrink = {
             let mut s = state();
             match s.docks.iter_mut().find(|d| d.label == l) {
@@ -718,18 +718,19 @@ fn schedule_shrink(label: &str) {
                     match d.overlay_empty_since {
                         Some(t) if t.elapsed() >= SHRINK_AFTER => {
                             d.sticky = d.hover_room;
-                            d.mem_low = true;
-                            true
+                            Some(!std::mem::replace(&mut d.mem_low, true))
                         }
-                        _ => false,
+                        _ => None,
                     }
                 }
-                _ => false,
+                _ => None,
             }
         };
-        if shrink {
-            if let Some(w) = APP.get().and_then(|app| app.get_webview_window(&l)) {
-                super::memory::set_low(&w, true);
+        if let Some(restore_low) = shrink {
+            if restore_low {
+                if let Some(w) = APP.get().and_then(|app| app.get_webview_window(&l)) {
+                    super::memory::set_low(&w, true);
+                }
             }
             on_main(move || apply_window_rect(&l, false));
         }
@@ -1107,6 +1108,24 @@ fn apply_window_rect(label: &str, force: bool) {
 }
 
 /// Limits drawing and clicks to the visible parts. Main thread.
+type RegionPart = (Rect, i32);
+
+fn region_part(hit: &HitRect, edge: Edge, scale: f64, w: i32, h: i32) -> Option<RegionPart> {
+    let rect = hit_to_window(hit, edge, scale, w, h)?;
+    let limit = rect.width().min(rect.height()) / 2;
+    let radius = ((hit.radius * scale).round() as i32).clamp(0, limit);
+    Some((rect, radius))
+}
+
+fn inside_part(&(r, radius): &RegionPart, x: i32, y: i32) -> bool {
+    if !r.contains(x, y) || radius == 0 {
+        return r.contains(x, y);
+    }
+    let dx = x - x.clamp(r.left + radius, r.right - radius);
+    let dy = y - y.clamp(r.top + radius, r.bottom - radius);
+    dx * dx + dy * dy <= radius * radius
+}
+
 fn apply_region(label: &str) {
     let (raw, wanted, window) = {
         let s = state();
@@ -1120,31 +1139,31 @@ fn apply_region(label: &str) {
         if w <= 0 || h <= 0 {
             return;
         }
-        let wanted: Option<Vec<Rect>> = if dragging || d.hit_full {
+        let wanted: Option<Vec<RegionPart>> = if dragging || d.hit_full {
             None
         } else {
             // Toasts stay on screen (and clickable) while the dock is auto-hidden.
-            let toasts = || -> Vec<Rect> {
+            let toasts = || -> Vec<RegionPart> {
                 if !d.toast {
                     return Vec::new();
                 }
-                d.hits.iter().filter(|hit| hit.toast).filter_map(|hit| hit_to_window(hit, s.geo.edge, d.scale, w, h)).collect()
+                d.hits.iter().filter(|hit| hit.toast).filter_map(|hit| region_part(hit, s.geo.edge, d.scale, w, h)).collect()
             };
             match d.visibility {
                 Visibility::Suppressed => Some(Vec::new()),
                 Visibility::Autohidden => {
                     // Only the edge under the bar brings it back, not the whole screen width.
                     let span = bar_span(&d.hits, d.scale, w);
-                    let mut list = vec![sliver(s.geo.edge, w, h, SLIVER_PX, span)];
+                    let mut list = vec![(sliver(s.geo.edge, w, h, SLIVER_PX, span), 0)];
                     list.extend(toasts());
                     Some(list)
                 }
                 Visibility::Shown => {
-                    let mut list: Vec<Rect> =
-                        d.hits.iter().filter_map(|hit| hit_to_window(hit, s.geo.edge, d.scale, w, h)).collect();
+                    let mut list: Vec<RegionPart> =
+                        d.hits.iter().filter_map(|hit| region_part(hit, s.geo.edge, d.scale, w, h)).collect();
                     if list.is_empty() {
                         if let Some(strip) = d.strip {
-                            list.push(strip.offset(-d.window.left, -d.window.top));
+                            list.push((strip.offset(-d.window.left, -d.window.top), 0));
                         }
                     }
                     Some(list)
@@ -1160,9 +1179,9 @@ fn apply_region(label: &str) {
     if !ok && !REGION_WARNED.swap(true, Ordering::SeqCst) {
         tracing::warn!("SetWindowRgn failed; the dock window will not let clicks through its empty parts");
     }
-    let screen: Vec<Rect> = match &wanted {
-        Some(list) => list.iter().map(|r| r.offset(window.left, window.top)).collect(),
-        None => vec![window],
+    let screen: Vec<RegionPart> = match &wanted {
+        Some(list) => list.iter().map(|&(r, radius)| (r.offset(window.left, window.top), radius)).collect(),
+        None => vec![(window, 0)],
     };
     let mut s = state();
     if let Some(d) = s.docks.iter_mut().find(|d| d.label == label) {
@@ -1175,7 +1194,7 @@ fn apply_region(label: &str) {
 /// None = the whole window. The system owns the region after a successful SetWindowRgn.
 /// A full background erase while the magnifier grows can leave a white strip behind
 /// the transparent WebView. Schedule paint only for newly exposed pixels, without erasing.
-unsafe fn set_region(h: HWND, rects: Option<&[Rect]>) -> bool {
+unsafe fn set_region(h: HWND, rects: Option<&[RegionPart]>) -> bool {
     match rects {
         // The whole window: it gains area unless it had no region already.
         None => unsafe {
@@ -1191,8 +1210,12 @@ unsafe fn set_region(h: HWND, rects: Option<&[Rect]>) -> bool {
             if rgn.is_invalid() {
                 return false;
             }
-            for r in list {
-                let part = CreateRectRgn(r.left, r.top, r.right, r.bottom);
+            for &(r, radius) in list {
+                let part = if radius > 0 {
+                    CreateRoundRectRgn(r.left, r.top, r.right, r.bottom, radius * 2, radius * 2)
+                } else {
+                    CreateRectRgn(r.left, r.top, r.right, r.bottom)
+                };
                 if !part.is_invalid() {
                     let _ = CombineRgn(Some(rgn), Some(rgn), Some(part), RGN_OR);
                     let _ = DeleteObject(HGDIOBJ::from(part));
@@ -1222,17 +1245,26 @@ fn magnification_only_invalidates_the_exposed_band() {
         let h = CreateWindowExW(Default::default(), w!("STATIC"), None, WS_POPUP, 0, 0, 400, 200, None, None, None, None).unwrap();
         let bar = Rect { left: 0, top: 140, right: 400, bottom: 200 };
         let zoom = Rect { left: 40, top: 70, right: 320, bottom: 200 };
-        assert!(set_region(h, Some(&[bar])));
+        assert!(set_region(h, Some(&[(bar, 0)])));
         let expanded = CreateRectRgn(40, 70, 320, 200);
         let dirty = region_added(h, expanded).unwrap().unwrap();
         assert!(PtInRegion(dirty, 150, 100).as_bool());
         assert!(!PtInRegion(dirty, 150, 150).as_bool());
         assert!(!PtInRegion(dirty, 20, 100).as_bool());
         let _ = DeleteObject(HGDIOBJ::from(dirty));
-        assert!(set_region(h, Some(&[bar, zoom])));
+        assert!(set_region(h, Some(&[(bar, 0), (zoom, 0)])));
         assert!(region_added(h, expanded).unwrap().is_none());
+        let hit = HitRect { left: 20.0, width: 140.0, near: 35.0, far: 100.0, radius: 16.0, ..Default::default() };
+        let rounded = region_part(&hit, Edge::Top, 2.0, 400, 200).unwrap();
+        assert_eq!(rounded, (zoom, 32));
+        assert!(set_region(h, Some(&[(bar, 0), rounded])));
+        assert_ne!(GetWindowRgn(h, expanded), RGN_ERROR);
+        for (x, y, expected) in [(40, 70, false), (319, 70, false), (150, 70, true), (41, 104, true)] {
+            assert_eq!(PtInRegion(expanded, x, y).as_bool(), expected);
+            assert_eq!(inside_part(&rounded, x, y), expected);
+        }
         let _ = DeleteObject(HGDIOBJ::from(expanded));
-        assert!(set_region(h, Some(&[bar])));
+        assert!(set_region(h, Some(&[(bar, 0)])));
         DestroyWindow(h).unwrap();
     }
 }
@@ -1670,7 +1702,7 @@ pub(super) fn on_global_click(x: i32, y: i32) {
         Some(Ok(s)) => s
             .docks
             .iter()
-            .filter(|d| d.overlay > 0.5 && !d.screen_hits.iter().any(|r| r.contains(x, y)))
+            .filter(|d| d.overlay > 0.5 && !d.screen_hits.iter().any(|r| inside_part(r, x, y)))
             .map(|d| d.label.clone())
             .collect(),
         _ => return,

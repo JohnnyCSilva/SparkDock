@@ -256,6 +256,8 @@ pub fn edge_for_point(monitor: Rect, y: i32) -> Edge {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct HitRect {
+    /// Corner radius in CSS pixels, zero for square regions.
+    pub radius: f64,
     pub left: f64,
     pub width: f64,
     pub near: f64,

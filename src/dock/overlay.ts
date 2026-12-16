@@ -26,7 +26,10 @@ const TOAST_IDS = new Set(["alerts"]);
  *  the bar drawn too high). */
 const HOVER_IDS = new Set(["tile-name", "apps-label", "apps-preview", "apps-magnify"]);
 
+const MENU_IDS = new Set(["menu", "apps-menu", "point-menu"]);
+
 interface OverlayState {
+  lightweight: boolean;
   height: number;
   /** A card, menu or panel is open. */
   popover: boolean;
@@ -36,7 +39,7 @@ interface OverlayState {
   hover: number;
 }
 
-let sent: OverlayState = { height: 0, popover: false, toast: false, hover: 0 };
+let sent: OverlayState = { lightweight: true, height: 0, popover: false, toast: false, hover: 0 };
 let shrinkTimer: ReturnType<typeof setTimeout> | undefined;
 
 function send(state: OverlayState) {
@@ -47,6 +50,7 @@ function send(state: OverlayState) {
 useOverlay.subscribe((s) => {
   const ids = Object.keys(s.heights);
   const want: OverlayState = {
+    lightweight: ids.every(id => MENU_IDS.has(id) || HOVER_IDS.has(id) || TOAST_IDS.has(id)),
     height: Math.max(0, ...Object.values(s.heights)),
     popover: ids.some((id) => !TOAST_IDS.has(id)),
     toast: ids.some((id) => TOAST_IDS.has(id)),
@@ -55,9 +59,9 @@ useOverlay.subscribe((s) => {
   // A popover opened or closed: a text field that went away with it gives the keyboard back.
   scheduleFocusCheck();
   clearTimeout(shrinkTimer);
-  if (want.height === sent.height && want.popover === sent.popover && want.toast === sent.toast && want.hover === sent.hover) return;
+  if (want.lightweight === sent.lightweight && want.height === sent.height && want.popover === sent.popover && want.toast === sent.toast && want.hover === sent.hover) return;
   // Growing or opening goes at once; shrinking and closing wait for the close animation.
-  const opens = want.height > sent.height || (want.popover && !sent.popover) || (want.toast && !sent.toast);
+  const opens = (!want.lightweight && sent.lightweight) || want.height > sent.height || (want.popover && !sent.popover) || (want.toast && !sent.toast);
   if (opens) send(want);
   else shrinkTimer = setTimeout(() => send(want), 180);
 });

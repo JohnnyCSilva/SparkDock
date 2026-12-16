@@ -1,11 +1,11 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useSettings } from "../../core/store";
 import { usePageVisible } from "../../core/useVisible";
 import { isMainWindow } from "../../core/windowLabel";
 import { useDockUi } from "../../dock/ui";
 import { useAppearancePrefs } from "../../settings/keys";
 import { setGlassTone, setLiveGlass } from "../apply";
-import { glassLook, type GlassLook } from "../themes";
+import { glassLook, macGlassStrength, type GlassLook } from "../themes";
 import { GlassEngine } from "./engine";
 
 /**
@@ -25,7 +25,12 @@ export function LiveGlass() {
   const source = useAppearancePrefs((s) => s.glassSource);
   const hidden = useDockUi((s) => s.hidden);
   const pageVisible = usePageVisible();
-  const look = glassLook(theme, widgetStyle);
+  const strength = useAppearancePrefs(s => s.glassStrength);
+  const base = glassLook(theme, widgetStyle);
+  const look = useMemo(() => base?.bar ? macGlassStrength(base, strength) : base, [base, strength]);
+  useLayoutEffect(() => {
+    document.documentElement.style.setProperty("--mac-glass", String(Math.max(0, Math.min(100, strength)) / 100));
+  }, [strength]);
   const toneAware = theme === "clear" && widgetStyle === "frosted";
 
   useEffect(() => {

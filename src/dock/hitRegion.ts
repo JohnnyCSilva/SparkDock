@@ -24,6 +24,7 @@ export interface HitRect {
   bar?: boolean;
   /** Px added on each side (shadow), left out of that reveal edge. */
   inset?: number;
+  radius?: number;
 }
 
 interface Entry {
@@ -80,6 +81,7 @@ function compute(): HitRect[] {
     if (r.width <= 0 || r.height <= 0) continue;
     const box = e.grow > 0 ? grownRect(r, e.grow, d.edge) : r;
     const hit = toHitRect(box, e.kind, e.pad, d.edge, vh, thickness);
+    if (id === "overlay:start") hit.radius = parseFloat(e.el.style.borderRadius) || 0;
     out.push(id === TOAST_HIT ? { ...hit, toast: true } : hit);
   }
   return out;

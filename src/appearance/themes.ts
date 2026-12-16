@@ -49,6 +49,20 @@ export const THEMES: ThemeMeta[] = [
   { id: "clear", name: "Clear", blurb: "Widgets float with no bar behind them.", light: false, glass: null },
 ];
 
+export function macGlassStrength(look: GlassLook, percent: number): GlassLook {
+  const amount = Math.max(0, Math.min(100, percent)) / 100;
+  return {
+    ...look,
+    frost: look.frost * 5 * amount,
+    tileFrost: look.tileFrost * 3 * amount,
+    bend: look.bend * amount * 1.6,
+    tileBend: look.tileBend * amount * 1.6,
+    rim: look.rim * amount * 1.8,
+    tileRim: look.tileRim * amount * 1.8,
+    saturation: 1 + (look.saturation - 1) * amount * 1.6,
+  };
+}
+
 export function galleryId(id: ThemeId): ThemeId {
   return id === "midnight" || id === "ios-glass" ? "glass" : id;
 }

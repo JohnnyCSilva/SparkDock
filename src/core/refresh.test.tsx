@@ -66,6 +66,24 @@ it("skips overlapping polls and immediately switches to a new target", async () 
   expect(read).toHaveBeenCalledTimes(4);
 });
 
+it("keeps unchanged quiet polls out of React and publishes changes", async () => {
+  let on = false;
+  let renders = 0;
+  mockService("test", { status: async () => ({ on }) });
+  const { result } = renderHook(() => {
+    renders++;
+    return useService<{ on: boolean }>("test", "status", undefined, { refreshMs: 1000, quietPoll: true });
+  });
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  const baseline = renders;
+  await act(() => vi.advanceTimersByTimeAsync(12000));
+  expect(renders).toBe(baseline);
+  on = true;
+  await act(() => vi.advanceTimersByTimeAsync(1000));
+  expect(result.current.data?.on).toBe(true);
+  expect(renders).toBe(baseline + 1);
+});
+
 it("ticks the seconds ring without reformatting the date or resizing the time", () => {
   vi.setSystemTime(new Date(2026, 11, 15, 17, 15, 10));
   const format = vi.spyOn(Date.prototype, "toLocaleDateString");

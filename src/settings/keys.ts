@@ -63,6 +63,7 @@ export interface AppearancePrefs {
    * of screenshots and recordings. Off (the default): the glass shows the desktop picture.
    */
   liveGlass: boolean;
+  glassStrength: number;
   glassFps: 30 | 60;
   glassSource: GlassSource;
   /** Switch between two themes with Windows' light/dark mode. */
@@ -126,6 +127,7 @@ export const DEFAULT_APPEARANCE: AppearancePrefs = {
   appIconSize: "m",
   appCards: true,
   liveGlass: false,
+  glassStrength: 55,
   glassFps: 30,
   glassSource: "auto",
   followSystem: false,

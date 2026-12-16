@@ -291,7 +291,7 @@ function NotificationsButton({ ctx }: { ctx: Ctx }) {
 }
 
 function PowerButton({ ctx }: { ctx: Ctx }) {
-  const power = useService<PowerStatus>("system", "power_status", undefined, { enabled: !ctx.isSample, refreshMs: POWER_REFRESH_MS });
+  const power = useService<PowerStatus>("system", "power_status", undefined, { enabled: !ctx.isSample, quietPoll: true, refreshMs: POWER_REFRESH_MS });
   const updates = !ctx.isSample && Boolean(power.data?.updatesPending);
   return (
     <Btn
@@ -324,7 +324,7 @@ function ToggleButton({ id, ctx, toggles }: { id: ToggleId; ctx: Ctx; toggles: R
 }
 
 function KeyboardButton({ ctx }: { ctx: Ctx }) {
-  const svc = useService<boolean>("system", "keyboard_state", undefined, { refreshMs: 3000, enabled: ctx.live });
+  const svc = useService<boolean>("system", "keyboard_state", undefined, { quietPoll: true, refreshMs: 3000, enabled: ctx.live });
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (svc.data !== undefined) setOpen(svc.data);
@@ -347,7 +347,7 @@ function KeyboardButton({ ctx }: { ctx: Ctx }) {
 }
 
 function ThemeButton({ ctx }: { ctx: Ctx }) {
-  const svc = useService<ThemeState>("system", "theme_get", undefined, { refreshMs: 15_000, enabled: ctx.live });
+  const svc = useService<ThemeState>("system", "theme_get", undefined, { quietPoll: true, refreshMs: 15_000, enabled: ctx.live });
   const [light, setLight] = useState<boolean | null>(null);
   useEffect(() => {
     if (svc.data) setLight(svc.data.appsLight);
@@ -364,7 +364,8 @@ function ThemeButton({ ctx }: { ctx: Ctx }) {
         setLight(next);
         call<ThemeState>("system", "theme_set", { light: next })
           .then((t) => t && setLight(t.appsLight))
-          .catch(() => setLight(!next));
+          .catch(() => setLight(!next))
+          .finally(svc.refresh);
       }}
     />
   );

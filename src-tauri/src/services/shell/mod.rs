@@ -92,6 +92,8 @@ struct OverlayArgs {
     /// that much room when it gives the card area back.
     #[serde(default)]
     hover: f64,
+    #[serde(default)]
+    lightweight: bool,
 }
 
 #[derive(Deserialize)]
@@ -163,7 +165,7 @@ pub fn register(reg: &mut Registrar) {
         });
         reg.add("shell", "set_overlay", |_app: AppHandle, a: OverlayArgs| async move {
             check_label(&a.label)?;
-            window::set_overlay(&a.label, a.height, a.popover, a.toast, a.hover);
+            window::set_overlay(&a.label, a.height, a.popover, a.toast, a.hover, a.lightweight);
             Ok::<_, SvcError>(())
         });
         reg.add("shell", "set_hit_rects", |_app: AppHandle, a: HitArgs| async move {

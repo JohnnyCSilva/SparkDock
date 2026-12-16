@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { fitAccent, parseHex, textOn, toHex } from "./color";
-import { galleryId, glassLook, isLightTheme, THEMES } from "./themes";
+import { galleryId, glassLook, macGlassStrength, isLightTheme, THEMES } from "./themes";
 import { parseSettingsFile } from "../settings/transfer";
 
 describe("colour helpers", () => {
@@ -28,6 +28,13 @@ describe("themes", () => {
     expect(galleryId("ios-glass")).toBe("glass");
     expect(isLightTheme("ios-glass", "black")).toBe(true);
     expect(isLightTheme("glass", "black")).toBe(false);
+  });
+  it("adjusts macOS frost without changing the preset", () => {
+    const base = glassLook("glass", "black")!;
+    expect(macGlassStrength(base, 0).frost).toBe(0);
+    expect(macGlassStrength(base, 55).frost).toBeGreaterThan(base.frost);
+    expect(macGlassStrength(base, 100).frost).toBe(20);
+    expect(base.frost).toBe(4);
   });
   it("only glass styles (and frosted Clear) get live glass", () => {
     expect(glassLook("black", "frosted")).toBeNull();

@@ -258,7 +258,7 @@ function GlassGroup() {
   const theme = useSettings((s) => s.theme);
   const prefs = useAppearancePrefs();
   const hasGlass = glassLook(theme, prefs.widgetStyle) !== null;
-  const state = useService<GlassState | null>("appearance", "glass_state", undefined, { refreshMs: 2000, enabled: hasGlass });
+  const state = useService<GlassState | null>("appearance", "glass_state", undefined, { refreshMs: 2000, enabled: hasGlass && prefs.liveGlass });
   const s = state.data;
   if (!hasGlass) return null;
   const statusText = !prefs.liveGlass
@@ -268,6 +268,10 @@ function GlassGroup() {
       : "Waiting for the first frame…";
   return (
     <Group title="Glass" footer={statusText}>
+      {galleryId(theme) === "glass" && (
+        <RangeRow label="Glass intensity" min={0} max={100} unit="%" value={prefs.glassStrength}
+          onChange={glassStrength => updateAppearance({ glassStrength })} />
+      )}
       <Row
         label="Live glass"
         info="Refracts and blurs the actual screen content behind the dock, open windows included, updating as it changes. When on, screenshots and screen recordings leave the dock out. When off, the glass uses your desktop picture."

@@ -7,7 +7,8 @@
 }
 :is([data-theme="glass"],[data-theme="ios-glass"]) .start-menu {
   --start-surface: color-mix(in srgb, var(--g-glass-fallback) 55%, var(--g-card));
-  backdrop-filter: blur(26px) saturate(145%);
+  --mac-panel-blur: blur(calc(40px * var(--mac-glass, .55))) saturate(calc(100% + 80% * var(--mac-glass, .55)));
+  backdrop-filter: var(--mac-panel-blur);
 }
 [data-theme="graphite"] .start-menu { --start-surface: color-mix(in srgb, var(--g-bar) 50%, var(--g-card)); }
 [data-theme="clear"] .start-menu { --start-surface: color-mix(in srgb, var(--g-tile) 40%, var(--g-card)); }
@@ -21,7 +22,7 @@
 }
 :is([data-theme="glass"],[data-theme="ios-glass"],[data-theme="clear"]) .start-menu.start-dock {
   background: linear-gradient(165deg, var(--g-bar-highlight), transparent 40%), var(--start-surface);
-  backdrop-filter: var(--g-card-blur);
+  backdrop-filter: var(--mac-panel-blur, var(--g-card-blur));
 }
 .start-body {
   position: relative;

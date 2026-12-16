@@ -99,7 +99,7 @@ html[data-keynav] [data-sparkdock-tile] [role="button"]:focus {
 @keyframes g-menu-in {
   from {
     opacity: 0;
-    transform: scale(0.97);
+    /* Keep the native menu region stable while fading in. */
   }
 }
 .g-menu-in {

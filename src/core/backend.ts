@@ -203,6 +203,8 @@ export interface ServiceState<T> {
 export interface ServiceOptions {
   /** Re-fetch every N ms while visible. */
   refreshMs?: number;
+  /** Small JSON snapshots only. Periodic reads publish changes without loading transitions. */
+  quietPoll?: boolean;
   enabled?: boolean;
 }
 
@@ -225,23 +227,31 @@ export function useService<T>(service: string, method: string, args?: unknown, o
   const pending = useRef(false);
   const request = useRef<(() => void) | null>(null);
 
-  const run = useCallback(() => {
+  const lastSnapshot = useRef<string | undefined>(undefined);
+  const run = useCallback((periodic = false) => {
+    const quiet = periodic && opts.quietPoll;
     const id = ++seq.current;
     lastFetch.current = Date.now();
     pending.current = true;
-    setState((s) => s.loading ? s : { ...s, loading: true });
+    if (!quiet) setState((s) => s.loading ? s : { ...s, loading: true });
     call<T>(service, method, JSON.parse(argsKey))
       .then((data) => {
         if (id !== seq.current) return;
         pending.current = false;
+        if (opts.quietPoll) {
+          const key = JSON.stringify(data);
+          if (quiet && key !== undefined && key === lastSnapshot.current) return;
+          lastSnapshot.current = key;
+        }
         setState({ data, error: undefined, loading: false, updatedAt: Date.now() });
       })
       .catch((error: BackendError) => {
         if (id !== seq.current) return;
         pending.current = false;
+        lastSnapshot.current = undefined;
         setState((s) => ({ ...s, error, loading: false }));
       });
-  }, [service, method, argsKey]);
+  }, [service, method, argsKey, opts.quietPoll]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -254,11 +264,12 @@ export function useService<T>(service: string, method: string, args?: unknown, o
     if (changed || (due && !pending.current)) run();
     if (!refreshMs) return;
     const t = setInterval(() => {
-      if (!pending.current) run();
+      if (!pending.current) run(true);
     }, refreshMs);
     return () => clearInterval(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, enabled, opts.refreshMs]);
 
-  return { ...state, refresh: run };
+  const refresh = useCallback(() => run(), [run]);
+  return { ...state, refresh };
 }

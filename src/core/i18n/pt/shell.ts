@@ -110,6 +110,7 @@ export const SHELL: Record<string, string> = {
   "An unexpected error occurred.": "Ocorreu um erro inesperado.",
 
   // Themes and accents
+  "Glass intensity": "Intensidade do vidro",
   "Live glass": "Vidro em tempo real",
   Glass: "Vidro",
   "See-through glass with refracted edges.": "Vidro transparente com rebordos refratados.",
