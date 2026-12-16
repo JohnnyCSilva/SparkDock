@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect } from "react";
 import { isTauri, useTopic } from "../core/backend";
 import { updateSettings, useSettings } from "../core/store";
 import { useAppearancePrefs } from "../settings/keys";
+import { radiusScale, useRadius } from "./radius";
 import { applyAppearance } from "./apply";
 import { parseHex, luminance } from "./color";
 import { LiveGlass } from "./glass/LiveGlass";
@@ -39,6 +40,12 @@ export function AppearanceRoot() {
   const theme = useSettings((s) => s.theme);
   const accent = useSettings((s) => s.accent);
   const prefs = useAppearancePrefs();
+  const [radius] = useRadius();
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.style.setProperty("--g-radius-scale", String(radiusScale(radius)));
+    root.toggleAttribute("data-radius", radiusScale(radius) !== 1);
+  }, [radius]);
   const system = useSystemTheme(prefs.followSystem || prefs.accentSource === "windows");
   const album = useAlbumAccent(prefs.albumArtAccent);
 

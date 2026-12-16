@@ -26,7 +26,7 @@ export function ThemePreview({ theme, widgetStyle = "frosted", widgetColour, acc
     <div aria-hidden data-theme={theme} data-widget-style={widgetStyle} className="relative overflow-hidden" style={style}>
       <div
         className="g-bar absolute bottom-[10px] left-1/2 flex h-[34px] w-[184px] origin-bottom items-center gap-[4px] rounded-[12px] p-[4px]"
-        style={{ "--g-radius-tile": "7px", transform: `translateX(-50%) scale(${Math.min(1, height / 132)})` } as CSSProperties}
+        style={{ "--g-radius-tile": `calc(7px * var(--g-radius-scale))`, transform: `translateX(-50%) scale(${Math.min(1, height / 132)})` } as CSSProperties}
       >
         <div className={chip + " w-[54px] flex-col items-start justify-center px-[6px] leading-none"}>
           <span className="text-[11px] font-semibold tabular-nums text-fg">9:41</span>

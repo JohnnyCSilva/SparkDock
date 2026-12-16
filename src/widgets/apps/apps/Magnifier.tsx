@@ -155,7 +155,7 @@ export function Magnifier({
   const top = boxes.reduce((best, b, i) => (b.scale > boxes[best].scale ? i : best), 0);
   return createPortal(
     // Below popovers (z-30): menus and previews stay on top of the enlarged icons.
-    <div data-sparkdock-magnify={owner} className="pointer-events-none fixed inset-0 z-[25]" style={{ ["--g-radius-tile" as string]: `${Math.round(m.height * 0.27)}px` }}>
+    <div data-sparkdock-magnify={owner} className="pointer-events-none fixed inset-0 z-[25]" style={{ ["--g-radius-tile" as string]: `calc(${Math.round(m.height * 0.27)}px * var(--g-radius-scale))` }}>
       {items.map((it, i) => {
         const b = boxes[i];
         const s = b.scale;
@@ -190,7 +190,7 @@ export function Magnifier({
                   transform: `translateX(-50%) scale(${1 / s})`,
                   transformOrigin: edge === "bottom" ? "50% 100%" : "50% 0%",
                   [edge === "bottom" ? "bottom" : "top"]: "calc(100% + 6px)",
-                  borderRadius: 8,
+                  borderRadius: "calc(8px * var(--g-radius-scale))",
                 }}
               >
                 {name}

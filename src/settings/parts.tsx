@@ -131,7 +131,7 @@ export function InfoTip({ children }: { children: ReactNode }) {
               left: Math.max(140, Math.min(pos.x, window.innerWidth - 140)),
               top: pos.y,
               transform: pos.below ? "translateX(-50%)" : "translate(-50%, -100%)",
-              borderRadius: 10,
+              borderRadius: "calc(10px * var(--g-radius-scale))",
             }}
           >
             {children}

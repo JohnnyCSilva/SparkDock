@@ -1,0 +1,35 @@
+.start-menu.start-dock {
+  background: var(--g-bar);
+  border-color: var(--g-bar-line);
+  backdrop-filter: var(--g-bar-blur);
+  box-shadow: var(--g-bar-shadow), inset 0 1px 0 var(--g-bar-highlight);
+
+}
+/* Live refraction only runs beneath the actual bar. Use its translucent
+   fallback with the panel surface behind text instead of the bare tint. */
+:is([data-theme="glass"], [data-theme="ios-glass"]) .start-menu.start-dock {
+  background: linear-gradient(165deg, var(--g-bar-highlight), transparent 40%),
+    color-mix(in srgb, var(--g-glass-fallback) 35%, var(--g-card));
+  backdrop-filter: var(--g-card-blur);
+}
+[data-theme="clear"] .start-menu.start-dock {
+  background: var(--g-card);
+}
+.start-menu.start-glass {
+  background: linear-gradient(145deg, var(--g-accent-soft), transparent 58%), var(--g-card);
+}
+.start-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--start-cell)), 1fr));
+  gap: var(--start-gap);
+}
+.start-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 3px;
+  color: var(--g-dim);
+  font-weight: 600;
+}
+.start-app { touch-action: pan-y; }
+.start-app:focus-visible { outline: 1px solid var(--g-accent); outline-offset: -1px; }

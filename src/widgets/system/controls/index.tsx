@@ -1,3 +1,4 @@
+import { radiusScale, useRadius } from "../../../appearance/radius";
 import { Bell, BellRing, Pencil, Plug, Power, SlidersHorizontal, Sun, Moon, type LucideIcon } from "lucide-react";
 import { useCallback, useEffect, useState, type MouseEvent, type ReactNode, type WheelEvent } from "react";
 import { call, useService, useTopic } from "../../../core/backend";
@@ -73,10 +74,11 @@ function ControlsTile({ instanceId, config, size, isSample }: TileProps<Controls
     [instanceId],
   );
 
+  const scale = radiusScale(useRadius()[0]);
   const ctx: Ctx = {
     size,
     btn: size - 2 * Math.round(size * PAD),
-    radius: config.shape === "circle" ? size : config.shape === "square" ? 0 : Math.round(size * 0.18),
+    radius: config.shape === "circle" ? size : config.shape === "square" ? 0 : Math.round(size * 0.18) * scale,
     indicator: config.indicator ?? "line",
     icon: Math.round(size * 0.36),
     badge: Math.max(12, Math.round(size * 0.3)),

@@ -1,3 +1,4 @@
+import { useRadius } from "../../appearance/radius";
 import { Check, Monitor, Palette } from "lucide-react";
 import { useService } from "../../core/backend";
 import { updateSettings, useSettings, type ThemeId } from "../../core/store";
@@ -7,7 +8,7 @@ import { galleryId } from "../../appearance/themes";
 import { Segmented, Toggle } from "../../ui/controls";
 import { cx } from "../../ui/cx";
 import { updateAppearance, useAppearancePrefs, type WidgetStyle } from "../keys";
-import { Group, Row } from "../parts";
+import { Group, RangeRow, Row } from "../parts";
 
 interface GlassState {
   tier: string;
@@ -19,9 +20,22 @@ export function AppearancePage() {
   return (
     <>
       <ThemeGallery />
+      <RadiusGroup />
       <AccentGroup />
       <GlassGroup />
     </>
+  );
+}
+
+function RadiusGroup() {
+  const [radius, setRadius] = useRadius();
+  return (
+    <Group>
+      <RangeRow label="Corner radius" min={0} max={32} value={radius} onChange={setRadius} />
+      <button className="px-3.5 py-2 text-xs text-accent disabled:text-dim" disabled={radius === 16} onClick={() => setRadius(16)}>
+        Restore default corners
+      </button>
+    </Group>
   );
 }
 

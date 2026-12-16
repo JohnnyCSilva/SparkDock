@@ -94,6 +94,7 @@ mockService("shell", {
   }),
   close_ready: () => undefined,
   monitors: () => MONITORS,
+  start_key: () => true,
   hotkeys_set: ({ hotkeys }: { hotkeys: Array<{ id: string; keys: string }> }) =>
     (hotkeys ?? []).map((h) => ({ id: h.id, keys: h.keys, ok: true, error: null })),
   get_state: () => ({

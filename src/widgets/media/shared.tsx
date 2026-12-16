@@ -196,7 +196,7 @@ export function Cover({ np, size, radius, className }: { np: NowPlaying | undefi
   const r = radius ?? Math.round(size * 0.18);
   const cover = np?.cover && np.cover !== failed ? np.cover : null;
   return (
-    <div className={cx("relative grid shrink-0 place-items-center overflow-hidden bg-input", className)} style={{ width: size, height: size, borderRadius: r }}>
+    <div className={cx("relative grid shrink-0 place-items-center overflow-hidden bg-input", className)} style={{ width: size, height: size, borderRadius: `calc(${r}px * var(--g-radius-scale))` }}>
       {cover ? (
         <img src={cover} alt="" className="h-full w-full object-cover" draggable={false} onError={() => setFailed(cover)} />
       ) : (

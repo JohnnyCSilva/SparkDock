@@ -371,15 +371,114 @@ unsafe extern "system" fn mouse_proc(code: i32, wparam: WPARAM, lparam: LPARAM) 
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
+static START_KEY: AtomicBool = AtomicBool::new(false);
+
+// Shared with the temporary Esc listener. All hook changes run on the UI thread.
+pub fn set_start_key(enabled: bool) -> bool {
+    if enabled && KEY_HOOK.load(Ordering::SeqCst) == 0 {
+        let module = unsafe { GetModuleHandleW(PCWSTR::null()) }.ok().map(HINSTANCE::from);
+        let Ok(h) = (unsafe { SetWindowsHookExW(WH_KEYBOARD_LL, Some(key_proc), module, 0) }) else {
+            return false;
+        };
+        KEY_HOOK.store(h.0 as isize, Ordering::SeqCst);
+    }
+    START_KEY.store(enabled, Ordering::SeqCst);
+    TAP.with(|tap| tap.set(None));
+    if !enabled && MOUSE_HOOK.load(Ordering::SeqCst) == 0 {
+        remove_hooks();
+    }
+    true
+}
+
+thread_local! {
+    static TAP: std::cell::Cell<Option<u32>> = const { std::cell::Cell::new(None) };
+}
+
+fn win_tap(pending: &mut Option<u32>, key: u32, up: bool, modified: bool) -> bool {
+    if !matches!(key, 0x5B | 0x5C) || modified {
+        *pending = None;
+    } else if up {
+        return pending.take() == Some(key);
+    } else {
+        *pending = Some(key);
+    }
+    false
+}
+
+fn start_key(info: &KBDLLHOOKSTRUCT) -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT,
+        KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, VIRTUAL_KEY,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{LLKHF_INJECTED, LLKHF_UP};
+    if info.flags.contains(LLKHF_INJECTED) {
+        return false;
+    }
+    let key = info.vkCode;
+    let up = info.flags.contains(LLKHF_UP);
+    let held = |vk| unsafe { GetAsyncKeyState(vk) < 0 };
+    let modified = matches!(key, 0x5B | 0x5C)
+        && ([0x10, 0x11, 0x12, 0x5B, 0x5C].into_iter().any(|vk| vk != key as i32 && held(vk))
+            || (!up && held(key as i32)));
+    let tap = TAP.with(|cell| {
+        let mut pending = cell.get();
+        let fire = win_tap(&mut pending, key, up, modified);
+        cell.set(pending);
+        fire
+    });
+    if !tap {
+        return false;
+    }
+    // Win-down and all chords pass through. On a lone release, mask Explorer's
+    // menu with an unassigned virtual key and release Win in the same batch.
+    let input = |vk, flags| INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT { wVk: VIRTUAL_KEY(vk), dwFlags: flags, ..Default::default() },
+        },
+    };
+    let batch = [
+        input(0xE8, Default::default()),
+        input(0xE8, KEYEVENTF_KEYUP),
+        input(key as u16, KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP),
+    ];
+    if unsafe { SendInput(&batch, std::mem::size_of::<INPUT>() as i32) } != 3 {
+        return false;
+    }
+    tauri::async_runtime::spawn(async {
+        let label = window::label_at_cursor();
+        window::reveal(&label);
+        window::emit("start", label);
+    });
+    true
+}
+
+#[test]
+fn only_unmodified_win_release_opens_start() {
+    let mut pending = None;
+    for key in [0x5B, 0x5C] {
+        assert!(!win_tap(&mut pending, key, false, false));
+        assert!(win_tap(&mut pending, key, true, false));
+        assert!(!win_tap(&mut pending, key, false, true));
+        assert!(!win_tap(&mut pending, key, true, false));
+        win_tap(&mut pending, key, false, false);
+        assert!(!win_tap(&mut pending, 0x45, false, false));
+        assert!(!win_tap(&mut pending, key, true, false));
+    }
+}
+
 unsafe extern "system" fn key_proc(code: i32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
-    if code >= 0 && lparam.0 != 0 && wparam.0 as u32 == WM_KEYDOWN {
+    if code >= 0 && lparam.0 != 0 {
         let info = unsafe { &*(lparam.0 as *const KBDLLHOOKSTRUCT) };
-        // While the dock itself is in front its page gets the key directly (no double close).
-        if info.vkCode == 0x1B && !focus::foreground_is_own() {
+        if START_KEY.load(Ordering::Relaxed) && start_key(info) {
+            return LRESULT(1);
+        }
+        // While the dock itself is in front its page handles Esc directly.
+        if wparam.0 as u32 == WM_KEYDOWN && info.vkCode == 0x1B && !focus::foreground_is_own() {
             window::on_global_escape();
         }
     }
-    // Never swallow the key: the app in front gets its Esc too.
+    // Pass Esc and all other shortcuts through.
     unsafe { CallNextHookEx(None, code, wparam, lparam) }
 }
 
@@ -407,15 +506,20 @@ pub fn set_popover_watch(on: bool) {
                 "popover open: watching clicks and Esc"
             );
         }
-    } else if remove_hooks() {
-        tracing::info!("popovers closed: click and Esc hooks removed");
+    } else if remove_unused_hooks(START_KEY.load(Ordering::SeqCst)) {
+        tracing::info!("popovers closed: temporary hooks removed");
     }
 }
 
 /// Removes both low-level hooks (true if one was installed). No logging: exit cleanup calls it.
 pub fn remove_hooks() -> bool {
+    remove_unused_hooks(false)
+}
+
+fn remove_unused_hooks(keep_key: bool) -> bool {
     let mut removed = false;
-    for slot in [&MOUSE_HOOK, &KEY_HOOK] {
+    let hooks = [&MOUSE_HOOK, &KEY_HOOK];
+    for slot in hooks.iter().take(if keep_key { 1 } else { 2 }) {
         let raw = slot.swap(0, Ordering::SeqCst);
         if raw != 0 {
             removed = true;

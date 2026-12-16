@@ -15,6 +15,7 @@ import { needsConnection, useIsSample } from "../core/connections";
 import { getWidget, isKnownWidget, useWidget } from "../core/registry";
 import { useInView } from "../core/useVisible";
 import { tileWidth, type WidgetDef } from "../core/widget";
+import { radiusScale, useRadius } from "../appearance/radius";
 import { dockAlign, useDockPrefs, useGeneralPrefs, type DockAlign } from "../settings/keys";
 import { cx } from "../ui/cx";
 import { registerHit, setHitFull } from "./hitRegion";
@@ -57,8 +58,10 @@ export function DockStrip() {
   const canArrange = useCanArrange();
   const barRef = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const tileRadius = Math.round(sizePx * 0.27);
-  const barRadius = tileRadius + padding;
+  const scale = radiusScale(useRadius()[0]);
+  const baseRadius = Math.round(sizePx * 0.27);
+  const tileRadius = baseRadius * scale;
+  const barRadius = (baseRadius + padding) * scale;
   const narrowed = !fullWidth && barWidth > 0;
 
   // The bar (whole strip height, a little to each side for its shadow) takes clicks.
@@ -122,6 +125,7 @@ export function DockStrip() {
         <div
           ref={barRef}
           data-sparkdock-bar
+          data-corners={scale}
           className={cx("g-bar relative flex min-w-0", fullWidth ? "w-full" : "max-w-[calc(100%-16px)]")}
           style={{
             padding,

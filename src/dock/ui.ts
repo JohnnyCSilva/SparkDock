@@ -7,7 +7,7 @@ export interface Anchor {
   width: number;
 }
 
-export type PanelId = "widgets" | "settings";
+export type PanelId = "widgets" | "settings" | "start";
 
 export interface MenuState {
   x: number;

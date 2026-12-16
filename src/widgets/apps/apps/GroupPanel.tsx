@@ -50,7 +50,7 @@ export function GroupPanel({
       />
       <div
         className="grid gap-x-2 gap-y-2"
-        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, ["--g-radius-tile" as string]: `${Math.round(cell * 0.27)}px` }}
+        style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, ["--g-radius-tile" as string]: `calc(${Math.round(cell * 0.27)}px * var(--g-radius-scale))` }}
       >
         {apps.map((a) => (
           <button

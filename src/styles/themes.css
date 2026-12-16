@@ -14,8 +14,8 @@
 
 :root,
 [data-theme] {
-  --g-radius-card: 18px;
-  --g-radius-control: 9px;
+  --g-radius-card: calc(18px * var(--g-radius-scale));
+  --g-radius-control: calc(9px * var(--g-radius-scale));
   --g-accent-soft: color-mix(in srgb, var(--g-accent) 16%, transparent);
   --g-accent-strong: color-mix(in srgb, var(--g-accent) 82%, var(--g-fg));
   --g-focus: color-mix(in srgb, var(--g-accent) 70%, transparent);
@@ -76,9 +76,9 @@
 /* ---- Graphite: dark squircle tiles with a soft top sheen and a fine light rim ---------------- */
 [data-theme="graphite"] {
   color-scheme: dark;
-  --g-radius-tile: 15px;
-  --g-radius-bar: 24px;
-  --g-radius-card: 22px;
+  --g-radius-tile: calc(15px * var(--g-radius-scale));
+  --g-radius-bar: calc(24px * var(--g-radius-scale));
+  --g-radius-card: calc(22px * var(--g-radius-scale));
   --g-bar: rgba(22, 22, 24, 0.72);
   --g-bar-line: rgba(255, 255, 255, 0.12);
   --g-bar-blur: blur(30px) saturate(160%);
@@ -418,7 +418,7 @@ html:is([data-theme="glass"], [data-theme="ios-glass"]) [data-sparkdock-bar] {
 }
 
 /* Restrict Clear customisation to dock tiles, leaving menus and cover photos alone. */
-[data-theme="clear"][data-clear-widget] [data-sparkdock-bar] {
+[data-theme="clear"][data-clear-widget] :is([data-sparkdock-bar], .start-dock) {
   --g-tile: var(--clear-widget);
   --g-tile-hover: color-mix(in srgb, var(--clear-widget) 90%, var(--g-fg));
 }
@@ -426,7 +426,7 @@ html:is([data-theme="glass"], [data-theme="ios-glass"]) [data-sparkdock-bar] {
   color: var(--clear-ink);
   filter: drop-shadow(0 0 1px color-mix(in srgb, var(--clear-outline) 65%, transparent));
 }
-[data-clear-icons="tinted"] [data-sparkdock-tile] .g-app-icon {
+[data-clear-icons="tinted"] :is([data-sparkdock-tile], [data-sparkdock-panel="start"]) .g-app-icon {
   filter: url(#clear-icon-tint);
 }
 
@@ -454,7 +454,7 @@ html:is([data-theme="glass"], [data-theme="ios-glass"]) [data-sparkdock-bar] {
 [data-sparkdock-panel="menu"] {
   --g-card: var(--g-menu);
   --g-card-line: var(--g-menu-line);
-  border-radius: 13px;
+  border-radius: calc(13px * var(--g-radius-scale));
 }
 
 /* ---- text ------------------------------------------------------------------------------------ */

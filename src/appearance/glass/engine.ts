@@ -112,7 +112,8 @@ export class GlassEngine {
     ro.observe(bar);
     // Tiles appear/disappear (children of the scroller).
     const mo = new MutationObserver(schedule);
-    mo.observe(bar, { childList: true, subtree: true });
+    // Global radius can change without resizing the strip.
+    mo.observe(bar, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-corners"] });
     bar.addEventListener("scroll", schedule, { capture: true, passive: true });
     window.addEventListener("resize", schedule);
     // Dragging a widget moves it with transforms: follow the pointer while it is down.
@@ -168,7 +169,7 @@ export class GlassEngine {
     const r = bar.getBoundingClientRect();
     const cs = getComputedStyle(bar);
     const radius = parseFloat(cs.borderTopLeftRadius) || 0;
-    const tileRadius = parseFloat(cs.getPropertyValue("--g-radius-tile")) || 12;
+    const tileRadius = parseFloat(cs.getPropertyValue("--g-radius-tile") || "12");
     const els = bar.querySelectorAll<HTMLElement>("[data-sparkdock-tile]");
     const tiles: Rect[] = [];
     let clipEl: HTMLElement | null = null;

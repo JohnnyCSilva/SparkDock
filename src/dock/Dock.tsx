@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, type MouseEvent as ReactMouseEvent } from "react";
 import { on } from "../core/backend";
+import { useStartKey } from "./start";
 import { CardHost } from "./CardHost";
 import { ContextMenu } from "./ContextMenu";
 import { DockStrip } from "./DockBar";
@@ -10,6 +11,7 @@ import { WelcomeHint } from "./WelcomeHint";
 import "./dock.css";
 
 // The picker and Settings load on first use, so the bar itself comes up fast.
+const StartMenu = lazy(() => import("../widgets/apps/start/StartMenu"));
 const WidgetPicker = lazy(() => import("../picker/WidgetPicker").then((m) => ({ default: m.WidgetPicker })));
 const SettingsPanel = lazy(() => import("../settings/SettingsPanel").then((m) => ({ default: m.SettingsPanel })));
 
@@ -81,6 +83,7 @@ function GeometrySync() {
 export function Dock() {
   useShellBridge();
   useHotkeys();
+  useStartKey();
   useKeyboardNav();
   useDismissal();
   useShellEvents();
@@ -96,6 +99,7 @@ export function Dock() {
       <ContextMenu />
       <WelcomeHint />
       <Suspense fallback={null}>
+        {panel === "start" && <StartMenu />}
         {panel === "widgets" && <WidgetPicker />}
         {panel === "settings" && <SettingsPanel />}
       </Suspense>

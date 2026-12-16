@@ -30,7 +30,7 @@ function FlipDigit({ value, width, height, fontSize }: { value: string; width: n
   }, [value]);
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const style = { width, height, fontSize, borderRadius: Math.max(3, Math.round(width * 0.18)), ["--sparkdock-flip-bg" as string]: "var(--g-input)" } as CSSProperties;
+  const style = { width, height, fontSize, borderRadius: `calc(${Math.max(3, Math.round(width * 0.18))}px * var(--g-radius-scale))`, ["--sparkdock-flip-bg" as string]: "var(--g-input)" } as CSSProperties;
   const half = (cls: string, v: string, extra = "") => (
     <div className={`sparkdock-flip-half ${cls} ${extra}`}>
       <span>{v}</span>

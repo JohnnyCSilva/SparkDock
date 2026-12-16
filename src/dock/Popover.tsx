@@ -30,6 +30,7 @@ export function Popover({
   maxHeight,
   className,
   instanceId,
+  radius,
   offset = 0,
   children,
 }: {
@@ -42,6 +43,7 @@ export function Popover({
   maxHeight?: number;
   className?: string;
   /** Extra distance from the bar (the Apps tile keeps its popovers above magnified icons). */
+  radius?: string;
   offset?: number;
   children: ReactNode;
 }) {
@@ -67,7 +69,7 @@ export function Popover({
       data-sparkdock-panel={id}
       data-sparkdock-instance={instanceId}
       className={cx("g-panel pointer-events-auto fixed z-30 flex flex-col overflow-hidden text-fg", edge === "bottom" ? "g-pop-up" : "g-pop-down", className)}
-      style={{ left, width: w, maxHeight: maxH, [edge === "bottom" ? "bottom" : "top"]: thickness + POPOVER_GAP + offset }}
+      style={{ left, borderRadius: radius, width: w, maxHeight: maxH, [edge === "bottom" ? "bottom" : "top"]: thickness + POPOVER_GAP + offset }}
     >
       {children}
     </div>

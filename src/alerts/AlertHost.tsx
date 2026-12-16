@@ -83,7 +83,7 @@ function Toast({ alert, edge }: { alert: Alert; edge: "top" | "bottom" }) {
       <button
         type="button"
         className={cx("g-panel mx-auto flex h-11 w-fit max-w-full items-center gap-2.5 px-4 text-[13px] text-fg", popClass(edge, alert.leaving))}
-        style={{ borderRadius: 999 }}
+        style={{ borderRadius: "calc(22px * var(--g-radius-scale))" }}
         onClick={() => dismissAlert(alert.id)}
         onPointerEnter={() => setHover(true)}
         onPointerLeave={() => setHover(false)}
@@ -229,7 +229,7 @@ function NotificationToast({ alert, edge, onHover }: { alert: Alert; edge: "top"
                   tabIndex={hover ? 0 : -1}
                   aria-label={act.label}
                   title={act.label}
-                  className={cx("g-press flex h-7 items-center justify-center gap-1.5 rounded-full text-[12px] font-medium", act.primary ? "bg-accent/10 px-3 text-accent hover:bg-accent/20" : "px-2 text-dim hover:bg-hover")}
+                  className={cx("g-press flex h-7 items-center justify-center gap-1.5 rounded-[14px] text-[12px] font-medium", act.primary ? "bg-accent/10 px-3 text-accent hover:bg-accent/20" : "px-2 text-dim hover:bg-hover")}
                   onClick={() => {
                     dismissAlert(alert.id);
                     act.run();

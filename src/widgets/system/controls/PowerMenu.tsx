@@ -41,7 +41,7 @@ function items(s: PowerStatus | undefined): Item[][] {
 }
 
 /** The Power button's menu: lock, sleep, sign out, restart, shut down; "Update and ..." when updates wait. */
-export function PowerMenu({ close, isSample, customizable = true }: CardProps & { customizable?: boolean }) {
+export function PowerMenu({ close, isSample, customizable = true }: Pick<CardProps, "close" | "isSample"> & { customizable?: boolean }) {
   const status = useService<PowerStatus>("system", "power_status", undefined, { enabled: !isSample });
   const [armed, setArmed] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

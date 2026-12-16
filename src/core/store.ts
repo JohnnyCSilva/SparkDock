@@ -31,6 +31,9 @@ export async function loadStore(): Promise<void> {
   }
   loaded = true;
   on<{ key: string; value: unknown }>("store", "changed", ({ key, value }) => {
+    // An earlier write may echo while the next slider value is queued locally.
+    // The queued write wins, so keep its preview until it is sent.
+    if (pendingWrites.has(key)) return;
     const prev = cache.get(key);
     if (JSON.stringify(prev) === JSON.stringify(value)) return;
     if (value === null || value === undefined) cache.delete(key);

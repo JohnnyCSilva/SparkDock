@@ -1,3 +1,4 @@
+import { toggleStart } from "../../../dock/start";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as RMouseEvent, type PointerEvent as RPointerEvent, type ReactNode } from "react";
 import { registerHit } from "../../../dock/hitRegion";
 import { setOverlayHeight } from "../../../dock/overlay";
@@ -550,7 +551,7 @@ export function AppsTile({ instanceId, config: own, setConfig, size, openCard, i
         onClick: (e) => {
           e.stopPropagation();
           setLabelFor(null);
-          call("apps", "start_menu").catch(() => {});
+          toggleStart();
         },
         onContextMenu: (e) => {
           e.preventDefault();
