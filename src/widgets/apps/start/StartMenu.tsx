@@ -171,7 +171,7 @@ export default function StartMenu() {
   function cell(app: Pin, pin = false, preview = false) {
     const row = !preview && names && (compact || spotlight || (classic && !pin));
     const base = row ? (compact ? 19 : 23) : launcher ? 54 : glass ? 25 : 32;
-    const px = preview ? (compact ? 21 : icon) : dock ? icon : Math.round(base * (look.iconSize === "small" ? 0.85 : look.iconSize === "large" ? 1.15 : 1));
+    const px = preview ? (compact ? 21 : glass ? Math.round(icon * 56 / 48) : icon) : dock ? icon : Math.round(base * (look.iconSize === "small" ? 0.85 : look.iconSize === "large" ? 1.15 : 1));
     return <button key={app.id} data-entry="" data-drop={app.id} data-folder={isGroup(app) ? "yes" : undefined}
       aria-label={app.name} title={app.name} translate="no"
       className={cx("start-app", preview && "start-preview", row && "start-row", classic && pin && "start-tile", dock && look.style === "cards" && "g-tile start-card")}
